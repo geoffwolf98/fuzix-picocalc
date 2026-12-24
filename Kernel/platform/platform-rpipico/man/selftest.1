@@ -5,7 +5,8 @@ selftest \- check that the system works
 .B selftest
 [\-v] [\-n times] [group...]
 .SH DESCRIPTION
-Runs many small checks and says which of them fail. With no group it does all:
+Runs many small checks and says which of them fail. With no group it does all but
+the last:
 .TP
 library
 the C library
@@ -21,6 +22,10 @@ the shell
 .TP
 commands
 about 100 examples of commands
+.TP
+crash
+programs that go wrong on purpose. Each must be stopped without harm to the
+system. This is only done if you ask for it.
 .PP
 It works in /tmp/selftest, which it empties, and needs about 2 MB free. The
 results are also in /tmp/selftest.log.

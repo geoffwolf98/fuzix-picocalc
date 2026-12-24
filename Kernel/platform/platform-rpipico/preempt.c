@@ -10,12 +10,31 @@
 #include <kernel.h>
 #include <kdata.h>
 #include <tty.h>
+#include <printf.h>
 #include "globals.h"
 #include "preempt.h"
 
 #define ICSR		(*(volatile uint32_t *)0xE000ED04)
 #define ICSR_PENDSVSET	(1UL << 28)
 #define SHPR3		(*(volatile uint32_t *)0xE000ED20)
+
+#define CFSR		(*(volatile uint32_t *)0xE000ED28)
+#define HFSR		(*(volatile uint32_t *)0xE000ED2C)
+#ifndef THIS_CORE
+#define THIS_CORE	(*(volatile uint32_t *)0xD0000000)
+#endif
+
+/* For a program that had no chance to put its terminal back */
+static void reset_tty(uint_fast8_t minor)
+{
+	struct tty *t = &ttydata[minor];
+	tcflag_t cflag = t->termios.c_cflag;
+
+	memcpy(&t->termios, &ttydflt, sizeof(struct termios));
+	t->termios.c_cflag = cflag;
+	t->flag &= ~(TTYF_STOP | TTYF_DISCARD);
+	wakeup(&t->flag);
+}
 
 void preempt_init(void)
 {
@@ -65,6 +84,63 @@ void preempt_handler(void)
 	udata.u_insys = 0;
 }
 
+/*
+ * A program that goes wrong must not take the system with it. isr_hardfault
+ * asks fault_in_program() whose fault it was. If it was a program's then the
+ * interrupt ends in fault_handler(), which finishes that program.
+ */
+static uint32_t fault_pc, fault_lr;
+
+/* An address in the program as it is in its file */
+static uint32_t in_file(uint32_t a)
+{
+	return a >= PROGLOAD && a < PROGTOP ? a - PROGLOAD : a;
+}
+
+int fault_in_program(struct exception_frame *eh, uint32_t exc_return)
+{
+	uint32_t sp = (uint32_t)eh;
+	ptptr p = udata.u_ptab;
+
+	/* An interrupt or the kernel */
+	if (!(exc_return & 8) || udata.u_insys || udata.u_ininterrupt || inswap)
+		return 0;
+	/* The other core only runs kernel code */
+	if (THIS_CORE != 0)
+		return 0;
+	/* Has our own data survived? Without init there is no system. */
+	if (p < ptab || p >= ptab_end || p->p_status != P_RUNNING || p->p_pid <= 1)
+		return 0;
+
+	fault_pc = fault_lr = 0;
+	if (!(sp & 3) && sp >= PROGLOAD && sp <= PROGTOP - sizeof(*eh)) {
+		fault_pc = in_file(eh->pc);
+		fault_lr = in_file(eh->lr);
+	}
+#if PICO_RP2350
+	/* Forget the reason, or the next fault shows it too */
+	CFSR = CFSR;
+	HFSR = HFSR;
+#endif
+	return 1;
+}
+
+/* On the kernel stack and out of the interrupt */
+void fault_handler(void)
+{
+	char name[sizeof(udata.u_name) + 1];
+
+	udata.u_insys = 1;
+	ei();
+	memcpy(name, udata.u_name, sizeof(udata.u_name));
+	name[sizeof(udata.u_name)] = 0;
+	kprintf("%s (%d) crashed: pc=%p lr=%p\n", name, udata.u_ptab->p_pid,
+		fault_pc, fault_lr);
+	if (udata.u_ptab->p_tty && !(udata.u_ptab->p_sig[0].s_ignored & (1 << SIGINT)))
+		reset_tty(udata.u_ptab->p_tty);
+	doexit(SIGSEGV);
+}
+
 static uint8_t is_alive(ptptr p)
 {
 	return p->p_status != P_EMPTY && p->p_status < P_ZOMBIE;
@@ -88,7 +164,6 @@ static uint8_t has_child(ptptr parent)
  */
 void kill_foreground(uint_fast8_t minor)
 {
-	struct tty *t = &ttydata[minor];
 	uint_fast8_t all, killed = 0;
 	ptptr p;
 
@@ -107,11 +182,6 @@ void kill_foreground(uint_fast8_t minor)
 		}
 	}
 	if (killed) {
-		/* It had no chance to put the terminal back */
-		tcflag_t cflag = t->termios.c_cflag;
-		memcpy(&t->termios, &ttydflt, sizeof(struct termios));
-		t->termios.c_cflag = cflag;
-		t->flag &= ~(TTYF_STOP | TTYF_DISCARD);
-		wakeup(&t->flag);
+		reset_tty(minor);
 	}
 }

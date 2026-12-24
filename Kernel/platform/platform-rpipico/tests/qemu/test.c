@@ -42,7 +42,53 @@ static void num(const char *n, uint32_t v)
 	put(n); put(b + i); put("\n");
 }
 static void quit(int bad) { put(bad ? "FAILED\n" : "passed\n"); semi(0x18, (void *)(bad ? 0x20023 : 0x20026)); for (;;); }
-void fatal_exception_handler(struct extended_exception_frame *eh) { num("FAULT ", eh->cause); num("pc ", eh->pc); num("sp ", eh->sp); quit(1); }
+/* Programs that go wrong, each in its own way. Then the kernel does. */
+extern char __StackTop[];
+static int crash;
+static uint32_t crash_pc, expect_panic, crash_reg;
+static void next_crash(void);
+#define CRASHES 9
+static void crasher(void)
+{
+	volatile uint32_t *nowhere = (uint32_t *)0xF0000000;
+	switch (crash) {
+	case 0: *nowhere = 1; asm volatile("dsb"); break;
+	case 1: (void)*nowhere; break;
+	case 2: asm volatile("udf #0"); break;
+	case 3: ((void (*)(void))0xF0000001)(); break;
+	case 4: ((void (*)(void))((uint32_t)UBASE + 0x100))(); break;	/* not thumb */
+	case 5: asm volatile("mov sp, %0\npush {r0}" :: "r"(0xF0000000)); break;
+	case 6: asm volatile("mov sp, %0\nudf #0" :: "r"(0)); break;
+	case 7: asm volatile("ldm %0, {r1, r2}" :: "r"(UBASE + 1) : "r1", "r2"); break;
+	case 8: asm volatile("cpsid i\nudf #0"); break;
+	}
+	put("no fault\n"); quit(1);
+}
+int kputchar(int c) { return 0; }
+void kprintf(const char *f, ...) { }
+void doexit(uint16_t v)
+{
+	uint32_t ipsr, primask, sp;
+	asm volatile("mrs %0, ipsr\nmrs %1, primask\nmov %2, sp" : "=r"(ipsr), "=r"(primask), "=r"(sp));
+	if (v != SIGSEGV || !udata.u_insys || ipsr || primask ||
+	    sp < (uint32_t)&udata + sizeof(u_data) || sp >= PROGLOAD) {
+		num("bad exit from crash ", crash); num("ipsr ", ipsr); num("sp ", sp); quit(1);
+	}
+	crash++;
+	next_crash();
+}
+static void begin(void);
+static void next_crash(void)
+{
+	if (crash == CRASHES) {
+		num("programs that crashed ", crash);
+		/* It clears the memory this stack is in */
+		asm volatile("mov sp, %0\nbx %1" :: "r"(__StackTop), "r"(begin));
+	}
+	udata.u_insys = 0;
+	asm volatile("mov sp, %0\nbx %1" :: "r"(PROGTOP - 4096), "r"(crasher));
+}
+void fatal_exception_handler(struct extended_exception_frame *eh) { if (expect_panic) { if (eh->pc == (expect_panic & ~1) && eh->r4 == 0x4444) { put("kernel fault still reported\n"); quit(0); } put("bad report\n"); } num("FAULT ", eh->cause); num("pc ", eh->pc); num("sp ", eh->sp); quit(1); }
 
 /* What the kernel would do */
 ptptr getproc(void) { current ^= 1; return ptab + current; }
@@ -129,12 +175,24 @@ static void program(void)
 	num("ticks ", ticks_seen); num("switches ", switches); num("signals ", sigs);
 	num("system calls ", calls); num("wrong results ", badcalls);
 	num("rounds 0: ", result[0]); num("rounds 1: ", result[1]);
-	quit(badcalls || result[0] != 60 || result[1] != 60 || switches < 100 || sigs < 100 || calls != 120);
+	if (!(badcalls || result[0] != 60 || result[1] != 60 || switches < 100 || sigs < 100 || calls != 120)) {
+		extern char kernel_udf[];
+		expect_panic = (uint32_t)kernel_udf;
+		udata.u_insys = 1;
+		asm volatile("ldr r4, =0x4444\n.global kernel_udf\n.thumb_func\nkernel_udf: udf #1" ::: "r4");
+	}
+	quit(1);
 }
 int main(void)
 {
-	int i;
 	preempt_init();
+	udata.u_ptab = ptab;
+	ptab[0].p_status = P_RUNNING; ptab[0].p_pid = 2;
+	next_crash();
+}
+static void begin(void)
+{
+	int i;
 	for (i = 0; i < 2; i++) {
 		memset(progbase, 0, 65536);
 		udata.u_ptab = ptab + i;
@@ -158,7 +216,6 @@ int main(void)
 	asm volatile("mov sp, %0\ncpsie i\nbx %1" :: "r"(PROGTOP - 4096), "r"(program));
 	for (;;);
 }
-extern char __StackTop[];
 __attribute__((section(".vectors"), used)) static void *const vectors[16] = {
 	__StackTop, main, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault,
 	0, 0, 0, isr_svcall, 0, 0, isr_pendsv, systick };

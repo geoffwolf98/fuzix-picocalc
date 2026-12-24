@@ -111,7 +111,8 @@ There are games in `/usr/games`.
 ## Limits
 
 - Each program gets 64 KB for its code and data together.
-- There is no memory protection, so a faulty program can bring everything down.
+- A program that crashes is stopped, and the rest carries on. There is no memory
+  protection though, so a faulty program can still damage others first.
 - There is no networking yet, no `awk`, and no job control.
 
 ## For developers
@@ -131,7 +132,8 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   - `tests/commands.sh`: about 100 checks of the commands, built for the PC.
     Needs a compiler that can do `-m32`.
 - `selftest` on the PicoCalc runs the same checks of commands with the real
-  library, kernel and card. To add a check, add a line to the tables in
+  library, kernel and card. `selftest crash` tests that a crash stops only one
+  program. To add a check, add a line to the tables in
   `utils/selftest.c`.
 - After changing a header in `Applications/levee`, delete the `.o` files there.
 - To rebuild the kernel from nothing, run

@@ -22,7 +22,33 @@ fatal_exception_handler_trampoline:
     bl fatal_exception_handler
 
 .global isr_hardfault
-isr_hardfault = fatal_exception_handler_trampoline
+.thumb_func
+# A fault. If a program caused it then only that program has to go. Its stack
+# pointer may be what is wrong, so nothing can be pushed there.
+isr_hardfault:
+    mov r0, sp
+    mov r1, lr
+    ldr r2, =__StackTop
+    mov sp, r2
+    push {r0, r1}
+    bl fault_in_program         /* keeps r4 to r11 for the report */
+    pop {r1, r2}
+    mov lr, r2
+    cmp r0, #0
+    bne 1f
+    mov sp, r1
+    b fatal_exception_handler_trampoline
+1:
+    # Return to thread mode at fault_handler, on the kernel stack
+    ldr r0, =(udata + UDATA_SIZE_ASM - 8*4)
+    mov sp, r0
+    ldr r1, =fault_handler
+    mov r2, #1
+    bic r1, r2                  /* a stacked PC has no thumb bit */
+    str r1, [r0, #6*4]
+    ldr r1, =0x01000000         /* thumb bit, no flags */
+    str r1, [r0, #7*4]
+    bx lr
     
 .global isr_svcall
 .text

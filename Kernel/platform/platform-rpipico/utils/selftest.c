@@ -528,6 +528,57 @@ static void kernel(void)
 	result("3 busy programs at once", ok);
 }
 
+/* ---- Crashes ---- */
+
+#ifndef ON_PC
+static void crash_here(int how)
+{
+	volatile unsigned long *nowhere = (unsigned long *)0x60000000UL;
+
+	switch (how) {
+	case 0:
+		*nowhere = 1;
+		break;
+	case 1:
+		caught = *nowhere;
+		break;
+	case 2:
+		((void (*)(void))0xF0000001UL)();
+		break;
+	case 3:
+		asm volatile("udf #0");
+		break;
+	case 4:
+		asm volatile("mov sp, %0\npush {r0}" :: "r"(0xF0000000UL));
+		break;
+	}
+	sleep(1);
+	_exit(0);
+}
+#endif
+
+/* Only when asked for: a kernel that can't do this stops */
+static void crash(void)
+{
+#ifndef ON_PC
+	static const char *const how[] = {
+		"write to nowhere", "read from nowhere", "jump to nowhere",
+		"bad instruction", "bad stack pointer", NULL
+	};
+	int i, st;
+	pid_t pid;
+
+	for (i = 0; how[i]; i++) {
+		fflush(stdout);
+		pid = fork();
+		if (pid == 0)
+			crash_here(i);
+		st = pid == -1 ? -1 : child_status(pid);
+		result(how[i], st != -1 && WIFSIGNALED(st) && WTERMSIG(st) == SIGSEGV);
+	}
+#endif
+}
+
 /* ---- Disk ---- */
 
 #define BLOCKS 2048		/* of 512 bytes: more than the cache holds */
@@ -693,6 +744,7 @@ static const struct {
 	{"disk", disk},
 	{"shell", run_shell},
 	{"commands", run_commands},
+	{"crash", crash},
 	{NULL, NULL}
 };
 
@@ -763,7 +815,7 @@ int main(int argc, char *argv[])
 		}
 		for (g = 0; groups[g].name; g++) {
 			for (i = optind; i < argc && strcmp(groups[g].name, argv[i]); i++);
-			if (optind < argc && i == argc)
+			if (optind < argc ? i == argc : groups[g].run == crash)
 				continue;
 			good = bad = 0;
 			seed = 1;
