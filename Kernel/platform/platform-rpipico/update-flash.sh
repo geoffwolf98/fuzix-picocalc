@@ -224,6 +224,7 @@ bget utils/file
 bget utils/top
 bget utils/font
 bget utils/beep
+bget utils/sdspeed
 bget utils/selftest
 bget utils/vi
 bget ../../../Applications/util/vile
@@ -343,6 +344,7 @@ chmod 0755 file
 chmod 0755 top
 chmod 0755 font
 chmod 0755 beep
+chmod 0755 sdspeed
 chmod 0755 selftest
 chmod 0755 picoctl
 chmod 0755 dmesg
@@ -501,6 +503,8 @@ chmod 0644 levee.1
 #bget ../../../Applications/V7/cmd/sh/sh.1
 #chmod 0644 sh.1
 #bget man/beep.1
+#bget man/sdspeed.1
+#chmod 0644 sdspeed.1
 #bget man/selftest.1
 #chmod 0644 selftest.1
 #chmod 0644 beep.1

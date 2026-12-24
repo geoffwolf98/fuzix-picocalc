@@ -53,6 +53,17 @@ void unlock_mutex();
 
 uint_fast8_t sd_spi_try_release(void);
 
+/* Define CONFIG_SD_CRC to check all that goes to and from the card. The
+   platform then has sd_spi_error(), which is told of each failure and how many
+   there were in a row for this sector. It can use a slower clock. */
+#ifdef CONFIG_SD_CRC
+#define SD_ATTEMPTS 16
+void sd_spi_error(uint_fast8_t in_a_row);
+uint16_t sd_crc16(const uint8_t *p, uint16_t n);
+#else
+#define SD_ATTEMPTS 8
+#endif
+
 /* for platforms which support multiple SD cards */
 extern uint_fast8_t sd_drive; /* current card/drive number */
 
@@ -84,6 +95,7 @@ uint_fast8_t devsd_transfer_sector(void);
 #define CMD25   (0x40+25)   /* WRITE_MULTIPLE_BLOCK */
 #define CMD55   (0x40+55)   /* APP_CMD */
 #define CMD58   (0x40+58)   /* READ_OCR */
+#define CMD59   (0x40+59)   /* CRC_ON_OFF */
 
 /* Use the top four bits of driver_data field of blkdev_t for the card type */
 #define CT_NONE  0x00

@@ -5,12 +5,15 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <blkdev.h>
+#define _SD_PRIVATE
 #include "dev/devsd.h"
 #include "picosdk.h"
 #include "globals.h"
 #include "config.h"
 #include "lcdspi.h"
 #include <hardware/spi.h>
+#include "pico_ioctl.h"
+#include "sdspeed.h"
 
 #ifdef CONFIG_RC2040
 /* RC2040 board */
@@ -58,6 +61,56 @@
 #define SLOW_SPEED 250000
 #define FAST_SPEED 4000000
 
+/* The clock after the card is set up. sdspeed changes it, and it goes down a
+   step by itself if there are errors. */
+static uint32_t sd_hz = FAST_SPEED;
+static const uint8_t steps[] = { 25, 18, 12, 8, 4, 2, 1 };	/* MHz */
+static uint32_t errors;
+static uint8_t step_errors;	/* since the last change */
+
+#define STEP_ERRORS 20		/* that many are too many */
+#define ROW_ERRORS 2		/* and so are that many for one sector */
+
+void sd_spi_error(uint_fast8_t in_a_row)
+{
+	uint_fast8_t i;
+
+	errors++;
+	step_errors++;
+	if (in_a_row % ROW_ERRORS && step_errors < STEP_ERRORS)
+		return;
+	step_errors = 0;
+	for (i = 0; i < sizeof(steps); i++) {
+		if (steps[i] * 1000000UL < sd_hz) {
+			sd_hz = steps[i] * 1000000UL;
+			kprintf("sd: errors, slower now: %d MHz\n", steps[i]);
+			sd_spi_clock(true);
+			return;
+		}
+	}
+	kputs("sd: errors\n");
+}
+
+int sdspeed_ioctl(int what)
+{
+	if (what == SDSPEED_GET)
+		return sd_hz / 1000000UL;
+	if (what == SDSPEED_ERRORS)
+		return errors > 30000 ? 30000 : errors;
+	if (what < 1 || what > steps[0]) {
+		udata.u_error = EINVAL;
+		return -1;
+	}
+	if (esuper())
+		return -1;
+	/* The last write may still be going on */
+	sd_spi_release();
+	sd_hz = what * 1000000UL;
+	step_errors = 0;
+	sd_spi_clock(true);
+	return 0;
+}
+
 void sd_rawinit(void)
 {
     //initilase GPIO ports
@@ -82,7 +135,7 @@ void sd_rawinit(void)
 void sd_spi_clock(bool go_fast)
 {
     spi_set_baudrate(Pico_SD_SPI_MOD,
-        go_fast ? FAST_SPEED : SLOW_SPEED);
+        go_fast ? sd_hz : SLOW_SPEED);
 }
 
 void sd_spi_raise_cs(void)

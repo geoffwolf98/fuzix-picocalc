@@ -56,6 +56,8 @@
 /* Enable SD card code. */
 #define CONFIG_SD
 #define SD_DRIVE_COUNT 1
+/* Check all that goes to and from the card, see devsdspi.c */
+#define CONFIG_SD_CRC
 /* Enable dynamic swap. */
 #define CONFIG_PLATFORM_SWAPCTL
 /* Platform manages process brk. */

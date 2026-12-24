@@ -41,7 +41,7 @@ void devsd_init(void)
 void sd_init_drive(uint8_t drive)
 {
     blkdev_t *blk;
-    unsigned char csd[16], n;
+    unsigned char csd[18], n;	/* with its CRC */
     uint_fast8_t card_type;
 
     sd_drive = drive;
@@ -61,9 +61,27 @@ void sd_init_drive(uint8_t drive)
     blk->driver_data = (sd_drive & DRIVE_NR_MASK) | card_type;
     
     /* read and compute card size */
+    csd[0] = 0xFF;
+#ifdef CONFIG_SD_CRC
+    /* The CRC of something with its own CRC after it is 0 */
+    for(n = 1; n < SD_ATTEMPTS; n++){
+        uint_fast8_t i;
+        if(sd_send_command(CMD9, 0) == 0 && sd_spi_wait(false) == 0xFE){
+            for(i=0; i<18; i++)
+                csd[i] = sd_spi_receive_byte();
+            if (sd_crc16(csd, 18) == 0)
+                break;
+        }
+        csd[0] = 0xFF;
+        sd_spi_error(n);
+    }
+#else
     if(sd_send_command(CMD9, 0) == 0 && sd_spi_wait(false) == 0xFE){
         for(n=0; n<16; n++)
             csd[n] = sd_spi_receive_byte();
+    }
+#endif
+    if (csd[0] != 0xFF) {
         if ((csd[0] >> 6) == 1) {
             /* SDC ver 2.00 */
             blk->drive_lba_count = ((uint32_t)csd[9]
@@ -141,6 +159,11 @@ int sd_spi_init(void)
                 card_type = CT_NONE;
         }
     }
+#ifdef CONFIG_SD_CRC
+    /* Have the card check what it gets. It always sends CRCs itself. */
+    if (card_type && sd_send_command(CMD59, 1) != 0)
+        kputs("no CRC check by the card, ");
+#endif
     sd_spi_release();
 
     if (card_type) {

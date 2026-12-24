@@ -13,6 +13,7 @@
 #include "i2ckbd.h"
 #include "preempt.h"
 #include "beep.h"
+#include "sdspeed.h"
 #include "pico_ioctl.h"
 #include "i2ckbd.h"
 #include "klog.h"
@@ -177,6 +178,8 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
             return lcd_text_size(ttymap[m].tty);
         if (request == PICOIOC_BEEP)
             return beep_ioctl((int)data);
+        if (request == PICOIOC_SDSPEED)
+            return sdspeed_ioctl((int)data);
         if (request == PICOIOC_COLUMNS)
         {
             struct tty *t = &ttydata[m];

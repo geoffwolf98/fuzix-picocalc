@@ -31,6 +31,46 @@ uint_fast8_t sd_drive = SD_DRIVE_NONE;
  * until this is done. */
 static bool deferredwrite;
 
+#ifdef CONFIG_SD_CRC
+/* The CRC of data: x^16 + x^12 + x^5 + 1 */
+uint16_t sd_crc16(const uint8_t *p, uint16_t n)
+{
+    static uint16_t table[256];
+    uint16_t crc = 0;
+    uint_fast16_t i;
+    uint_fast8_t j;
+
+    if (!table[1]) {
+        for (i = 0; i < 256; i++) {
+            crc = i << 8;
+            for (j = 0; j < 8; j++)
+                crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+            table[i] = crc;
+        }
+        crc = 0;
+    }
+    while (n--)
+        crc = (crc << 8) ^ table[(crc >> 8) ^ *p++];
+    return crc;
+}
+
+/* The CRC of a command: x^7 + x^3 + 1, then the stop bit */
+static uint8_t sd_crc7(uint8_t cmd, uint32_t arg)
+{
+    uint8_t crc = 0, b = cmd;
+    uint_fast8_t i, j;
+
+    for (i = 0; i < 5; i++) {
+        crc ^= b;
+        for (j = 0; j < 8; j++)
+            crc = (crc & 0x80) ? (crc << 1) ^ (0x09 << 1) : crc << 1;
+        b = arg >> 24;
+        arg <<= 8;
+    }
+    return crc | 1;
+}
+#endif
+
 uint_fast8_t devsd_transfer_sector(void)
 {
     uint8_t attempt;
@@ -42,22 +82,38 @@ uint_fast8_t devsd_transfer_sector(void)
        we touch the bus */
     barrier();
 
-    for(attempt=0; attempt<8; attempt++){
+    for(attempt=0; attempt<SD_ATTEMPTS; attempt++){
 	if(sd_send_command(blk_op.is_read ? CMD17 : CMD24, 
                     /* for byte addressed cards, shift LBA to convert to byte address */
                     (blk_op.blkdev->driver_data & CT_BLOCK) ? blk_op.lba : (blk_op.lba << 9)
                     ) == 0){
 	    if(blk_op.is_read){
                 success = (sd_spi_wait(false) == 0xFE);
-                if(success)
+                if(success) {
                     sd_spi_receive_sector();
+#ifdef CONFIG_SD_CRC
+                    {
+                        uint16_t crc = (uint16_t)sd_spi_receive_byte() << 8;
+                        crc |= sd_spi_receive_byte();
+                        success = (crc == sd_crc16(blk_op.addr, 512));
+                    }
+#endif
+                }
             }else{
                 success = false;
                 if(sd_spi_wait(true) == 0xFF){
                     sd_spi_transmit_byte(0xFE);
                     sd_spi_transmit_sector();
+#ifdef CONFIG_SD_CRC
+                    {
+                        uint16_t crc = sd_crc16(blk_op.addr, 512);
+                        sd_spi_transmit_byte(crc >> 8);
+                        sd_spi_transmit_byte(crc & 0xFF);
+                    }
+#else
                     sd_spi_transmit_byte(0xFF); /* dummy CRC */
                     sd_spi_transmit_byte(0xFF);
+#endif
                     /* Was the data accepted ? */
                     success = ((sd_spi_wait(false) & 0x1F) == 0x05);
                 }
@@ -78,7 +134,11 @@ uint_fast8_t devsd_transfer_sector(void)
 	    return 1;
         }
 
+#ifdef CONFIG_SD_CRC
+	sd_spi_error(attempt + 1);
+#else
 	kputs("sd: failed, retrying.\n");
+#endif
     }
 
     udata.u_error = EIO;
@@ -197,10 +257,14 @@ int sd_send_command(uint_fast8_t cmd, uint32_t arg)
         sd_spi_transmit_byte(*p);                         /* Argument[7..0] */
     }
 #endif
+#ifdef CONFIG_SD_CRC
+    n = sd_crc7(cmd, arg);
+#else
     /* there's only a few commands (in native mode) that need correct CRCs */
     n = 0x01;                                                /* Dummy CRC + Stop */
     if (cmd == CMD0) n = 0x95;                               /* Valid CRC for CMD0(0) */
     if (cmd == CMD8) n = 0x87;                               /* Valid CRC for CMD8(0x1AA) */
+#endif
     sd_spi_transmit_byte(n);
 
     /* Receive command response */

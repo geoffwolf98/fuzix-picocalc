@@ -1,0 +1,22 @@
+.TH SDSPEED 1 "PicoCalc" "FUZIX"
+.SH NAME
+sdspeed \- show or set the speed of the SD card
+.SH SYNOPSIS
+.B sdspeed
+[MHz]
+.SH DESCRIPTION
+On its own, shows the clock speed of the SD card in MHz, and how many errors
+there were since FUZIX started. Each block that goes to or from the card is
+checked, and sent again if it was damaged on the way.
+.PP
+With a number from 1 to 25, sets the speed. FUZIX starts at 4. If there are
+errors it goes down a step by itself.
+.PP
+.B selftest disk
+shows how many KB a second that gives.
+.PP
+To have it every time, add a line such as
+.B sdspeed 12
+to the end of /etc/rc, but only after testing it well.
+.SH SEE ALSO
+selftest(1)

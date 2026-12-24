@@ -13,5 +13,9 @@
 #define BEEP_ON 1	/* beep for each key */
 #define BEEP_ONCE 2	/* now */
 #define BEEP_STATE 3	/* returns BEEP_OFF or BEEP_ON */
+/* On a tty: the clock of the SD card, 1 to 25 MHz, or one of these */
+#define PICOIOC_SDSPEED 0x0F42
+#define SDSPEED_GET 0		/* returns MHz */
+#define SDSPEED_ERRORS 100	/* returns how many errors were put right */
 
 #endif
