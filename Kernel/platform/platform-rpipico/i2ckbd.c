@@ -79,6 +79,7 @@ int write_i2c_kbd(){
 }
 
 int read_i2c_kbd(){
+    static uint32_t last = 0;
     int retval;
     uint16_t buff = 0;
     unsigned char msg[2];
@@ -86,6 +87,8 @@ int read_i2c_kbd(){
     msg[0] = 0x09;
 
     if(i2c_inited == 0) return -1;
+    if (time_us_32() - last < I2C_KBD_GAP) return -1;
+    last = time_us_32();
 
     if(keycheck == 0){
         // Ask now and collect the answer on the next poll. There is no key yet:

@@ -9,7 +9,10 @@
 #define I2C_KBD_SDA 6
 #define I2C_KBD_SCL 7
 
-#define I2C_KBD_SPEED  400000 // if dual i2c, then the speed of keyboard i2c should be 10khz
+// The keyboard chip has been seen to stop answering until its power was cut, so don't
+// push it. At 10 kHz a transfer would take half of the timer interrupt's time.
+#define I2C_KBD_SPEED  100000
+#define I2C_KBD_GAP 15000 // us from one transfer to the next, two make a poll
 
 #define I2C_KBD_ADDR 0x1F
 
