@@ -15,6 +15,7 @@
 #include <ctype.h>
 #include "lcdspi.h"
 #include "i2ckbd.h"
+#include "beep.h"
 #include "pico/multicore.h"
 ////////////////////**************************************fonts
 #define FONT_TABLE_SIZE 16
@@ -921,6 +922,7 @@ int  lcd_getc(uint8_t devn){
     c = read_i2c_kbd();
     if (c < 0)
         return -1;
+    beep_key();
     // Alt+1 or Ctrl+F1 for the first screen, and so on
     if ((i2c_kbd_alt && c > '0' && c <= '0' + NUM_DEV_TTY_LCD) ||
         (i2c_kbd_ctrl && c > 0x80 && c <= 0x80 + NUM_DEV_TTY_LCD)) {

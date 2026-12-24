@@ -4,6 +4,7 @@
 # Built for the SD card, or by the utils Makefile
 /FUZIX.IMG
 /LOG.TXT
+/utils/beep
 /utils/clear
 /utils/dmesg
 /utils/file

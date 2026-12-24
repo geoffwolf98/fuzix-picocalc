@@ -99,6 +99,7 @@ is not affected.
 | Command | What it does |
 |---|---|
 | `font 32`, `40`, `53`, `64` or `80` | change the number of columns. Add it to the end of `/etc/rc` to keep it |
+| `beep on`, `beep off` | beep for each key, or not (the default). `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
 | `top`, `file`, `dmesg`, `clear` | written for this version |
 | `loader` | shut down and go to the multi-boot loader's menu |

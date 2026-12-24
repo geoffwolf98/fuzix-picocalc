@@ -32,6 +32,7 @@ add_executable(fuzix
 	fatimg.c
 	klog.c
 	preempt.c
+	beep.c
 	devflash.c
 	devsdspi.c
 	lcdspi.c
@@ -90,6 +91,7 @@ target_link_libraries(fuzix
 	hardware_flash
 	hardware_spi
 	hardware_i2c
+	hardware_pwm
 	tinyusb_device
 )
 

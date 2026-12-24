@@ -7,5 +7,11 @@
 #define PICOIOC_LOADER 0x0002
 /* On a tty: change the text size of the LCD to this many columns */
 #define PICOIOC_COLUMNS 0x0F40
+/* On a tty: the speaker, with one of these */
+#define PICOIOC_BEEP 0x0F41
+#define BEEP_OFF 0	/* no beep for each key */
+#define BEEP_ON 1	/* beep for each key */
+#define BEEP_ONCE 2	/* now */
+#define BEEP_STATE 3	/* returns BEEP_OFF or BEEP_ON */
 
 #endif

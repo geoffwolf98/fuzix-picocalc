@@ -223,6 +223,7 @@ bget utils/clear
 bget utils/file
 bget utils/top
 bget utils/font
+bget utils/beep
 bget utils/vi
 bget ../../../Applications/util/vile
 bget ../../../Applications/util/fleamacs
@@ -340,6 +341,7 @@ chmod 0755 find
 chmod 0755 file
 chmod 0755 top
 chmod 0755 font
+chmod 0755 beep
 chmod 0755 picoctl
 chmod 0755 dmesg
 chmod 0755 loader
@@ -496,6 +498,8 @@ chmod 0644 levee.1
 #chmod 0644 tsort.1
 #bget ../../../Applications/V7/cmd/sh/sh.1
 #chmod 0644 sh.1
+#bget man/beep.1
+#chmod 0644 beep.1
 #bget man/clear.1
 #chmod 0644 clear.1
 #bget man/dmesg.1

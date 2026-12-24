@@ -1,0 +1,17 @@
+.TH BEEP 1 "PicoCalc" "FUZIX"
+.SH NAME
+beep \- make a sound, or beep for each key
+.SH SYNOPSIS
+.B beep
+[on|off|status]
+.SH DESCRIPTION
+On its own, sounds the speaker once.
+.PP
+.B beep on
+makes a short beep each time a key is pressed, on both screens.
+.B beep off
+stops that, and is how FUZIX starts.
+.PP
+To have it on every time, add the line
+.B beep on
+to the end of /etc/rc.
