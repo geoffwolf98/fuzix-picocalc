@@ -59,7 +59,7 @@
 #endif
 
 #define SLOW_SPEED 250000
-#define FAST_SPEED 4000000
+#define FAST_SPEED 25000000
 
 /* The clock after the card is set up. sdspeed changes it, and it goes down a
    step by itself if there are errors. */

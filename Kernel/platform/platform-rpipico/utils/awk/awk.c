@@ -120,10 +120,17 @@ typedef struct walker_list {
 } walker_list;
 
 /* Variable */
+/* FUZIX: a double needs only 4 here, and that makes a var 4 bytes smaller */
+#ifdef __arm__
+typedef double var_double __attribute__((aligned(4)));
+#else
+typedef double var_double;
+#endif
+
 typedef struct var_s {
 	unsigned type;            /* flags */
 	char *string;
-	double number;
+	var_double number;
 	union {
 		int aidx;               /* func arg idx (for compilation stage) */
 		struct xhash_s *array;  /* array ptr */
@@ -582,8 +589,9 @@ static const char vValues[] ALIGN1 =
 #define str_percent_dot_6g vValues
 
 /* hash size may grow to these values */
-#define FIRST_PRIME 61
-static const uint16_t PRIMES[] ALIGN2 = { 251, 1021, 4093, 16381, 65521 };
+/* FUZIX: started at 61, but there are six of these and little memory */
+#define FIRST_PRIME 13
+static const uint16_t PRIMES[] ALIGN2 = { 61, 251, 1021, 4093, 16381, 65521 };
 
 
 /* Globals. Split in two parts so that first one is addressed
@@ -3021,17 +3029,11 @@ static int next_input_file(void)
  */
 #define XC(n) ((n) >> 8)
 
-/* FUZIX: a program has 4 kB of stack, right after its data. This is the last of
- * the data, so it makes that 9 kB. The Makefile checks that it is the last. */
-#ifdef __arm__
-char awk_more_stack[5000] __attribute__((common, aligned(8)));
-# define CHECK_STACK() do { \
-	if ((char *)__builtin_frame_address(0) < awk_more_stack + 1500) \
+/* FUZIX: see awk_more_stack in compat.c */
+#define CHECK_STACK() do { \
+	if (awk_stack_low()) \
 		syntax_error("nested too deeply"); \
 } while (0)
-#else
-# define CHECK_STACK() ((void)0)
-#endif
 
 static var *evaluate(node *op, var *res)
 {
@@ -3180,7 +3182,7 @@ static var *evaluate(node *op, var *res)
 				rstream *rsm = newfile(R.s);
 				if (!rsm->F) {
 					if (opn == '|') {
-						rsm->F = popen(R.s, "w");
+						rsm->F = (room_for_file(), popen)(R.s, "w");
 						if (rsm->F == NULL)
 							bb_simple_perror_msg_and_die("popen");
 						rsm->is_pipe = 1;
@@ -3402,7 +3404,7 @@ static var *evaluate(node *op, var *res)
 				if (!rsm->F) {
 					/* NB: can't use "opinfo == TI_PGETLINE", would break "cmd" | getline */
 					if ((opinfo & OPCLSMASK) == OC_PGETLINE) {
-						rsm->F = popen(L.s, "r");
+						rsm->F = (room_for_file(), popen)(L.s, "r");
 						rsm->is_pipe = TRUE;
 					} else {
 						rsm->F = fopen_for_read(L.s);  /* not xfopen! */

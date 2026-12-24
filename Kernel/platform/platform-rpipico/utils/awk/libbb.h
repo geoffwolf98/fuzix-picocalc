@@ -55,6 +55,7 @@ void awk_die(const char *s, ...) NORETURN;
 void bb_show_usage(void) NORETURN;
 void bb_die_memory_exhausted(void) NORETURN;
 
+int awk_stack_low(void);
 void *xrealloc(void *p, size_t n);
 void *xzalloc(size_t n);
 char *xstrdup(const char *s);
@@ -83,7 +84,9 @@ char *utoa(unsigned n);
 char *stpcpy(char *d, const char *s);
 #define endofname awk_endofname
 char *endofname(const char *s);
-#define fopen_for_read(name) fopen(name, "r")
+/* The library gets its own memory for a file: see that there is some */
+#define room_for_file() free(xrealloc(NULL, 700))
+#define fopen_for_read(name) (room_for_file(), fopen(name, "r"))
 
 #include "xregex.h"
 void xregcomp(regex_t *re, const char *s, int flags);

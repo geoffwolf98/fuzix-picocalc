@@ -40,6 +40,58 @@ void bb_die_memory_exhausted(void)
 	awk_die("out of memory");
 }
 
+/*
+ * A program has 4 kB of stack, right after its data. This is the last of the
+ * data, so the stack can go on down into it. The Makefile checks that it is the
+ * last. When there is no other memory left, malloc gets the low end of it, as
+ * far as the stack is not near. So either of them can have most of it.
+ */
+#ifdef __arm__
+#include "../../../../../Library/libs/libmalloc.h"
+
+#define STACK_SPARE 1500	/* for what the library needs */
+char awk_more_stack[8000] __attribute__((common, aligned(8)));
+static char *stack_end = awk_more_stack;
+
+int awk_stack_low(void)
+{
+	return (char *)__builtin_frame_address(0) < stack_end + STACK_SPARE;
+}
+
+static int more_memory(size_t n)
+{
+	struct memh *m = (struct memh *)stack_end;
+	char *sp = __builtin_frame_address(0);
+
+	n = (n + sizeof(*m) + 255) & ~255;
+	if (n > sizeof(awk_more_stack) || stack_end + n > awk_more_stack + sizeof(awk_more_stack)
+	 || stack_end + n + STACK_SPARE + 500 > sp)
+		return 0;
+	stack_end += n;
+	m->size = n / sizeof(*m);
+	free(m + 1);
+	return 1;
+}
+#else
+int awk_stack_low(void)
+{
+	return 0;
+}
+# define more_memory(n) 0
+#endif
+
+static void *get(void *p, size_t n)
+{
+	void *r;
+
+	if (!n)
+		n = 1;
+	do
+		r = p ? realloc(p, n) : malloc(n);
+	while (!r && more_memory(n));
+	return r;
+}
+
 static void *got(void *p)
 {
 	if (!p)
@@ -49,19 +101,17 @@ static void *got(void *p)
 
 void *xrealloc(void *p, size_t n)
 {
-	if (!n)
-		n = 1;
-	return got(p ? realloc(p, n) : malloc(n));
+	return got(get(p, n));
 }
 
 void *xzalloc(size_t n)
 {
-	return memset(got(malloc(n ? n : 1)), 0, n);
+	return memset(got(get(NULL, n)), 0, n);
 }
 
 char *xstrdup(const char *s)
 {
-	return s ? strcpy(got(malloc(strlen(s) + 1)), s) : NULL;
+	return s ? strcpy(got(get(NULL, strlen(s) + 1)), s) : NULL;
 }
 
 char *xstrndup(const char *s, size_t n)
@@ -71,7 +121,7 @@ char *xstrndup(const char *s, size_t n)
 
 	while (len < n && s[len])
 		len++;
-	r = memcpy(got(malloc(len + 1)), s, len);
+	r = memcpy(got(get(NULL, len + 1)), s, len);
 	r[len] = 0;
 	return r;
 }
@@ -84,7 +134,7 @@ char *xasprintf(const char *f, ...)
 	int n;
 
 	for (;;) {
-		r = got(malloc(size));
+		r = got(get(NULL, size));
 		va_start(ap, f);
 		n = vsnprintf(r, size, f, ap);
 		va_end(ap);

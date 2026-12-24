@@ -166,7 +166,7 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 #ifdef CONFIG_SD_CRC
-	if (!crc_on || sdspeed_ioctl(0) != 4 || sdspeed_ioctl(26) != -1 || sdspeed_ioctl(25)) {
+	if (!crc_on || sdspeed_ioctl(0) != 25 || sdspeed_ioctl(26) != -1 || sdspeed_ioctl(25)) {
 		puts("not set up as it should be");
 		return 1;
 	}

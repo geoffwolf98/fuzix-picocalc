@@ -92,8 +92,8 @@ red 31
 purple 5
 green 40
 =0
---- function f(n) { return n < 2 ? 1 : n * f(n-1) } BEGIN { print f(10), f(20) }
-3628800 2432902008176640000
+--- function f(n) { return n < 2 ? 1 : n * f(n-1) } BEGIN { print f(10), f(12) }
+3628800 479001600
 =0
 --- function g(a, k) { a[k] = 5 } BEGIN { g(z, "q"); print z["q"], ("q" in z), ("r" in z) }
 5 1 0

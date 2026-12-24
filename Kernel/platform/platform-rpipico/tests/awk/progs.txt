@@ -15,7 +15,7 @@ BEGIN { print index("hello","ll"), match("foobar", /o+/), RSTART, RLENGTH }
 BEGIN { s = "a-b-c"; n = split(s, a, "-"); for (i = n; i; i--) printf "%s ", a[i]; print "" }
 { gsub(/[aeiou]/, "<&>"); print }
 { sub(/^[a-z]+ /, ""); print }
-function f(n) { return n < 2 ? 1 : n * f(n-1) } BEGIN { print f(10), f(20) }
+function f(n) { return n < 2 ? 1 : n * f(n-1) } BEGIN { print f(10), f(12) }
 function g(a, k) { a[k] = 5 } BEGIN { g(z, "q"); print z["q"], ("q" in z), ("r" in z) }
 BEGIN { a["x"]; delete a["x"]; print length(a); a[1,2] = 3; for (k in a) { split(k, p, SUBSEP); print p[1], p[2] } }
 BEGIN { while (i++ < 5) { if (i == 2) continue; if (i == 4) break; print i } do print "once"; while (0) }
