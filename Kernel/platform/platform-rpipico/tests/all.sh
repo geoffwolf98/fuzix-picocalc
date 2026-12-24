@@ -14,6 +14,7 @@ one switching sh qemu/run.sh &
 one filesystem sh filesys/run.sh &
 one screen sh screen/run.sh &
 one sdcard sh sdcard/run.sh &
+one awk sh awk/run.sh &
 one commands ./commands.sh -n 3 library shell commands &
 one kernel-and-disk ./commands.sh -n 2 kernel disk &
 wait

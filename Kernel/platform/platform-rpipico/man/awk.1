@@ -1,0 +1,39 @@
+.TH AWK 1 "PicoCalc" "FUZIX"
+.SH NAME
+awk \- find lines and work with their fields
+.SH SYNOPSIS
+.B awk
+[\-F sep] [\-v var=value] 'program' [file ...]
+.br
+.B awk
+[\-F sep] [\-v var=value] \-f progfile [file ...]
+.SH DESCRIPTION
+For each line, does { actions } for each pattern that is true. $1 is the first
+field, $0 the line, NF how many fields there are, NR the number of the line.
+.PP
+A pattern is /text/, a comparison such as $3 > 20, two of them with a comma
+for from and to, BEGIN or END. With no pattern the actions are done for all
+lines, and with no actions the line is printed.
+.SH EXAMPLES
+.TP
+ls \-l | awk '{ s += $5 } END { print s }'
+the size of all files together
+.TP
+awk \-F: '{ print $1 }' /etc/passwd
+the first field, with : between fields
+.TP
+awk 'NR == 10, NR == 20' file
+lines 10 to 20
+.TP
+awk '{ n[$1]++ } END { for (w in n) print w, n[w] }' file
+count each first word
+.SH FUNCTIONS
+length substr index split sub gsub match sprintf tolower toupper getline close
+system int sqrt exp log sin cos atan2 rand srand systime strftime mktime
+.SH LIMITS
+A program has 64 kB for all, and about 10 of that is for your data. A
+function can call itself about 15 times deep. There is no gensub, and no * for a width in printf.
+.PP
+This is the awk of BusyBox, under the GNU GPL version 2.
+.SH SEE ALSO
+sed(1), grep(1), cut(1), sort(1)

@@ -19,6 +19,7 @@ E
 FLAGS="-m32 -funsigned-char -w -std=gnu89 -fcommon -D_GNU_SOURCE -I$W/inc -include stdint.h
  -include stdarg.h -DS_ISDEV(m)=(S_ISCHR(m)||S_ISBLK(m)) -include string.h -include errno.h -include getopt.h -include sys/stat.h"
 missing=
+${CC:-cc} -m32 -funsigned-char -w -I utils/awk -o "$W/bin/awk" utils/awk/*.c -lm || missing=" awk"
 for p in tr cut uniq sort sed grep fgrep head tail cat wc cksum rev join comm \
 	look tsort cmp diff split od dd ed m4 make dc expr seq factor basename \
 	dirname env cal tee xargs mkdir cp ls find tar rm rmdir \

@@ -114,7 +114,7 @@ There are games in `/usr/games`.
 - Each program gets 64 KB for its code and data together.
 - A program that crashes is stopped, and the rest carries on. There is no memory
   protection though, so a faulty program can still damage others first.
-- There is no networking yet, no `awk`, and no job control.
+- There is no networking yet, and no job control.
 
 ## For developers
 

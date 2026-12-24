@@ -221,6 +221,7 @@ bget utils/dmesg
 bget utils/loader
 bget utils/clear
 bget utils/file
+bget utils/awk/awk
 bget utils/top
 bget utils/font
 bget utils/beep
@@ -341,6 +342,7 @@ chmod 0755 find
 #chmod 0755 calendar
 #chmod 0755 units
 chmod 0755 file
+chmod 0755 awk
 chmod 0755 top
 chmod 0755 font
 chmod 0755 beep
@@ -515,6 +517,8 @@ chmod 0644 levee.1
 #bget man/emacs.1
 #chmod 0644 emacs.1
 #bget man/file.1
+#bget man/awk.1
+#chmod 0644 awk.1
 #chmod 0644 file.1
 #bget man/font.1
 #chmod 0644 font.1
