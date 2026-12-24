@@ -16,6 +16,9 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#ifndef ON_PC
+#include <syscalls.h>
+#endif
 
 #ifndef DIR_
 #define DIR_ "/tmp/selftest"
@@ -531,6 +534,73 @@ static void kernel(void)
 	result("3 busy programs at once", ok);
 }
 
+/* ---- Swap ---- */
+
+/* Together more than the memory of the PicoCalc, so they have to take turns in
+   it. Each has its own data, and looks if that is still right. */
+#define KIDS 7
+#define PIECES 20
+#define PIECE 4000
+
+static int big_program(int me)
+{
+	unsigned char *p[PIECES];
+	int i, j, turn;
+
+	for (i = 0; i < PIECES; i++)
+		if ((p[i] = malloc(PIECE)) == NULL)
+			return 2;
+	for (turn = 0; turn < 6; turn++) {
+		seed = me * 100 + turn;
+		for (i = 0; i < PIECES; i++)
+			for (j = 0; j < PIECE; j++)
+				p[i][j] = rnd();
+		if (turn & 1)
+			usleep(100000L);	/* the others get longer */
+		seed = me * 100 + turn;
+		for (i = 0; i < PIECES; i++)
+			for (j = 0; j < PIECE; j++)
+				if (p[i][j] != (unsigned char)rnd())
+					return 1;
+	}
+	return 0;
+}
+
+static void swap(void)
+{
+	pid_t kid[KIDS];
+	int i, st, wrong = 0, small = 0;
+	long ms = now();
+	char line[60];
+
+#ifndef ON_PC
+	static struct {
+		struct _uzisysinfoblk i;
+		char more[128];
+	} u;
+	_uname(&u.i, sizeof(u));
+	if (u.i.swapk == 0) {
+		say("      no swap here\n");
+		return;
+	}
+#endif
+	fflush(stdout);
+	for (i = 0; i < KIDS; i++)
+		if ((kid[i] = fork()) == 0)
+			_exit(big_program(i + 1));
+	for (i = 0; i < KIDS; i++) {
+		st = kid[i] == -1 ? 2 << 8 : child_status(kid[i]);
+		if (st == 2 << 8)
+			small++;
+		else if (st != 0)
+			wrong++;
+	}
+	result("room for 7 big programs", small == 0);
+	result("their data stays right", wrong == 0);
+	sprintf(line, "      7 programs of 110 kB took %ld ms\n", now() - ms);
+	say(line);
+}
+
 /* ---- Crashes ---- */
 
 #ifndef ON_PC
@@ -744,6 +814,7 @@ static const struct {
 } groups[] = {
 	{"library", library},
 	{"kernel", kernel},
+	{"swap", swap},
 	{"disk", disk},
 	{"shell", run_shell},
 	{"commands", run_commands},

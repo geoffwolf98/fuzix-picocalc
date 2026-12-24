@@ -37,6 +37,7 @@ add_executable(fuzix
 	devsdspi.c
 	lcdspi.c
 	i2ckbd.c
+	psram.c
 	devtty.c
 	elf.c 
 	main.c
@@ -85,6 +86,8 @@ add_executable(fuzix
 	../../network.c
 )
 
+pico_generate_pio_header(fuzix ${CMAKE_CURRENT_LIST_DIR}/psram.pio)
+
 target_link_libraries(fuzix
 	pico_stdlib
 	pico_multicore
@@ -92,6 +95,7 @@ target_link_libraries(fuzix
 	hardware_spi
 	hardware_i2c
 	hardware_pwm
+	hardware_pio
 	tinyusb_device
 )
 

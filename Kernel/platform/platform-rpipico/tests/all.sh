@@ -18,6 +18,8 @@ one awk sh awk/run.sh &
 one keyboard sh keyboard/run.sh &
 one arm-programs arm/run.py &
 one commands ./commands.sh -n 3 library shell commands &
-one kernel-and-disk ./commands.sh -n 2 kernel disk &
+one kernel-and-disk ./commands.sh -n 2 kernel swap disk &
+one psram sh psram/run.sh &
+one swap sh swap/run.sh &
 wait
 [ ! -e "$W/failed" ]

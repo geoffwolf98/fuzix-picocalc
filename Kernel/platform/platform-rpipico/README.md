@@ -154,6 +154,10 @@ in `/usr/games`.
 
 ## Swap
 
+On the PicoCalc, FUZIX swaps to the 8 MB PSRAM of the mainboard. That needs no
+setup: `dmesg` shows a line `PSRAM:` with the speed that was found to work, and
+`free` shows the swap space. The rest of this section is for other boards.
+
 Out of the box, Fuzix runs in swapless mode. This gives enough memory to run
 most normal programs (you can use `free` to see how much you have left). If you
 want more, you can enable swapping to the SD card.

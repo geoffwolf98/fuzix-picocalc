@@ -1,0 +1,29 @@
+; The 8 MB PSRAM of the PicoCalc, four bits at a time. The idea of one program
+; that first sends and then receives is from rp2040-psram by Ian Scott.
+;
+; A transfer starts with a word: how many nibbles to send - 1 in the high half,
+; and in the low half how many to receive - 1, or 0 for none. Between the two are
+; 6 clocks while the chip looks for the data (psram.c can change that).
+
+.program psram
+.side_set 2                         ; bit 0 is CS, bit 1 is SCK
+.wrap_target
+start:
+    out x, 16           side 0b01   ; waits here, with the chip not selected
+    out y, 16           side 0b01 [1]
+    set pindirs, 15     side 0b01 [1]
+send:
+    out pins, 4         side 0b00
+    jmp x--, send       side 0b10   ; the chip takes it when the clock goes up
+    jmp !y, start       side 0b00
+    set pindirs, 0      side 0b10   ; first of the 6 clocks
+public patch_wait:
+    set x, 4            side 0b00
+wait_for_it:
+    nop                 side 0b10
+    jmp x--, wait_for_it side 0b00
+    nop                 side 0b10
+receive:
+    in pins, 4          side 0b00   ; as the clock goes down, so it had a whole clock
+    jmp y--, receive    side 0b10
+.wrap

@@ -13,3 +13,6 @@ With a file /FUZIX/SWAP.IMG on the SD card:
 swapon /dev/hdb 4096
 .fi
 It cannot be turned off again.
+.PP
+The PicoCalc does not need this: it swaps to the 8 MB PSRAM of its mainboard,
+which is much faster, and does so from the start.

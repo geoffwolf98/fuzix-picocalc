@@ -60,7 +60,7 @@ The card should then look like this. Only `FUZIX.IMG` is required in `/FUZIX`.
 ```
 /FUZIX/FUZIX.IMG      the filesystem
 /FUZIX/LOG.TXT        kernel messages from the last four starts (optional)
-/FUZIX/SWAP.IMG       swap space, up to 2 MB (optional, not yet tested)
+/FUZIX/SWAP.IMG       swap space on the card, only if the PSRAM is not used
 /FUZIX/RESCUE.IMG     a second filesystem, used if the first is missing or
                       unusable (optional, not yet tested)
 /pico2-apps/fuzix.uf2 the kernel, if you use a loader

@@ -91,6 +91,9 @@ void device_init(void)
 #endif
     sd_rawinit();
     devsd_init();
+#ifdef CONFIG_PICOCALC
+    psram_swap_init();
+#endif
 }
 
 /* vim: sw=4 ts=4 et: */

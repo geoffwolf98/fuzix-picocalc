@@ -53,5 +53,7 @@ struct extended_exception_frame
 	uint32_t psr;
 };
 
+extern void psram_swap_init(void);
+
 #endif
 
