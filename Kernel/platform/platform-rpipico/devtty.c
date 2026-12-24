@@ -10,6 +10,8 @@
 #include "core1.h"
 #include "devtty.h"
 #include "lcdspi.h"
+#include "i2ckbd.h"
+#include "preempt.h"
 #include "pico_ioctl.h"
 #include "i2ckbd.h"
 #include "klog.h"
@@ -236,6 +238,11 @@ void tty_interrupt(void)
             {
                 break;
             }
+        }
+        if (map->drv == TTYDRV_LCD && i2c_kbd_kill)
+        {
+            i2c_kbd_kill = 0;
+            kill_foreground(minor);
         }
     }
 }

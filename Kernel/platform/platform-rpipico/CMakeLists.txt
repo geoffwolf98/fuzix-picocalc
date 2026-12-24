@@ -31,6 +31,7 @@ add_executable(fuzix
 	devfatimg.c
 	fatimg.c
 	klog.c
+	preempt.c
 	devflash.c
 	devsdspi.c
 	lcdspi.c

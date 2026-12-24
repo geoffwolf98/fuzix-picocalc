@@ -6,6 +6,7 @@ static uint8_t i2c_inited = 0;
 static uint8_t keycheck = 0;
 static uint8_t failures = 0;
 uint8_t i2c_kbd_shift = 0;
+volatile uint8_t i2c_kbd_kill = 0; // Ctrl-Shift-K was pressed
 
 // These run in the timer interrupt, so no printf and no long waits
 #define I2C_KBD_TIMEOUT 10000 // us
@@ -106,7 +107,12 @@ int read_i2c_kbd(){
                     break;
             }
             c = realc;
+            if (ctrlheld && i2c_kbd_shift && (c == 'K' || c == 'k')) {
+                i2c_kbd_kill = 1;
+                return -1;
+            }
             if(c>='a' && c<='z' && ctrlheld)c=c-'a'+1;
+            else if(c>='A' && c<='Z' && ctrlheld)c=c-'A'+1; // caps lock
         }
         return c;
     }

@@ -34,6 +34,9 @@ isr_svcall:
     # to isr_svcall_user and return back to thread mode.
 
     ldr r0, [sp, #6*4]  /* Load old PC */
+    ldr r1, =preempt_done
+    cmp r0, r1
+    beq preempt_return
     ldr r1, =svc_pc_stash
     str r0, [r1]        /* Save old PC */
     ldr r0, =isr_svcall_user /* Load user-mode ISR */
@@ -72,6 +75,48 @@ isr_svcall_user:
 
 .comm svc_pc_stash, 4
 
+.global isr_pendsv
+.thumb_func
+# The timer asked for this, see preempt.c. PendSV has the lowest priority, so
+# what was interrupted is always thread mode, and sp points at its frame.
+isr_pendsv:
+    mov r0, sp
+    push {r4, lr}
+    bl preempt_wanted
+    pop {r1, r2}
+    mov lr, r2
+    cmp r0, #0
+    beq 1f
+
+    # Leave that frame alone, and return through a second one to preempt_user.
+    # The first may hold a half finished ldm (ICI bits in the PSR), so it can't
+    # be given a new PC.
+    sub sp, #8*4
+    ldr r0, =preempt_user
+    str r0, [sp, #6*4]
+    ldr r0, =0x01000000         /* thumb bit, no flags */
+    str r0, [sp, #7*4]
+1:
+    bx lr
+
+    # Thread mode, on the user stack with sp at the first frame.
+preempt_user:
+    mov r0, sp
+    ldr r1, =(udata + UDATA_SIZE_ASM) /* switch to kernel stack */
+    mov sp, r1
+    push {r0, r1}
+    bl preempt_handler          /* reschedule and look for signals */
+    pop {r0, r1}
+    mov sp, r0
+    bl deliver_signals          /* may not return, as for a system call */
+    svc #0xff                   /* only an exception return restores it all */
+preempt_done:
+
+    # In handler mode from the svc above: drop its frame, return with the first
+preempt_return:
+    add sp, #8*4
+    bx lr
+
 .global plt_switchout
 .global switchin
 .text
@@ -80,13 +125,12 @@ plt_switchout:
 	/* Save the callee-saved registers onto the stack in the same order
 	 * that switchout will do it, so switchin will restore it correctly. */
 
-    push {r5, r6, r7, lr}
+    push {r4, r5, r6, r7, lr}
     mov r1, r8
     mov r2, r9
     mov r3, r10
     mov r4, r11
-    mov r5, r12
-    push {r1, r2, r3, r4, r5}
+    push {r1, r2, r3, r4}
 
 	/* Dummy value used as the return value for fork. */
 
@@ -129,13 +173,12 @@ switchin:
     strh r0, [r1]
 
     pop {r0}                /* pushed pid */
-    pop {r1, r2, r3, r4, r5}
+    pop {r1, r2, r3, r4}
     mov r8, r1
     mov r9, r2
     mov r10, r3
     mov r11, r4
-    mov r12, r5
-    pop {r5, r6, r7, pc}
+    pop {r4, r5, r6, r7, pc}
 
 .global dofork
 .text
@@ -145,13 +188,12 @@ dofork:
 	/* Save the callee-saved registers onto the stack in the same order
 	 * that switchout will do it, so switchin will restore it correctly. */
 
-    push {r5, r6, r7, lr}
+    push {r4, r5, r6, r7, lr}
     mov r1, r8
     mov r2, r9
     mov r3, r10
     mov r4, r11
-    mov r5, r12
-    push {r1, r2, r3, r4, r5}
+    push {r1, r2, r3, r4}
 
 	/* Store child's pid so the parent can return it. */
 
@@ -189,13 +231,12 @@ dofork:
 
     pop {r0}            /* pushed pid */
     mov r0, #0          /* Child process returns 0 */
-    pop {r1, r2, r3, r4, r5}
+    pop {r1, r2, r3, r4}
     mov r8, r1
     mov r9, r2
     mov r10, r3
     mov r11, r4
-    mov r12, r5
-    pop {r5, r6, r7, pc}
+    pop {r4, r5, r6, r7, pc}
 
 // vim: sw=4 ts=4 et:
 

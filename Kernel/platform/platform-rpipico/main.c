@@ -84,9 +84,10 @@ void syscall_handler(struct svc_frame* eh)
 
     unix_syscall();
 
-    udata.u_insys = 1;
     eh->r0 = udata.u_retval;
     eh->r1 = udata.u_error;
+    ei();
+    udata.u_insys = 0;
 }
 
 int main(void)

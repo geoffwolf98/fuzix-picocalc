@@ -14,6 +14,7 @@
 #define I2C_KBD_ADDR 0x1F
 
 void init_i2c_kbd();
+extern volatile uint8_t i2c_kbd_kill;
 int read_i2c_kbd();
 extern uint8_t i2c_kbd_shift;
 int write_i2c_kbd();

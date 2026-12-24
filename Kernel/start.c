@@ -17,7 +17,7 @@ static uint8_t ro = 1;
 #define TTY_INIT_BAUD B9600
 #endif
 
-static const struct termios ttydflt = {
+const struct termios ttydflt = {
 	BRKINT | ICRNL,
 	OPOST | ONLCR,
 	CS8 | TTY_INIT_BAUD | CREAD | CLOCAL,

@@ -14,6 +14,7 @@
 #include <pico/multicore.h>
 #include "core1.h"
 #include "klog.h"
+#include "preempt.h"
 
 struct devsw dev_tab[] =  /* The device driver switch table */
 {
@@ -62,6 +63,7 @@ static void timer_tick_cb(unsigned alarm)
     }
 
     udata.u_ininterrupt = 0;
+    preempt_tick();
     irqrestore(irq);
 }
 
@@ -73,6 +75,7 @@ void device_init(void)
 {
     /* Timer interrup must be initialized before blcok devices.
        set_boot_line uses pause syscall which will not be operational otherwise. */
+    preempt_init();
     hardware_alarm_claim(0);
     update_us_since_boot(&now, time_us_64());
     hardware_alarm_set_callback(0, timer_tick_cb);
