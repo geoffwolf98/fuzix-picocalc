@@ -1,0 +1,18 @@
+.TH TAIL 1 "PicoCalc" "FUZIX"
+.SH NAME
+tail \- the last lines of a file
+.SH SYNOPSIS
+.B tail
+[\-f] [\-n lines] [\-c bytes] [file]
+.SH DESCRIPTION
+Prints the last 10 lines.
+.SH OPTIONS
+.TP
+\-n lines
+this many lines. +n starts at line n
+.TP
+\-c bytes
+count bytes and not lines
+.TP
+\-f
+wait for more to be added. Ctrl\-C stops it

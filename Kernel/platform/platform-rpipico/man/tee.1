@@ -1,0 +1,19 @@
+.TH TEE 1 "PicoCalc" "FUZIX"
+.SH NAME
+tee \- copy to a file and the screen
+.SH SYNOPSIS
+.B tee
+[\-i] [\-a] [file...]
+.SH DESCRIPTION
+Copies the input to the output and to each file.
+.SH OPTIONS
+.TP
+\-a
+add to the end of the files
+.TP
+\-i
+ignore Ctrl\-C
+.SH NOTES
+.nf
+ls \-l | tee list
+.fi

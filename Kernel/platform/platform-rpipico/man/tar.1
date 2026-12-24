@@ -1,0 +1,34 @@
+.TH TAR 1 "PicoCalc" "FUZIX"
+.SH NAME
+tar \- keep many files in one
+.SH SYNOPSIS
+.B tar
+[\-cbkxntv] [\-f archive] [file...]
+.SH OPTIONS
+.TP
+\-c
+make an archive
+.TP
+\-x
+take the files out
+.TP
+\-t
+list it
+.TP
+\-f archive
+its name. Without this, input or output
+.TP
+\-v
+show the names
+.TP
+\-k
+keep files that exist
+.TP
+\-b n
+blocks of n times 512 bytes
+.SH NOTES
+.nf
+tar \-cvf notes.tar notes
+tar \-tf notes.tar
+tar \-xvf notes.tar
+.fi

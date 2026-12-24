@@ -1,0 +1,23 @@
+.TH KILL 1 "PicoCalc" "FUZIX"
+.SH NAME
+kill \- send a signal to a process
+.SH SYNOPSIS
+.B kill
+[\-signal] pid...
+.br
+.B kill
+\-l
+.SH DESCRIPTION
+Asks each process to stop. Use top or ps to find the number.
+.SH OPTIONS
+.TP
+\-9
+stop it at once, whatever it is doing
+.TP
+\-signal
+a number, or a name such as SIGHUP
+.TP
+\-l
+list the signals
+.SH NOTES
+Ctrl\-C stops the program in front, and Ctrl\-Shift\-K kills it.

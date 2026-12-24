@@ -1,0 +1,49 @@
+.TH SORT 1 "PicoCalc" "FUZIX"
+.SH NAME
+sort \- sort lines
+.SH SYNOPSIS
+.B sort
+[\-mubdfinrc] [\-tx] [\-o file] [+pos1 [\-pos2]] [file...]
+.SH DESCRIPTION
+Sorts the lines of all the files together.
+.SH OPTIONS
+.TP
+\-n
+as numbers
+.TP
+\-r
+reverse
+.TP
+\-u
+only one of equal lines
+.TP
+\-f
+upper and lower case are the same
+.TP
+\-b
+ignore blanks at the start
+.TP
+\-d
+only letters, digits and blanks count
+.TP
+\-i
+ignore control characters
+.TP
+\-tx
+fields are separated by x
+.TP
++n \-m
+sort on fields n up to m, counting from 0
+.TP
+\-o file
+write to this file, which can be one of the inputs
+.TP
+\-m
+the files are sorted already, just merge them
+.TP
+\-c
+only check that it is sorted
+.SH NOTES
+.nf
+sort \-t: +2n /etc/passwd
+.fi

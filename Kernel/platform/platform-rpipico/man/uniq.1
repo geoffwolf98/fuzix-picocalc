@@ -1,0 +1,24 @@
+.TH UNIQ 1 "PicoCalc" "FUZIX"
+.SH NAME
+uniq \- remove repeated lines
+.SH SYNOPSIS
+.B uniq
+[\-udc] [\-fields] [+chars] [input [output]]
+.SH DESCRIPTION
+Drops a line that is the same as the one before, so sort first.
+.SH OPTIONS
+.TP
+\-c
+show how many times each line came
+.TP
+\-d
+only the lines that are repeated
+.TP
+\-u
+only the lines that are not
+.TP
+\-n
+skip this many fields before comparing
+.TP
++n
+skip this many characters

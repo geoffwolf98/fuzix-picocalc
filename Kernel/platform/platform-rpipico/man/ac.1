@@ -1,0 +1,19 @@
+.TH AC 1 "PicoCalc" "FUZIX"
+.SH NAME
+ac \- login accounting
+.SH SYNOPSIS
+.B ac
+[\-w wtmp] [\-p] [\-d] [user...]
+.SH DESCRIPTION
+Prints how long users were logged in, in hours.
+The times are only kept if the file /usr/adm/wtmp exists.
+.SH OPTIONS
+.TP
+\-p
+for each user
+.TP
+\-d
+for each day
+.TP
+\-w file
+read this file

@@ -1,0 +1,17 @@
+.TH REMOUNT 1 "PicoCalc" "FUZIX"
+.SH NAME
+remount \- change how a filesystem is mounted
+.SH SYNOPSIS
+.B remount
+[\-n] name ro|rw[,noatime]
+.SH DESCRIPTION
+Makes it read only (ro) or writable (rw).
+.SH OPTIONS
+.TP
+noatime
+do not write to the card each time a file is read
+.TP
+\-n
+do not update /etc/mtab
+.SH NOTES
+/etc/rc has remount \-n / rw,noatime.

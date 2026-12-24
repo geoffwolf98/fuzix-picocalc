@@ -1,0 +1,13 @@
+.TH FSCK 1 "PicoCalc" "FUZIX"
+.SH NAME
+fsck, fsck-fuzix \- check a filesystem
+.SH SYNOPSIS
+.B fsck
+[\-a] [device]
+.SH DESCRIPTION
+Looks for mistakes and asks before it repairs them. /etc/rc checks the root at
+each start. Do not check a filesystem that is mounted for writing.
+.SH OPTIONS
+.TP
+\-a
+repair without asking. Alone, checks all in /etc/fstab

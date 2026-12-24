@@ -1,0 +1,13 @@
+.TH TGET 1 "PicoCalc" "FUZIX"
+.SH NAME
+tget \- terminal capabilities
+.SH SYNOPSIS
+.B tget
+[\-flag id] [\-num id] [\-str id] [\-goto col line] [[\-echo] text]
+.SH DESCRIPTION
+Prints entries from /etc/termcap for this terminal. For shell scripts.
+.PP
+.nf
+tget \-str cl
+.fi
+clears the screen.

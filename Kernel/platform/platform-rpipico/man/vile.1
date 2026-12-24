@@ -1,0 +1,51 @@
+.TH VILE 1 "PicoCalc" "FUZIX"
+.SH NAME
+vile \- small vi
+.SH SYNOPSIS
+.B vile
+file
+.SH DESCRIPTION
+A small editor with some of the keys of vi. The vi command is more complete.
+.SH KEYS
+.TP
+h j k l
+left, down, up, right. The arrow keys may work too
+.TP
+w b e
+next word, back a word, end of word
+.TP
+^ $
+start and end of line
+.TP
+H M L
+top, middle, bottom of screen
+.TP
+Ctrl\-F Ctrl\-B
+page down, page up
+.TP
+nG
+go to line n
+.TP
+i I a A
+insert here, at the start, after, at the end. Esc stops
+.TP
+o O
+open a line below, above
+.TP
+x X D C
+delete a character, the one before, the line, change to the end
+.TP
+r J
+replace a character, join lines
+.TP
+fc Fc
+find a character to the right, left
+.TP
+%
+matching bracket
+.TP
+ZZ
+save and quit
+.TP
+Q
+quit

@@ -1,0 +1,15 @@
+.TH INIT 8 "PicoCalc" "FUZIX"
+.SH NAME
+init \- the first process
+.SH SYNOPSIS
+.B init
+.SH DESCRIPTION
+Started by the kernel, and starts everything else as /etc/inittab says. Each
+line there is id:levels:action:command.
+.PP
+Level 3 is normal use, 5 restarts and 6 shuts down. A getty line with respawn
+gives a login on a terminal.
+.PP
+It also asks for the login name and password.
+.SH NOTES
+See telinit, shutdown.

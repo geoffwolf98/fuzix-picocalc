@@ -1,0 +1,32 @@
+.TH EXPR 1 "PicoCalc" "FUZIX"
+.SH NAME
+expr \- work out a sum or compare
+.SH SYNOPSIS
+.B expr
+argument...
+.SH DESCRIPTION
+Each number and sign is an argument of its own. Quote those that mean something to the shell.
+.PP
+.nf
+expr 3 + 4
+expr 6 "*" 7
+n=`expr $n + 1`
+.fi
+.SH OPTIONS
+.TP
++ \- * / %
+whole number sums. % is the remainder
+.TP
+< <= = != >= >
+1 if true, or 0
+.TP
+a | b
+a, unless it is empty or 0, then b
+.TP
+a & b
+a if neither is empty or 0, or 0
+.TP
+text : pattern
+how many characters match
+.SH NOTES
+The exit status is 0 if the result is neither empty nor 0.

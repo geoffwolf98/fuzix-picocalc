@@ -1,0 +1,20 @@
+.TH CHMOD 1 "PicoCalc" "FUZIX"
+.SH NAME
+chmod \- change permissions
+.SH SYNOPSIS
+.B chmod
+[\-R] mode file...
+.SH DESCRIPTION
+The mode is an octal number such as 755, or letters:
+who (u user, g group, o others, a all), then + \- or =, then what
+(r read, w write, x run or search, s set id, t sticky).
+.PP
+.nf
+chmod +x script
+chmod go\-w notes
+chmod 600 secret
+.fi
+.SH OPTIONS
+.TP
+\-R
+also everything inside directories

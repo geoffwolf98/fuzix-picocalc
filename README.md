@@ -85,7 +85,7 @@ is not affected.
 
 ## Using it
 
-`man picocalc` has a summary.
+`man picocalc` has a summary, and every command has a manual page.
 
 | Key | What it does |
 |---|---|

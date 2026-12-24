@@ -1,0 +1,38 @@
+.TH STTY 1 "PicoCalc" "FUZIX"
+.SH NAME
+stty \- terminal settings
+.SH SYNOPSIS
+.B stty
+[\-a] [\-g]
+.br
+.B stty
+setting...
+.SH DESCRIPTION
+With nothing, shows the settings that are not usual.
+.SH OPTIONS
+.TP
+\-a
+show all
+.TP
+\-g
+show them in a form that stty can read back
+.TP
+echo, \-echo
+show what is typed, or not
+.TP
+icanon, \-icanon
+a line at a time, or each key
+.TP
+isig, \-isig
+Ctrl\-C works, or not
+.TP
+ixon, \-ixon
+Ctrl\-S and Ctrl\-Q stop and start output, or not
+.TP
+erase c, intr c, kill c
+change a key
+.SH NOTES
+If the terminal is strange after a program has failed, type
+.nf
+stty echo icanon isig icrnl
+.fi

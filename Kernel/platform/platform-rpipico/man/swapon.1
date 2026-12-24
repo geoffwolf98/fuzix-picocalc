@@ -1,0 +1,15 @@
+.TH SWAPON 1 "PicoCalc" "FUZIX"
+.SH NAME
+swapon \- use a device for swapping
+.SH SYNOPSIS
+.B swapon
+device blocks
+.SH DESCRIPTION
+Lets programs that are waiting be moved out of memory. The size is in blocks of
+512 bytes, at least 256 and at most 4096.
+.PP
+With a file /FUZIX/SWAP.IMG on the SD card:
+.nf
+swapon /dev/hdb 4096
+.fi
+It cannot be turned off again.

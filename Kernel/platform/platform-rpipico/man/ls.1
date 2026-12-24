@@ -1,0 +1,45 @@
+.TH LS 1 "PicoCalc" "FUZIX"
+.SH NAME
+ls \- list files
+.SH SYNOPSIS
+.B ls
+[\-1CRadfiloru] [name...]
+.SH DESCRIPTION
+Lists the files in each directory, or in this one if no name is given.
+On the screen names are in columns. In a pipe or file there is one on each line.
+.SH OPTIONS
+.TP
+\-l
+details: type and permissions, links, owner, group, size, time
+.TP
+\-a
+also names that start with a dot
+.TP
+\-R
+also the directories inside, and so on
+.TP
+\-r
+reverse order
+.TP
+\-u
+do not sort
+.TP
+\-i
+show inode numbers
+.TP
+\-o
+permissions as an octal number
+.TP
+\-d
+only directories
+.TP
+\-f
+only things that are not directories
+.TP
+\-1
+one name on each line
+.TP
+\-C
+columns, even in a pipe
+.SH NOTES
+The lines from ls \-l are at least 55 characters long: see font.

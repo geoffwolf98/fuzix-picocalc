@@ -1,0 +1,13 @@
+.TH BASENAME 1 "PicoCalc" "FUZIX"
+.SH NAME
+basename \- the last part of a path
+.SH SYNOPSIS
+.B basename
+path [suffix]
+.SH DESCRIPTION
+Prints the path without its directories, and without the suffix if given.
+.PP
+.nf
+basename /usr/src/hello.c .c
+.fi
+prints hello.

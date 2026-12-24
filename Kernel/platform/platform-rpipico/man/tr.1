@@ -1,0 +1,23 @@
+.TH TR 1 "PicoCalc" "FUZIX"
+.SH NAME
+tr \- change characters
+.SH SYNOPSIS
+.B tr
+[\-cds] [string1 [string2]]
+.SH DESCRIPTION
+Copies the input to the output, changing each character of string1 to the one
+in the same place in string2. Ranges such as a\-z work.
+.SH OPTIONS
+.TP
+\-d
+delete the characters of string1
+.TP
+\-s
+make repeated characters of string2 into one
+.TP
+\-c
+use all the characters that are not in string1
+.SH NOTES
+.nf
+tr a\-z A\-Z <file
+.fi

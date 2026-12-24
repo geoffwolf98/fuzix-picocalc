@@ -518,10 +518,288 @@ chmod 0644 levee.1
 #chmod 0644 top.1
 #bget man/vi.1
 #chmod 0644 vi.1
+#bget man/ls.1
+#chmod 0644 ls.1
+#bget man/ll.1
+#chmod 0644 ll.1
+#bget man/ln.1
+#chmod 0644 ln.1
+#bget man/rm.1
+#chmod 0644 rm.1
+#bget man/rmdir.1
+#chmod 0644 rmdir.1
+#bget man/touch.1
+#chmod 0644 touch.1
+#bget man/chmod.1
+#chmod 0644 chmod.1
+#bget man/chown.1
+#chmod 0644 chown.1
+#bget man/chgrp.1
+#chmod 0644 chgrp.1
+#bget man/find.1
+#chmod 0644 find.1
+#bget man/du.1
+#chmod 0644 du.1
+#bget man/df.1
+#chmod 0644 df.1
+#bget man/pwd.1
+#chmod 0644 pwd.1
+#bget man/basename.1
+#chmod 0644 basename.1
+#bget man/dirname.1
+#chmod 0644 dirname.1
+#bget man/which.1
+#chmod 0644 which.1
+#bget man/mkfifo.1
+#chmod 0644 mkfifo.1
+#bget man/mknod.1
+#chmod 0644 mknod.1
+#bget man/cat.1
+#chmod 0644 cat.1
+#bget man/more.1
+#chmod 0644 more.1
+#bget man/pg.1
+#chmod 0644 pg.1
+#bget man/head.1
+#chmod 0644 head.1
+#bget man/tail.1
+#chmod 0644 tail.1
+#bget man/grep.1
+#chmod 0644 grep.1
+#bget man/fgrep.1
+#chmod 0644 fgrep.1
+#bget man/sed.1
+#chmod 0644 sed.1
+#bget man/sort.1
+#chmod 0644 sort.1
+#bget man/uniq.1
+#chmod 0644 uniq.1
+#bget man/cut.1
+#chmod 0644 cut.1
+#bget man/tr.1
+#chmod 0644 tr.1
+#bget man/wc.1
+#chmod 0644 wc.1
+#bget man/tee.1
+#chmod 0644 tee.1
+#bget man/cmp.1
+#chmod 0644 cmp.1
+#bget man/diffh.1
+#chmod 0644 diffh.1
+#bget man/cksum.1
+#chmod 0644 cksum.1
+#bget man/od.1
+#chmod 0644 od.1
+#bget man/xargs.1
+#chmod 0644 xargs.1
+#bget man/banner.1
+#chmod 0644 banner.1
+#bget man/m4.1
+#chmod 0644 m4.1
+#bget man/make.1
+#chmod 0644 make.1
+#bget man/echo.1
+#chmod 0644 echo.1
+#bget man/expr.1
+#chmod 0644 expr.1
+#bget man/seq.1
+#chmod 0644 seq.1
+#bget man/sleep.1
+#chmod 0644 sleep.1
+#bget man/true.1
+#chmod 0644 true.1
+#bget man/yes.1
+#chmod 0644 yes.1
+#bget man/env.1
+#chmod 0644 env.1
+#bget man/printenv.1
+#chmod 0644 printenv.1
+#bget man/factor.1
+#chmod 0644 factor.1
+#bget man/cal.1
+#chmod 0644 cal.1
+#bget man/calendar.1
+#chmod 0644 calendar.1
+#bget man/almanac.1
+#chmod 0644 almanac.1
+#bget man/units.1
+#chmod 0644 units.1
+#bget man/uptime.1
+#chmod 0644 uptime.1
+#bget man/free.1
+#chmod 0644 free.1
+#bget man/uname.1
+#chmod 0644 uname.1
+#bget man/kill.1
+#chmod 0644 kill.1
+#bget man/killall.1
+#chmod 0644 killall.1
+#bget man/shutdown.1
+#chmod 0644 shutdown.1
+#bget man/sync.1
+#chmod 0644 sync.1
+#bget man/telinit.1
+#chmod 0644 telinit.1
+#bget man/mount.1
+#chmod 0644 mount.1
+#bget man/umount.1
+#chmod 0644 umount.1
+#bget man/remount.1
+#chmod 0644 remount.1
+#bget man/prtroot.1
+#chmod 0644 prtroot.1
+#bget man/fsck.1
+#chmod 0644 fsck.1
+#bget man/fdisk.1
+#chmod 0644 fdisk.1
+#bget man/swapon.1
+#chmod 0644 swapon.1
+#bget man/blkdiscard.1
+#chmod 0644 blkdiscard.1
+#bget man/bd.1
+#chmod 0644 bd.1
+#bget man/pagesize.1
+#chmod 0644 pagesize.1
+#bget man/stty.1
+#chmod 0644 stty.1
+#bget man/tty.1
+#chmod 0644 tty.1
+#bget man/tget.1
+#chmod 0644 tget.1
+#bget man/id.1
+#chmod 0644 id.1
+#bget man/whoami.1
+#chmod 0644 whoami.1
+#bget man/groups.1
+#chmod 0644 groups.1
+#bget man/who.1
+#chmod 0644 who.1
+#bget man/passwd.1
+#chmod 0644 passwd.1
+#bget man/write.1
+#chmod 0644 write.1
+#bget man/wall.1
+#chmod 0644 wall.1
+#bget man/ac.1
+#chmod 0644 ac.1
+#bget man/accton.1
+#chmod 0644 accton.1
+#bget man/atrun.1
+#chmod 0644 atrun.1
+#bget man/tar.1
+#chmod 0644 tar.1
+#bget man/decomp16.1
+#chmod 0644 decomp16.1
+#bget man/uue.1
+#chmod 0644 uue.1
+#bget man/uud.1
+#chmod 0644 uud.1
+#bget man/dosread.1
+#chmod 0644 dosread.1
+#bget man/ed.1
+#chmod 0644 ed.1
+#bget man/vile.1
+#chmod 0644 vile.1
+#bget man/fsh.1
+#chmod 0644 fsh.1
+#bget man/ssh.1
+#chmod 0644 ssh.1
+#bget man/fforth.1
+#chmod 0644 fforth.1
+#bget man/gpiotool.1
+#chmod 0644 gpiotool.1
+#bget man/picoctl.1
+#chmod 0644 picoctl.1
+#bget man/mode.1
+#chmod 0644 mode.1
+#bget man/border.1
+#chmod 0644 border.1
+#bget man/kbdrate.1
+#chmod 0644 kbdrate.1
+#bget man/marksman.1
+#chmod 0644 marksman.1
+#bget man/manscan.1
+#chmod 0644 manscan.1
 #ln clear.1 cls.1
+#ln emacs.1 fleamacs.1
+#ln true.1 false.1
+#ln shutdown.1 halt.1
+#ln shutdown.1 reboot.1
+#ln fsck.1 fsck-fuzix.1
+#ln whoami.1 logname.1
+#cd /usr/man
+#mkdir man6
+#cd /usr/man/man6
+#bget man/adventures.6
+#chmod 0644 adventures.6
+#bget man/advent.6
+#chmod 0644 advent.6
+#bget man/advint.6
+#chmod 0644 advint.6
+#bget man/qrun.6
+#chmod 0644 qrun.6
+#bget man/z1.6
+#chmod 0644 z1.6
+#bget man/arithmetic.6
+#chmod 0644 arithmetic.6
+#bget man/backgammon.6
+#chmod 0644 backgammon.6
+#bget man/cowsay.6
+#chmod 0644 cowsay.6
+#bget man/dopewars.6
+#chmod 0644 dopewars.6
+#bget man/fish.6
+#chmod 0644 fish.6
+#bget man/fortune.6
+#chmod 0644 fortune.6
+#bget man/hamurabi.6
+#chmod 0644 hamurabi.6
+#bget man/invaders.6
+#chmod 0644 invaders.6
+#bget man/moo.6
+#chmod 0644 moo.6
+#bget man/startrek.6
+#chmod 0644 startrek.6
+#bget man/ttt.6
+#chmod 0644 ttt.6
+#bget man/wump.6
+#chmod 0644 wump.6
+#ln adventures.6 adv01.6
+#ln adventures.6 adv02.6
+#ln adventures.6 adv03.6
+#ln adventures.6 adv04.6
+#ln adventures.6 adv05.6
+#ln adventures.6 adv06.6
+#ln adventures.6 adv07.6
+#ln adventures.6 adv08.6
+#ln adventures.6 adv09.6
+#ln adventures.6 adv10.6
+#ln adventures.6 adv11.6
+#ln adventures.6 adv12.6
+#ln adventures.6 adv13.6
+#ln adventures.6 adv14a.6
+#ln adventures.6 adv14b.6
+#ln adventures.6 myst01.6
+#ln adventures.6 myst02.6
+#ln adventures.6 myst03.6
+#ln adventures.6 myst04.6
+#ln adventures.6 myst05.6
+#ln adventures.6 myst06.6
+#ln adventures.6 myst07.6
+#ln adventures.6 myst08.6
+#ln adventures.6 myst09.6
+#ln adventures.6 myst10.6
+#ln adventures.6 myst11.6
+#ln z1.6 z2.6
+#ln z1.6 z3.6
+#ln z1.6 z4.6
+#ln z1.6 z5.6
+#ln z1.6 z8.6
 #cd /usr/man
 #mkdir man8
 #cd man8
+#bget man/init.8
+#chmod 0644 init.8
 #bget ../../../Applications/util/chmem.8
 #chmod 0644 chmem.8
 #bget ../../../Applications/util/labelfs.8

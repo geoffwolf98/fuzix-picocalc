@@ -1,0 +1,33 @@
+.TH OD 1 "PicoCalc" "FUZIX"
+.SH NAME
+od \- show the bytes of a file
+.SH SYNOPSIS
+.B od
+[\-bcdhovx] [file] [[+]offset[.][b]]
+.SH DESCRIPTION
+Prints the file as octal words.
+.SH OPTIONS
+.TP
+\-x
+as hexadecimal words
+.TP
+\-h
+as hexadecimal
+.TP
+\-b
+as octal bytes
+.TP
+\-c
+as characters
+.TP
+\-d
+as decimal words
+.TP
+\-o
+as octal words
+.TP
+\-v
+show repeated lines too
+.SH NOTES
+The offset says where to start. It is octal, or decimal with a dot, and counts
+blocks with a b.

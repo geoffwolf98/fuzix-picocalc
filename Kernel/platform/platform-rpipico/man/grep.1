@@ -1,0 +1,36 @@
+.TH GREP 1 "PicoCalc" "FUZIX"
+.SH NAME
+grep \- find lines that match a pattern
+.SH SYNOPSIS
+.B grep
+[\-cilnsv] [\-e] pattern [file...]
+.SH DESCRIPTION
+Prints each line with a match for the regular expression.
+Put the pattern in quotes.
+.SH OPTIONS
+.TP
+\-i
+upper and lower case are the same
+.TP
+\-v
+the lines that do not match
+.TP
+\-n
+show line numbers
+.TP
+\-l
+only the names of files
+.TP
+\-c
+only the number of lines
+.TP
+\-s
+print nothing, only set the exit status
+.TP
+\-e pattern
+for a pattern that starts with \-
+.SH NOTES
+In a pattern . is any character, * repeats the one before, ^ and $ are the
+start and end of the line, and [abc] is any one of those.
+.PP
+The exit status is 0 if something matched, 1 if not.

@@ -1,0 +1,10 @@
+.TH DECOMP16 1 "PicoCalc" "FUZIX"
+.SH NAME
+decomp16 \- unpack a .Z file with little memory
+.SH SYNOPSIS
+.B decomp16
+[\-pass] [in] [out]
+.SH DESCRIPTION
+Unpacks files from compress, in five passes. All of them at once need a lot of
+memory. If that fails, run \-4, \-3, \-2, \-1 and \-0 one after the other through
+files.

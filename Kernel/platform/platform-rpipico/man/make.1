@@ -1,0 +1,47 @@
+.TH MAKE 1 "PicoCalc" "FUZIX"
+.SH NAME
+make \- build what is out of date
+.SH SYNOPSIS
+.B make
+[\-deinpqrst] [\-f file] [macro=value] [target]
+.SH DESCRIPTION
+Reads makefile or Makefile, and runs the commands for each target that is older
+than the files it needs. Command lines start with a tab.
+.PP
+.nf
+prog: a.o b.o
+	cc \-o prog a.o b.o
+.fi
+.SH OPTIONS
+.TP
+\-f file
+use this file
+.TP
+\-n
+show the commands, do not run them
+.TP
+\-s
+do not show the commands
+.TP
+\-i
+carry on after errors
+.TP
+\-t
+only change the times of the files
+.TP
+\-q
+only say if it is up to date, in the exit status
+.TP
+\-r
+no built in rules
+.TP
+\-e
+the environment wins over macros
+.TP
+\-p
+print the macros and targets
+.TP
+\-d
+say what is happening
+.SH NOTES
+FUZIX on the PicoCalc has no C compiler, but make is useful for other jobs.

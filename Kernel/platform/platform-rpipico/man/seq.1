@@ -1,0 +1,22 @@
+.TH SEQ 1 "PicoCalc" "FUZIX"
+.SH NAME
+seq \- count
+.SH SYNOPSIS
+.B seq
+[\-s text] last
+.br
+.B seq
+[\-s text] first last
+.br
+.B seq
+[\-s text] first step last
+.SH DESCRIPTION
+Prints whole numbers, one on each line.
+.SH OPTIONS
+.TP
+\-s text
+put this between them, not a new line
+.SH NOTES
+.nf
+for i in `seq 1 5`; do echo $i; done
+.fi

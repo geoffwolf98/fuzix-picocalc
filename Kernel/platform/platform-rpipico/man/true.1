@@ -1,0 +1,11 @@
+.TH TRUE 1 "PicoCalc" "FUZIX"
+.SH NAME
+true, false \- do nothing, successfully or not
+.SH SYNOPSIS
+.B true
+.SH DESCRIPTION
+true has the exit status 0, and false does not. They are used in shell scripts:
+.PP
+.nf
+while true; do date; sleep 5; done
+.fi

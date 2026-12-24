@@ -1,0 +1,13 @@
+.TH DIFFH 1 "PicoCalc" "FUZIX"
+.SH NAME
+diffh \- compare two large text files
+.SH SYNOPSIS
+.B diffh
+[\-b] file1 file2
+.SH DESCRIPTION
+Like diff, but quicker and uses little memory. It can lose its way when there
+are long changes.
+.SH OPTIONS
+.TP
+\-b
+ignore blanks

@@ -1,0 +1,15 @@
+.TH FDISK 1 "PicoCalc" "FUZIX"
+.SH NAME
+fdisk \- partition a disk
+.SH SYNOPSIS
+.B fdisk
+[\-l] device
+.SH DESCRIPTION
+Shows and changes the partition table. Type ? for the commands.
+.SH OPTIONS
+.TP
+\-l
+only list the partitions
+.SH NOTES
+It can destroy everything on a disk. The PicoCalc does not need it: FUZIX is in
+the file /FUZIX/FUZIX.IMG, and has no partitions.

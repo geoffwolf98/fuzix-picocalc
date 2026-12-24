@@ -1,0 +1,38 @@
+.TH SED 1 "PicoCalc" "FUZIX"
+.SH NAME
+sed \- edit text as it goes past
+.SH SYNOPSIS
+.B sed
+[\-n] command [file...]
+.br
+.B sed
+[\-n] [\-g] [\-e command]... [\-f script] [file...]
+.SH DESCRIPTION
+Runs the commands on each line and prints the result. The files are not changed.
+.SH OPTIONS
+.TP
+\-n
+print only what a p command says
+.TP
+\-e command
+for more than one command
+.TP
+\-f script
+read the commands from a file
+.TP
+\-g
+every s changes all matches on the line
+.SH NOTES
+Commands can have an address: a line number, $ for the last, /pattern/,
+or two of those with a comma.
+.nf
+s/old/new/    first match on each line
+s/old/new/g   all matches
+/text/d       delete lines with text
+5,10p         print lines 5 to 10
+$!d           only the last line
+y/abc/xyz/    change characters
+q             stop here
+.fi
+Also a i c (add, insert, change), r w (read, write a file), h H g G x
+(hold space), n N D P, = (line number), b t : (jumps) and { }.

@@ -1,0 +1,40 @@
+.TH ED 1 "PicoCalc" "FUZIX"
+.SH NAME
+ed \- line editor
+.SH SYNOPSIS
+.B ed
+[file]
+.SH DESCRIPTION
+The first Unix editor. It works on any terminal and has very few words to say. Its
+answer to a mistake is ?
+.SH COMMANDS
+.TP
+a, i, c
+add after, insert before, change a line. End with a dot alone
+.TP
+p, n
+print lines
+.TP
+d
+delete
+.TP
+s/old/new/
+change text. g at the end for all on the line
+.TP
+/text/
+go to the next line with text
+.TP
+5  1,$  .
+a line, all lines, the current line
+.TP
+m, t, j
+move, copy, join lines
+.TP
+r file
+insert a file
+.TP
+w [file]
+save
+.TP
+q
+quit. Q even if not saved

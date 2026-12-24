@@ -1,0 +1,16 @@
+.TH XARGS 1 "PicoCalc" "FUZIX"
+.SH NAME
+xargs \- run a command with arguments from the input
+.SH SYNOPSIS
+.B xargs
+[\-n number] [\-s size] [command [argument...]]
+.SH DESCRIPTION
+Reads names from the input and puts them after the command.
+.SH OPTIONS
+.TP
+\-n number
+at most this many for each run
+.SH NOTES
+.nf
+find . \-name "*.bak" \-print | xargs rm
+.fi

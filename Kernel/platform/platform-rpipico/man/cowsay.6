@@ -1,0 +1,19 @@
+.TH COWSAY 6 "PicoCalc" "FUZIX"
+.SH NAME
+cowsay \- a talking cow
+.SH SYNOPSIS
+.B cowsay
+[\-bdgpstwy] text
+.SH DESCRIPTION
+Prints a cow that says the text.
+.SH OPTIONS
+.TP
+\-b \-d \-g \-p
+Borg, dead, greedy, paranoid
+.TP
+\-s \-t \-w \-y
+stoned, tired, wired, young
+.SH NOTES
+.nf
+fortune | xargs cowsay
+.fi

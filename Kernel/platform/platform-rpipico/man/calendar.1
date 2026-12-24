@@ -1,0 +1,28 @@
+.TH CALENDAR 1 "PicoCalc" "FUZIX"
+.SH NAME
+calendar \- reminders for today
+.SH SYNOPSIS
+.B calendar
+[\-a] [\-ffile]... [\-d[date]] [\-w[date]] [\-m[month]]
+.SH DESCRIPTION
+Prints the lines with the date of today or tomorrow (or Monday, at the weekend)
+from the file .calendar in your home directory. A line might be
+.nf
+Dec 25  Christmas
+.fi
+.SH OPTIONS
+.TP
+\-d[date]
+another day
+.TP
+\-w[date]
+the week from this date
+.TP
+\-m[month]
+a month
+.TP
+\-ffile
+use this file
+.TP
+\-a
+for all users, by mail

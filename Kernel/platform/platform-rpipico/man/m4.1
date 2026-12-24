@@ -1,0 +1,45 @@
+.TH M4 1 "PicoCalc" "FUZIX"
+.SH NAME
+m4 \- macro processor
+.SH SYNOPSIS
+.B m4
+[file...]
+.SH DESCRIPTION
+Copies text, replacing the macros in it.
+.SH COMMANDS
+.TP
+define(name,text)
+make a macro. $1 to $9 are its arguments
+.TP
+undefine(name)
+forget it
+.TP
+ifdef(name,yes,no)
+is it defined?
+.TP
+ifelse(a,b,yes,no)
+are a and b the same?
+.TP
+include(file)
+insert a file. sinclude does not mind if it is missing
+.TP
+eval(sum)
+work out a sum. Also incr, decr
+.TP
+len, index, substr, translit
+work on text
+.TP
+syscmd(command)
+run a command
+.TP
+divert(n), undivert(n)
+keep output for later
+.TP
+dnl
+ignore the rest of the line
+.TP
+changequote(a,b)
+use other quotes
+.TP
+dumpdef, errprint
+help with finding mistakes

@@ -1,0 +1,20 @@
+.TH SHUTDOWN 1 "PicoCalc" "FUZIX"
+.SH NAME
+shutdown, halt, reboot \- stop or restart
+.SH SYNOPSIS
+.B shutdown
+.br
+.B halt
+[\-f]
+.br
+.B reboot
+[\-f]
+.SH DESCRIPTION
+shutdown stops everything, writes all to the card and halts. Use it before
+switching off. reboot does the same and starts again. halt stops at once, without telling the programs.
+.PP
+To go to the menu of the loader use loader.
+.SH OPTIONS
+.TP
+\-f
+do not even write to the card. Files can be lost

@@ -1,0 +1,49 @@
+.TH FIND 1 "PicoCalc" "FUZIX"
+.SH NAME
+find \- look for files
+.SH SYNOPSIS
+.B find
+directory... [test...] [action]
+.SH DESCRIPTION
+Goes through each directory and all those inside, trying the tests on every file.
+.SH OPTIONS
+.TP
+\-name pattern
+the name matches. Quote it: \-name "*.c"
+.TP
+\-type c
+f file, d directory, b or c device, p pipe
+.TP
+\-size n
+size in blocks of 512 bytes
+.TP
+\-mtime n
+changed n days ago. Also \-atime, \-ctime
+.TP
+\-newer file
+changed later than this one
+.TP
+\-user name
+has this owner. Also \-group
+.TP
+\-perm mode
+has these permissions, in octal
+.TP
+\-links n, \-inum n
+number of links, or inode number
+.TP
+\-print
+show the name
+.TP
+\-exec cmd {} \e;
+run a command, {} is the file
+.TP
+\-ok cmd {} \e;
+the same, but ask first
+.SH NOTES
+For numbers, +n is more than n and \-n is less.
+Combine tests with \-a (and), \-o (or), ! (not) and \e( \e).
+.PP
+.nf
+find . \-name "*.c" \-print
+.fi

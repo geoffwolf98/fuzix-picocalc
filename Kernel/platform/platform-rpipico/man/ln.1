@@ -1,0 +1,19 @@
+.TH LN 1 "PicoCalc" "FUZIX"
+.SH NAME
+ln \- give a file another name
+.SH SYNOPSIS
+.B ln
+[\-f] [\-s] file newname
+.br
+.B ln
+[\-f] [\-s] file... directory
+.SH DESCRIPTION
+Without \-s both names are equal, and the file goes when the last one is removed.
+That only works inside one filesystem.
+.SH OPTIONS
+.TP
+\-s
+make a symbolic link, if the filesystem supports them
+.TP
+\-f
+replace newname if it exists

@@ -1,0 +1,19 @@
+.TH MOUNT 1 "PicoCalc" "FUZIX"
+.SH NAME
+mount \- add a filesystem
+.SH SYNOPSIS
+.B mount
+.br
+.B mount
+\-a
+.br
+.B mount
+[\-t type] device directory
+.SH DESCRIPTION
+With nothing, lists what is mounted. Otherwise the files on the device appear in the directory.
+.SH OPTIONS
+.TP
+\-a
+everything in /etc/fstab
+.SH NOTES
+Only FUZIX filesystems can be mounted.

@@ -1,0 +1,15 @@
+.TH MKNOD 1 "PicoCalc" "FUZIX"
+.SH NAME
+mknod \- make a device file
+.SH SYNOPSIS
+.B mknod
+name b major minor
+.br
+.B mknod
+name c major minor
+.br
+.B mknod
+name p
+.SH DESCRIPTION
+Makes a block device (b), a character device (c) or a named pipe (p).
+The devices you need are in /dev already.

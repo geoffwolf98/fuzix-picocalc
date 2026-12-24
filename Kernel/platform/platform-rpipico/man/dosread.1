@@ -1,0 +1,15 @@
+.TH DOSREAD 1 "PicoCalc" "FUZIX"
+.SH NAME
+dosread \- read a file from a DOS disk
+.SH SYNOPSIS
+.B dosread
+[\-a] device dosfile [file]
+.SH DESCRIPTION
+For FAT disks. The file goes to the output if no name is given.
+.SH OPTIONS
+.TP
+\-a
+change the ends of lines to those of Unix
+.SH NOTES
+On the PicoCalc the SD card is not a device when FUZIX runs from an image file,
+so this cannot read it.
