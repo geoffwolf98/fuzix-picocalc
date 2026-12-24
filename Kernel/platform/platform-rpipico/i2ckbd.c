@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <pico/stdio.h>
 #include "i2ckbd.h"
+#include "klog.h"
 
 static uint8_t i2c_inited = 0;
 static uint8_t keycheck = 0;
@@ -40,11 +41,24 @@ static void recover_i2c_kbd(void) {
     init_i2c_kbd();
 }
 
+// Only to the log, as this is in the timer interrupt. The first few will do.
+static void kbd_log(const char *what, uint16_t reply) {
+    static uint8_t lines = 0;
+    if (lines >= 30)
+        return;
+    lines++;
+    for (const char *p = "keyboard: "; *p; p++) klog_putc(*p);
+    while (*what) klog_putc(*what++);
+    for (int i = 12; i >= 0; i -= 4) klog_putc("0123456789ABCDEF"[(reply >> i) & 15]);
+    klog_putc('\n');
+}
+
 // Try the question again after a failure, and reset the bus if it keeps failing
 static int kbd_failed(void) {
     keycheck = 0;
     if (++failures >= 4) {
         failures = 0;
+        kbd_log("no answer, bus reset, lines ", gpio_get(I2C_KBD_SDA) | gpio_get(I2C_KBD_SCL) << 4);
         recover_i2c_kbd();
     }
     return -1;
@@ -83,6 +97,11 @@ int read_i2c_kbd(){
     }else {
         retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, 2, false, I2C_KBD_TIMEOUT);
         if (retval == PICO_ERROR_GENERIC || retval == PICO_ERROR_TIMEOUT) {
+            return kbd_failed();
+        }
+        // The low byte is 1 to 4 with a key. Anything else means that we are out of step
+        if (buff != 0 && ((buff & 0xff) < 1 || (buff & 0xff) > 4)) {
+            kbd_log("strange reply ", buff);
             return kbd_failed();
         }
         failures = 0;
