@@ -325,8 +325,10 @@ static int test_malloc(void)
 			memset(p[n], n * 7 + 1, len[n]);
 		}
 	}
-	for (i = 0; i < 24; i++)
+	for (i = 0; i < 24; i++) {
 		free(p[i]);
+		p[i] = NULL;	/* there may be another pass */
+	}
 	return 1;
 }
 
@@ -428,8 +430,11 @@ static unsigned long work(unsigned long n)
 	return (a ^ b ^ c ^ d ^ e) & 0xFFFFFFFFUL;
 }
 
+static long now(void);
+
 static void kernel(void)
 {
+	long ms;
 	int p[2], i, j, n, st, ok;
 	unsigned long want;
 	pid_t pid, kid[3];
@@ -495,10 +500,16 @@ static void kernel(void)
 	signal(SIGALRM, catch);
 	caught = 0;
 	t = time(NULL);
+	ms = now();
 	alarm(2);
 	pause();
+	ms = now() - ms;
 	t = time(NULL) - t;
 	result("alarm after 2 seconds", caught == 1 && t >= 1 && t <= 4);
+	result("clock in tenths of a second", ms >= 1800 && ms <= 2500);
+	alarm(47);
+	i = alarm(0);
+	result("time left of an alarm", i == 46 || i == 47);
 
 	/* Busy programs that take turns must not disturb each other */
 	want = work(400000UL);

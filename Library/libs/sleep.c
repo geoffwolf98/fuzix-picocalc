@@ -16,7 +16,7 @@ static unsigned int div10quicki(unsigned int i)
 	q = q + (q >> 8);
 	q >>= 3;
 	r = i - (((q << 2) + q) << 1);
-	return q + (r >> 9);
+	return q + (r > 9);
 }
 
 unsigned int sleep(unsigned int seconds)

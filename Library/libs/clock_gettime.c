@@ -2,23 +2,24 @@
 #include <unistd.h>
 #include <errno.h>
 
-/* Divide *tp by 10 and also return the remainder */
-/* On processors with real idiv we should probably just use that */
-static unsigned long div10quickm(unsigned long *tp)
+/* Divide *tp by 10 and also return the remainder. This does not need a
+   divide instruction */
+static unsigned int div10quickm(unsigned long *tp)
 {
-	unsigned long q, r, t;
-	t = *tp;
-	q = (t >> 1) + (t >> 2);
+	unsigned long q, r;
+	q = (*tp >> 1) + (*tp >> 2);
 	q = q + (q >> 4);
 	q = q + (q >> 8);
 	q = q + (q >> 16);
 	q >>= 3;
-	r = t - (((q << 2) + q) << 1);
-	t = q + (r >> 9);
-	*tp = t;
-	t <<= 1;
-	t = (t << 2) + t;
-	return *tp - t;
+	r = *tp - (((q << 2) + q) << 1);
+	/* The estimate can be one too small */
+	if (r > 9) {
+		q++;
+		r -= 10;
+	}
+	*tp = q;
+	return r;
 }
 
 int clock_gettime(clockid_t clk_id, struct timespec *res)
