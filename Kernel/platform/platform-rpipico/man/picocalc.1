@@ -1,0 +1,55 @@
+.TH PICOCALC 1 "PicoCalc" "FUZIX"
+.SH NAME
+picocalc \- using FUZIX on the PicoCalc
+.SH KEYS
+.TP
+Shift+Up, Shift+Down
+Scroll back and forward through the last 200 lines.
+.TP
+Ctrl-P, Ctrl-N, Up, Down
+Previous and next command.
+.TP
+Ctrl-B, Ctrl-F, Left, Right
+Move along the line.
+.TP
+Ctrl-A, Ctrl-E
+Start and end of the line.
+.TP
+Ctrl-K, Ctrl-W, Ctrl-U
+Delete to the end of the line, the last word, or back to the start.
+.TP
+Ctrl-L
+Clear the screen.
+.TP
+Ctrl-D
+Delete a character. On an empty line, log out.
+.TP
+Ctrl-C
+Stop the program.
+.SH COMMANDS
+.TP
+loader
+Go to the loader menu.
+.TP
+font
+Change the text size, from 32 to 80 columns.
+.TP
+shutdown
+Stop, before switching off.
+.TP
+dmesg
+Show the kernel messages.
+.TP
+vi, emacs, ed
+Editors.
+.TP
+setdate
+Set the clock, which stops while the power is off.
+.SH FILES
+On the SD card:
+.TP
+/FUZIX/FUZIX.IMG
+Everything you see from FUZIX.
+.TP
+/FUZIX/LOG.TXT
+Kernel messages from the last four starts.

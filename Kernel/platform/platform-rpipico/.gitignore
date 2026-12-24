@@ -1,3 +1,13 @@
 *.uf2
 *.ftl
 *.img
+# Built for the SD card, or by the utils Makefile
+/FUZIX.IMG
+/LOG.TXT
+/utils/clear
+/utils/dmesg
+/utils/file
+/utils/font
+/utils/loader
+/utils/top
+/utils/vi

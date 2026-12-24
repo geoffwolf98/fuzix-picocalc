@@ -19,6 +19,9 @@
 #include <devsd.h>
 #include <stdbool.h>
 #include <blkdev.h>
+#ifdef CONFIG_SD_FATIMG
+#include "devfatimg.h"
+#endif
 
 #ifdef CONFIG_SD
 
@@ -63,7 +66,8 @@ void sd_init_drive(uint8_t drive)
             csd[n] = sd_spi_receive_byte();
         if ((csd[0] >> 6) == 1) {
             /* SDC ver 2.00 */
-            blk->drive_lba_count = ((uint32_t)csd[9] 
+            blk->drive_lba_count = ((uint32_t)csd[9]
+                                   + ((uint32_t)(csd[7] & 0x3F) << 16)
                                    + (uint32_t)((unsigned int)csd[8] << 8) + 1) << 10;
         } else {
             /* SDC ver 1.XX or MMC*/
@@ -75,6 +79,10 @@ void sd_init_drive(uint8_t drive)
     }
     sd_spi_release();
 
+#ifdef CONFIG_SD_FATIMG
+    if (fatimg_attach(blk))
+        return;
+#endif
     blkdev_scan(blk, 0);
 }
 

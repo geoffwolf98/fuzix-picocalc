@@ -213,6 +213,14 @@ blkdev_t *blkdev_alloc(void)
     return NULL;
 }
 
+#ifdef CONFIG_SD_FATIMG
+/* Minor number of the whole device */
+uint_fast8_t blkdev_minor(blkdev_t *blk)
+{
+    return (blk - blkdev_table) << 4;
+}
+#endif
+
 /* Flags is not used yet but will be needed (eg for swap scans) */
 void blkdev_scan(blkdev_t *blk, uint_fast8_t flags)
 {

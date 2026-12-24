@@ -1,0 +1,12 @@
+umask 022
+fsck -a /
+# Never ask: without a clock, time carries on from the last shutdown.
+# Run setdate by hand to correct it.
+setdate -a
+# noatime: do not write to the card just to note that a file was read
+remount -n / rw,noatime
+prtroot >/etc/mtab
+#Uncomment if you have multiple file systems
+#fsck -a
+#mount -a
+>/var/run/utmp

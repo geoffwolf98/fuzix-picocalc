@@ -108,7 +108,26 @@ To flash the image either:
   - Copy `filesystem.ftl` to the board by executing `picotool load
     filesystem.ftl -t bin -o 0x10018000`.
 
-### Installing filesystem onto SD card
+### Using a file on a FAT32 SD card
+
+The root filesystem can be an ordinary file on a FAT32 card, so the card does
+not need repartitioning and can keep its other contents. Run `./mkfatimg.sh`,
+make a directory `FUZIX` on the card and copy `FUZIX.IMG` into it.
+
+        File                  Device
+        --------------------------------------------------------
+        /FUZIX/FUZIX.IMG      /dev/hda   root filesystem
+        /FUZIX/SWAP.IMG       /dev/hdb   swap (optional)
+        /FUZIX/RESCUE.IMG     /dev/hdc   read only rescue root (optional)
+
+The rescue image is used as root if `FUZIX.IMG` is missing or unusable. FUZIX
+only ever writes inside these files, and in this mode the card itself is not
+available as a device. If neither root image exists, the partition scheme below
+is used instead.
+
+`tests/run.py` tests this on the host, using card images in ordinary files.
+
+### Installing filesystem onto SD card partitions
 
 If you want to use an SD card, note that only filesystems up to 32MB are
 supported.

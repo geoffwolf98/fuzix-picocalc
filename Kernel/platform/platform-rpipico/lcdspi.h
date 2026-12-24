@@ -118,6 +118,8 @@ extern void spi_write_data24(uint32_t data);
 extern void spi_draw_pixel(uint16_t x, uint16_t y, uint16_t color) ;
 extern void lcd_putc(uint8_t devn, uint8_t c);
 extern int  lcd_getc(uint8_t devn);
+extern int  lcd_text_size(void); // rows << 8 | columns
+extern int  lcd_set_columns(int cols);
 extern void lcd_sleeping(uint8_t devn);
 extern ttyready_t lcd_ready(uint8_t devn);
 

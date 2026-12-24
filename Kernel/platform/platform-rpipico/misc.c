@@ -7,6 +7,8 @@
 #include <pico/multicore.h>
 #include <pico/bootrom.h>
 #include <hardware/watchdog.h>
+#include <hardware/sync.h>
+#include "klog.h"
 
 uint8_t sys_cpu = A_ARM;
 uint8_t sys_cpu_feat = AF_CORTEX_M0;
@@ -22,14 +24,31 @@ void map_init(void) {}
 void plt_discard(void) {}
 void program_vectors(uint16_t* pageptr) {}
 
+/* Runs with no disk I/O in progress, so it is a safe place to write the log */
+void plt_idle(void)
+{
+    klog_flush();
+    __wfi();
+}
+
+/* pelrun's uf2loader shows its menu if it finds these in the watchdog scratch
+   registers, which survive a reboot */
+#define LOADER_MAGIC 0xe98cc638u
+#define LOADER_MENU 1
+static bool reboot_to_loader;
+
 void plt_reboot(void)
 {
+    klog_flush();
+    watchdog_hw->scratch[0] = reboot_to_loader ? LOADER_MAGIC : 0;
+    watchdog_hw->scratch[1] = reboot_to_loader ? LOADER_MENU : 0;
     multicore_reset_core1();
     watchdog_reboot(0, 0, 0);
 }
 
 void plt_monitor(void)
 {
+    klog_flush(); // save the panic message, if the disk is not busy
     sleep_ms(1); // wait to print any remaining messages
     multicore_reset_core1();
     for(;;) { sleep_until(at_the_end_of_time); }
@@ -41,6 +60,13 @@ int plt_dev_ioctl(uarg_t request, char *data)
     if (request == PICOIOC_FLASH)
     {
         reset_usb_boot(0, 0);
+        return 0;
+    }
+    if (request == PICOIOC_LOADER)
+    {
+        if (esuper())
+            return -1;
+        reboot_to_loader = true;
         return 0;
     }
     return -1;

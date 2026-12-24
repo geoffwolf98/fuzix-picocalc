@@ -425,8 +425,8 @@ static int do_umount(uint16_t dev)
 	sync();
 
 	if (rm) {
-		mnt->m_flags &= ~(MS_RDONLY|MS_NOSUID);
-		mnt->m_flags |= flags & (MS_RDONLY|MS_NOSUID);
+		mnt->m_flags &= ~(MS_RDONLY|MS_NOSUID|MS_NOATIME);
+		mnt->m_flags |= flags & (MS_RDONLY|MS_NOSUID|MS_NOATIME);
 		/* You can choose to remount a corrupt fs r/o in which case
 		   it gets marked clean. We may want to rethink that FIXME */
 		if (mnt->m_flags & MS_RDONLY)

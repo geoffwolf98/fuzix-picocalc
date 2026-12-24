@@ -1,0 +1,11 @@
+.TH DMESG 1 "PicoCalc" "FUZIX"
+.SH NAME
+dmesg \- show the kernel messages
+.SH SYNOPSIS
+.B dmesg
+.SH DESCRIPTION
+Prints the last 4K of kernel messages, including those from startup.
+Try
+.B dmesg | more
+for a page at a time.
+If /FUZIX/LOG.TXT exists on the SD card the messages are also saved there.

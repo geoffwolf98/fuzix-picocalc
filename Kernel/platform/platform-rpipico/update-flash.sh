@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+# Lines that start with # and a command are only for the large image. This one
+# has no room for them. See mkfatimg.sh.
+
 IMG=filesystem.img
 
 FSSIZE=2547
@@ -64,6 +67,8 @@ mknod hda15 60660 15
 mknod hdb   60660 16
 mknod hdb1  60660 17
 mknod hdb2  60660 18
+mknod hdc   60660 32
+mknod hdd   60660 48
 mknod null  20666 1024
 mknod kmem  20660 1025
 mknod zero  20444 1026
@@ -73,6 +78,7 @@ mknod rtc   20600 1029
 mknod sys   20644 1030
 mknod i2c   20600 1031
 mknod gpio  20600 1032
+mknod klog  20444 1152
 
 cd /
 bget ../../../Applications/util/init init
@@ -84,11 +90,11 @@ bget ../../../Standalone/filesystem-src/etc-files/group
 bget ../../../Standalone/filesystem-src/etc-files/inittab
 bget ../../../Standalone/filesystem-src/etc-files/motd
 bget ../../../Standalone/filesystem-src/etc-files/mtab
-bget ../../../Standalone/filesystem-src/etc-files/passwd
-bget ../../../Standalone/filesystem-src/etc-files/rc
+bget etc/passwd
+bget etc/rc
 bget ../../../Standalone/filesystem-src/etc-files/rc.halt
 bget ../../../Standalone/filesystem-src/etc-files/rc.reboot
-bget ../../../Standalone/filesystem-src/etc-files/termcap
+bget etc/termcap
 chmod 0644 fstab
 chmod 0644 group
 chmod 0644 inittab
@@ -188,7 +194,39 @@ bget ../../../Applications/util/whoami
 bget ../../../Applications/util/write
 bget ../../../Applications/util/xargs
 bget ../../../Applications/util/yes
+#bget ../../../Applications/util/border
+#bget ../../../Applications/util/chmem
+#bget ../../../Applications/util/cu
+#bget ../../../Applications/util/factor
+#bget ../../../Applications/util/gpiotool
+#bget ../../../Applications/util/groups
+#bget ../../../Applications/util/kbdrate
+#bget ../../../Applications/util/labelfs
+#bget ../../../Applications/util/manscan
+#bget ../../../Applications/util/mode
+bget ../../../Applications/util/sed
+bget ../../../Applications/util/seq
+#bget ../../../Applications/util/size
+#bget ../../../Applications/util/tget
+bget ../../../Applications/util/uname
+bget ../../../Applications/MWC/cmd/expr
+bget ../../../Applications/MWC/cmd/find
+#bget ../../../Applications/MWC/cmd/m4
+#bget ../../../Applications/MWC/cmd/make
+#bget ../../../Applications/MWC/cmd/almanac
+#bget ../../../Applications/MWC/cmd/calendar
+#bget ../../../Applications/MWC/cmd/units
 bget utils/picoctl
+bget utils/dmesg
+bget utils/loader
+bget utils/clear
+bget utils/file
+bget utils/top
+bget utils/font
+bget utils/vi
+bget ../../../Applications/util/vile
+bget ../../../Applications/util/fleamacs
+bget ../../../Applications/util/less
 
 chmod 0755 banner
 chmod 0755 basename
@@ -277,7 +315,41 @@ chmod 0755 whoami
 chmod 0755 write
 chmod 0755 xargs
 chmod 0755 yes
+#chmod 0755 border
+#chmod 0755 chmem
+#chmod 0755 cu
+#chmod 0755 factor
+#chmod 0755 gpiotool
+#chmod 0755 groups
+#chmod 0755 kbdrate
+#chmod 0755 labelfs
+#chmod 0755 manscan
+#chmod 0755 mode
+chmod 0755 sed
+chmod 0755 seq
+#chmod 0755 size
+#chmod 0755 tget
+chmod 0755 uname
+chmod 0755 expr
+chmod 0755 find
+#chmod 0755 m4
+#chmod 0755 make
+#chmod 0755 almanac
+#chmod 0755 calendar
+#chmod 0755 units
+chmod 0755 file
+chmod 0755 top
+chmod 0755 font
 chmod 0755 picoctl
+chmod 0755 dmesg
+chmod 0755 loader
+chmod 0755 clear
+chmod 0755 vi
+chmod 0755 vile
+chmod 0755 fleamacs
+chmod 0755 less
+ln clear cls
+ln fleamacs emacs
 ln cp mv
 ln cp ln
 ln reboot halt
@@ -285,6 +357,8 @@ ln reboot shutdown
 
 bget ../../../Applications/V7/cmd/sh/sh
 chmod 0755 sh
+bget ../../../Applications/V7/cmd/sh/fsh
+chmod 0755 fsh
 
 bget ../../../Applications/V7/cmd/ac
 bget ../../../Applications/V7/cmd/accton
@@ -351,12 +425,113 @@ chmod 0755 tsort
 chmod 0755 tty
 chmod 0755 wall
 
-bget ../../../Applications/levee/levee
-chmod 0755 levee
+ln vi levee
 
 cd /usr/man/man1
 bget ../../../Applications/levee/levee.1
 chmod 0644 levee.1
+#bget ../../../Applications/util/cp.1
+#chmod 0644 cp.1
+#bget ../../../Applications/util/cu.1
+#chmod 0644 cu.1
+#bget ../../../Applications/util/date.1
+#chmod 0644 date.1
+#bget ../../../Applications/util/less.1
+#chmod 0644 less.1
+#bget ../../../Applications/util/man.1
+#chmod 0644 man.1
+#bget ../../../Applications/util/mkdir.1
+#chmod 0644 mkdir.1
+#bget ../../../Applications/util/mv.1
+#chmod 0644 mv.1
+#bget ../../../Applications/util/ps.1
+#chmod 0644 ps.1
+#bget ../../../Applications/util/size.1
+#chmod 0644 size.1
+#bget ../../../Applications/util/substroot.1
+#chmod 0644 substroot.1
+#bget ../../../Applications/V7/cmd/at.1
+#chmod 0644 at.1
+#bget ../../../Applications/V7/cmd/col.1
+#chmod 0644 col.1
+#bget ../../../Applications/V7/cmd/comm.1
+#chmod 0644 comm.1
+#bget ../../../Applications/V7/cmd/crypt.1
+#chmod 0644 crypt.1
+#bget ../../../Applications/V7/cmd/dc.1
+#chmod 0644 dc.1
+#bget ../../../Applications/V7/cmd/dd.1
+#chmod 0644 dd.1
+#bget ../../../Applications/V7/cmd/deroff.1
+#chmod 0644 deroff.1
+#bget ../../../Applications/V7/cmd/diff.1
+#chmod 0644 diff.1
+#bget ../../../Applications/V7/cmd/diff3.1
+#chmod 0644 diff3.1
+#bget ../../../Applications/V7/cmd/join.1
+#chmod 0644 join.1
+#bget ../../../Applications/V7/cmd/look.1
+#chmod 0644 look.1
+#bget ../../../Applications/V7/cmd/mesg.1
+#chmod 0644 mesg.1
+#bget ../../../Applications/V7/cmd/newgrp.1
+#chmod 0644 newgrp.1
+#bget ../../../Applications/V7/cmd/pr.1
+#chmod 0644 pr.1
+#bget ../../../Applications/V7/cmd/ptx.1
+#chmod 0644 ptx.1
+#bget ../../../Applications/V7/cmd/rev.1
+#chmod 0644 rev.1
+#bget ../../../Applications/V7/cmd/split.1
+#chmod 0644 split.1
+#bget ../../../Applications/V7/cmd/su.1
+#chmod 0644 su.1
+#bget ../../../Applications/V7/cmd/sum.1
+#chmod 0644 sum.1
+#bget ../../../Applications/V7/cmd/test.1
+#chmod 0644 test.1
+#bget ../../../Applications/V7/cmd/time.1
+#chmod 0644 time.1
+#bget ../../../Applications/V7/cmd/tsort.1
+#chmod 0644 tsort.1
+#bget ../../../Applications/V7/cmd/sh/sh.1
+#chmod 0644 sh.1
+#bget man/clear.1
+#chmod 0644 clear.1
+#bget man/dmesg.1
+#chmod 0644 dmesg.1
+#bget man/emacs.1
+#chmod 0644 emacs.1
+#bget man/file.1
+#chmod 0644 file.1
+#bget man/font.1
+#chmod 0644 font.1
+#bget man/loader.1
+#chmod 0644 loader.1
+#bget man/picocalc.1
+#chmod 0644 picocalc.1
+#bget man/top.1
+#chmod 0644 top.1
+#bget man/vi.1
+#chmod 0644 vi.1
+#ln clear.1 cls.1
+#cd /usr/man
+#mkdir man8
+#cd man8
+#bget ../../../Applications/util/chmem.8
+#chmod 0644 chmem.8
+#bget ../../../Applications/util/labelfs.8
+#chmod 0644 labelfs.8
+#bget ../../../Applications/util/mkfs.8
+#chmod 0644 mkfs.8
+#bget ../../../Applications/util/setboot.8
+#chmod 0644 setboot.8
+#bget ../../../Applications/util/setdate.8
+#chmod 0644 setdate.8
+#bget ../../../Applications/V7/cmd/cron.8
+#chmod 0644 cron.8
+#bget ../../../Applications/V7/cmd/makekey.8
+#chmod 0644 makekey.8
 
 cd /usr/lib
 bget ../../../Library/libs/liberror.txt
@@ -448,6 +623,20 @@ chmod 0755 cowsay
 #chmod 0755 z5
 #chmod 0755 z8
 #chmod 0755 invaders
+#bget ../../../Applications/games/dopewars
+#chmod 0755 dopewars
+#bget ../../../Applications/V7/games/arithmetic
+#chmod 0755 arithmetic
+#bget ../../../Applications/V7/games/backgammon
+#chmod 0755 backgammon
+#bget ../../../Applications/V7/games/fish
+#chmod 0755 fish
+#bget ../../../Applications/V7/games/wump
+#chmod 0755 wump
+#bget ../../../Applications/MWC/cmd/moo
+#chmod 0755 moo
+#bget ../../../Applications/MWC/cmd/ttt
+#chmod 0755 ttt
 
 bget ../../../Applications/cave/advent
 chmod 0755 advent
@@ -458,11 +647,10 @@ cd lib
 bget ../../../Applications/cave/advent.db
 chmod 0644 advent.db
 
-#cd /usr/lib
+cd /usr/lib
 #mkdir trek
 #chmod 0711 trek
 #cd /usr/lib/trek
-#
 #bget ../../../Applications/games/startrek.doc
 #bget ../../../Applications/games/startrek.fatal
 #bget ../../../Applications/games/startrek.intro

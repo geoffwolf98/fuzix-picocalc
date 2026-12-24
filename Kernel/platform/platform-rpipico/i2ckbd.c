@@ -4,6 +4,11 @@
 
 static uint8_t i2c_inited = 0;
 static uint8_t keycheck = 0;
+static uint8_t failures = 0;
+uint8_t i2c_kbd_shift = 0;
+
+// These run in the timer interrupt, so no printf and no long waits
+#define I2C_KBD_TIMEOUT 10000 // us
 
 void init_i2c_kbd(){
     gpio_set_function(I2C_KBD_SCL, GPIO_FUNC_I2C);
@@ -15,6 +20,33 @@ void init_i2c_kbd(){
     i2c_inited = 1;
     keycheck = 0;
 }
+// After a failed transfer the two ends can disagree about where they are, with the keyboard
+// holding the data line low for ever. Clock it until it lets go, then start again.
+static void recover_i2c_kbd(void) {
+    i2c_deinit(I2C_KBD_MOD);
+    gpio_init(I2C_KBD_SDA);
+    gpio_init(I2C_KBD_SCL);
+    gpio_pull_up(I2C_KBD_SDA);
+    gpio_pull_up(I2C_KBD_SCL);
+    for (int i = 0; i < 9 && !gpio_get(I2C_KBD_SDA); i++) {
+        gpio_set_dir(I2C_KBD_SCL, GPIO_OUT); // low
+        busy_wait_us(5);
+        gpio_set_dir(I2C_KBD_SCL, GPIO_IN);  // high
+        busy_wait_us(5);
+    }
+    init_i2c_kbd();
+}
+
+// Try the question again after a failure, and reset the bus if it keeps failing
+static int kbd_failed(void) {
+    keycheck = 0;
+    if (++failures >= 4) {
+        failures = 0;
+        recover_i2c_kbd();
+    }
+    return -1;
+}
+
 int write_i2c_kbd(){
     int retval;
     unsigned char msg[2];
@@ -22,9 +54,8 @@ int write_i2c_kbd(){
 
     if(i2c_inited == 0) return -1;
 
-    retval = i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, msg, 1, false, 500000);
+    retval = i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, msg, 1, false, I2C_KBD_TIMEOUT);
     if ( retval == PICO_ERROR_GENERIC || retval == PICO_ERROR_TIMEOUT) {
-        printf( "i2c write error\n");
         return -1;
     }
     return 0;
@@ -41,22 +72,25 @@ int read_i2c_kbd(){
     if(i2c_inited == 0) return -1;
 
     if(keycheck == 0){
-        retval = write_i2c_kbd();
+        // Ask now and collect the answer on the next poll. There is no key yet:
+        // returning 0 here would hand programs in raw mode a stream of NULs.
+        if (write_i2c_kbd() < 0)
+            return kbd_failed();
         keycheck = 1;
-        return retval;
+        return -1;
     }else {
-        retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, 2, false, 500000);
+        retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, 2, false, I2C_KBD_TIMEOUT);
         if (retval == PICO_ERROR_GENERIC || retval == PICO_ERROR_TIMEOUT) {
-            printf("i2c read error read\n");
-            return -1;
+            return kbd_failed();
         }
+        failures = 0;
         keycheck = 0;
     }
     if(buff!=0) {
-        if (buff == 0xA503)ctrlheld = 0;
-        else if (buff == 0xA502) {
-            ctrlheld = 1;
-        }else if((buff & 0xff)==1) {//pressed
+        int state = buff & 0xff, key = buff >> 8; // 1 pressed, 2 held, 3 released
+        if (key == 0xA5) ctrlheld = (state != 3);
+        else if (key == 0xA2 || key == 0xA3) i2c_kbd_shift = (state != 3);
+        else if((buff & 0xff)==1) {//pressed
             c = buff >> 8;
             int realc = -1;
             switch (c) {

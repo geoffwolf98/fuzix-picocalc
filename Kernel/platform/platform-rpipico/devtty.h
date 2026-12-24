@@ -29,4 +29,6 @@ extern void tty_interrupt(void);
 extern void devtty_early_init(void);
 extern void devtty_init(void);
 
+extern int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data);
+
 #endif

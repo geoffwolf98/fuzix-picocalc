@@ -49,6 +49,7 @@ extern struct blkparam blk_op;
 
 /* public interface */
 extern blkdev_t *blkdev_alloc(void);
+extern uint_fast8_t blkdev_minor(blkdev_t *blk);
 extern void blkdev_scan(blkdev_t *blk, uint_fast8_t flags);
 #define SWAPSCAN    0x01
 extern int blkdev_open(uint_fast8_t minor, uint16_t flags);

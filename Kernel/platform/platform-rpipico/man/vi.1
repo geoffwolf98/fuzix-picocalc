@@ -1,0 +1,40 @@
+.TH VI 1 "PicoCalc" "FUZIX"
+.SH NAME
+vi \- screen editor
+.SH SYNOPSIS
+.B vi
+file
+.SH DESCRIPTION
+This is levee. See
+.B man levee
+for all of it. The basics:
+.TP
+i
+Start typing text. Esc stops.
+.TP
+h j k l, or the cursor keys
+Left, down, up, right.
+.TP
+0, $
+Start and end of the line.
+.TP
+Ctrl-F, Ctrl-B
+Next and previous page.
+.TP
+u
+Undo.
+.TP
+x, dd
+Delete a character, or a line.
+.TP
+/text
+Search.
+.TP
+:wq
+Save and quit.
+.TP
+:q!
+Quit without saving.
+.PP
+A line that is too long for the screen slides sideways to follow the cursor.
+Files can be up to 12K.

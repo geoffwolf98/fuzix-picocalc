@@ -1,0 +1,20 @@
+.TH FONT 1 "PicoCalc" "FUZIX"
+.SH NAME
+font \- change the text size
+.SH SYNOPSIS
+.B font
+32|40|53|64|80
+.SH DESCRIPTION
+Changes the number of columns on the screen, which clears it.
+The size is 40 columns after starting. To start with another, add a line
+such as
+.B font 64
+to the end of /etc/rc.
+.SH SIZES
+.nf
+32 columns, 20 lines
+40 columns, 26 lines
+53 columns, 40 lines
+64 columns, 40 lines
+80 columns, 40 lines
+.fi

@@ -15,6 +15,7 @@
 
 void init_i2c_kbd();
 int read_i2c_kbd();
+extern uint8_t i2c_kbd_shift;
 int write_i2c_kbd();
 int I2C_Send_RegData(int i2caddr,int reg,char command);
 

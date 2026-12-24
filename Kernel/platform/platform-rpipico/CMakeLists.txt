@@ -28,6 +28,9 @@ include_directories(
 
 add_executable(fuzix
 	devices.c
+	devfatimg.c
+	fatimg.c
+	klog.c
 	devflash.c
 	devsdspi.c
 	lcdspi.c

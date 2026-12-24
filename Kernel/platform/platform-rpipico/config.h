@@ -150,7 +150,19 @@ extern uint8_t progbase[USERMEM];
 /* Prevent name clashes wish the Pico SDK */
 #define BOOTDEVICENAMES "hd#"
 
-#define BOOTDEVICE 2
+/* Look for /FUZIX/FUZIX.IMG on a FAT32 SD card, and use it as the root
+   filesystem. Without one, fall back to partitions. See devfatimg.c */
+#define CONFIG_SD_FATIMG
+/* Root in partition mode: the SD card is hda (CONFIG_PICO_FLASH is off), so
+   this is hda2 */
+#define FATIMG_DEFAULT_ROOT 2
+
+#ifdef CONFIG_SD_FATIMG
+extern uint16_t fatimg_root_dev;
+#define BOOTDEVICE fatimg_root_dev
+#else
+#define BOOTDEVICE FATIMG_DEFAULT_ROOT
+#endif
 
 #define MANGLED 1
 #include "mangle.h"

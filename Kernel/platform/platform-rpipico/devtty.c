@@ -10,7 +10,9 @@
 #include "core1.h"
 #include "devtty.h"
 #include "lcdspi.h"
+#include "pico_ioctl.h"
 #include "i2ckbd.h"
+#include "klog.h"
 
 uint8_t ttybuf[TTYSIZ * NUM_DEV_TTY];
 
@@ -118,6 +120,7 @@ void devtty_init(void)
 /* Output for the system console (kprintf etc) */
 void kputchar(uint_fast8_t c)
 {
+    klog_putc(c);
     /* If tty's were not properly initialized */
     if (ttymap_count == 0)
     {
@@ -159,6 +162,31 @@ ttyready_t tty_writeready(uint_fast8_t minor)
         return TTY_READY_LATER;
     struct ttydriver *drv = &ttydrivers[map->drv];
     return drv->ready(map->tty);
+}
+
+/* Tell getty and the editors about the size of the LCD */
+int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
+{
+    uint_fast8_t m = minor ? minor : udata.u_ptab->p_tty;
+    if (m && m <= NUM_DEV_TTY && ttymap[m].tty && ttymap[m].drv == TTYDRV_LCD)
+    {
+        if (request == VTSIZE)
+            return lcd_text_size();
+        if (request == PICOIOC_COLUMNS)
+        {
+            struct tty *t = &ttydata[m];
+            if (lcd_set_columns((int)data))
+            {
+                udata.u_error = EINVAL;
+                return -1;
+            }
+            t->winsize.ws_row = lcd_text_size() >> 8;
+            t->winsize.ws_col = lcd_text_size() & 0xFF;
+            sgrpsig(t->pgrp, SIGWINCH);
+            return 0;
+        }
+    }
+    return tty_ioctl(minor, request, data);
 }
 
 /* For the moment */
