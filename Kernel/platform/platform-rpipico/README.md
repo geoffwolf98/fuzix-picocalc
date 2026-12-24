@@ -1,5 +1,10 @@
 # The Raspberry Pi Pico port
 
+> **Using a PicoCalc?** Follow the [main README](../../../README.md). There,
+> FUZIX runs from a file on a FAT32 card. Most of this page is about the
+> original port to a bare Pico, with a serial console and the filesystem in
+> flash or on its own SD card partition.
+
 ## Introduction
 
 The Raspberry Pi Pico is a very small and very cheap microcontroller board based
@@ -7,7 +12,7 @@ around the Raspberry Pi Foundation's RP2040 chip. It's got two Cortex-M0+ cores,
 2MB of onboard NAND flash which can be used for code via a demand-paging system,
 and 264kB of RAM.
 
-The Fuzix port runs in cooperative multitasking mode with the root filesystem on
+The Fuzix port runs with the root filesystem on
 NAND, and with an optional SD card on the second SPI interface for anything
 else. It supports both console over UART and it'll also pretend to be a USB
 serial device. There's enough memory to run four or five processes at once, and
@@ -127,22 +132,11 @@ is used instead.
 
 `tests/run.py` tests this on the host, using card images in ordinary files.
 
-### Installing filesystem onto SD card partitions
+### Using SD card partitions
 
-If you want to use an SD card, note that only filesystems up to 32MB are
-supported.
-
-Filesystem image files are located in `FUZIX/Images/rpipico`.
-
-Partition SD card on your computer using MBR partition scheme then create 32MB
-partition. If using Linux or MacOS you can then copy `filesys.img` or
-`filesys8.img` onto the SD card using `dd` command.
-
-``` dd if=filesystem.img of=/dev/sdXn oflag=direct bs=8192 ```
-
-The first thing you probably want to do is `stty erase '^?'` to make the DELETE
-key in your terminal work properly. (Use the `levee` editor to add it to
-`$HOME/.profile`.)
+This is the older way, and the PicoCalc does not need it. If the card has no
+`/FUZIX` image, the kernel looks for its root filesystem on the second
+partition of an MBR partitioned card. Filesystems can be up to 32MB.
 
 ## Userland
 
@@ -164,7 +158,11 @@ Out of the box, Fuzix runs in swapless mode. This gives enough memory to run
 most normal programs (you can use `free` to see how much you have left). If you
 want more, you can enable swapping to the SD card.
 
-To do this, create a partition of up to 2048kB (4096 blocks) on the SD card.
+On a FAT32 card, use a file called `/FUZIX/SWAP.IMG` of up to 2048kB, and
+`swapon /dev/hdb 4096` for the full size. This has not been tested on a device
+yet.
+
+With partitions, create a partition of up to 2048kB (4096 blocks) on the SD card.
 Then use the `swapon` command to enable swap. You can see swap usage with
 `free`.
 

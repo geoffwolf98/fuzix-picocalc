@@ -1,60 +1,143 @@
-# FUZIX on PicoCalc
+# FUZIX on the PicoCalc
 
-This repo is a fork of the upstream FUZIX project.
-It maintains a small patchset that enables FUZIX
-to boot on a PicoCalc device.
+[FUZIX](https://github.com/EtchedPixels/FUZIX) is a small Unix. This version
+runs on a [ClockworkPi PicoCalc](https://github.com/clockworkpi/PicoCalc) with
+a standard Raspberry Pi Pico 2 W, using the PicoCalc's own screen, keyboard and
+SD card slot.
 
-It currently builds and publishes images for
-the pico2 and pico_w.
+**The SD card stays an ordinary FAT32 card.** FUZIX lives in one file on it,
+`/FUZIX/FUZIX.IMG`. There is nothing to partition, nothing to write to a raw
+device, and your other files and programs stay where they are.
 
-The patchset was originally taken from https://github.com/clockworkpi/PicoCalc
+> Work in progress. Keep a copy of anything on the card that matters to you.
 
-## Downloads
+## What you need
 
-[Download](https://github.com/wez/FUZIX/releases/tag/clockworkpi-continuous)
+- A PicoCalc with a Raspberry Pi Pico 2 W. No other board has been tested.
+- An SD card formatted as FAT32, with about 35 MB free.
+- A Linux computer to build it. There are no ready made downloads yet.
 
-## Installation
+## Build
 
-* Attach a USB cable to the pico
-* Hold down the bootsel button and power cycle the pico
-* Copy the fuzix.uf2 to RP mount point
-
-To update the filesystem image on your SD card, you can use dd to put it on
-the second partition:
-
-```console
-$ dd if=filesystem.img of=/dev/sdb2 oflag=direct bs=8192 status=progress
-```
-
-Make sure to change the `of` to match your device and ensure that you
-are writing it to the correct device!  You will typically need root
-privileges to perform that dd command.
-
-See [the PicoCalc repo for more information](https://github.com/clockworkpi/PicoCalc/tree/master/Bin/PicoCalc%20SD#flashing-the-fuzix-32mb-image)
-
-## Iterating
-
-I (@wez) am by no means an expert of FUZIX, but I've found the following things
-useful when iterating on building stuff in here:
-
-* You can use `picoctl flash` to reset into flash mode, which saves some hassle
-  if you want to update the kernel image
-* To clean and rebuild the kernel image, without cmake over-aggressively caching things, use:
+On Debian or Ubuntu:
 
 ```console
-$ make -C Kernel/platform/platform-rpipico/ clean
+$ sudo apt-get install cmake gcc-arm-none-eabi libnewlib-arm-none-eabi \
+      libstdc++-arm-none-eabi-newlib byacc automake git make
 $ make TARGET=rpipico SUBTARGET=pico2_w diskimage
+$ make -C Kernel/platform/platform-rpipico/build
+$ cd Kernel/platform/platform-rpipico
+$ ./mkfatimg.sh
 ```
 
-## Customizing your filesystem image
+The first build downloads the Raspberry Pi Pico SDK. The last step makes the
+full 32 MB image. You need two files from `Kernel/platform/platform-rpipico`:
 
-* You probably want to `echo "stty erase '^?'" > .profile` to make
-  delete/backspace work over the serial console
-* If you add an additional partition to your SD card, you can enable swap on it; the maximum size that can be used is 2048kB; you can create a partition larger than that size, but you can only use 2048kB or 4096 blocks of it. The following command will use that size:
+| File | What it is |
+|---|---|
+| `build/fuzix.uf2` | the kernel |
+| `FUZIX.IMG` | the filesystem: commands, manual pages, games, your files |
+
+## Install
+
+**1. Copy the filesystem.** Make a folder called `FUZIX` at the top of the SD
+card and copy `FUZIX.IMG` into it, like any other file.
+
+**2. Install the kernel**, in one of these ways:
+
+- **With a multi-boot loader**, such as
+  [uf2loader](https://github.com/pelrun/uf2loader): copy `fuzix.uf2` to
+  `/pico2-apps` on the SD card and choose it from the menu. This is the way
+  that is used and tested.
+- **Straight onto the Pico:** hold BOOTSEL while connecting its USB cable to a
+  computer, then copy `fuzix.uf2` to the drive that appears. This replaces
+  whatever is on the Pico now, including a loader.
+
+**3. Start it** and log in as `root`. There is no password.
+
+The card should then look like this. Only `FUZIX.IMG` is required in `/FUZIX`.
+
+```
+/FUZIX/FUZIX.IMG      the filesystem
+/FUZIX/LOG.TXT        kernel messages from the last four starts (optional)
+/FUZIX/SWAP.IMG       swap space, up to 2 MB (optional, not yet tested)
+/FUZIX/RESCUE.IMG     a second filesystem, used if the first is missing or
+                      unusable (optional, not yet tested)
+/pico2-apps/fuzix.uf2 the kernel, if you use a loader
+```
+
+FUZIX writes only inside these files. It can't create them, so to have a log,
+make a blank 64 KB file on your computer and copy it to the card:
 
 ```console
-$ swapon /dev/hda3 4096
+$ head -c 65536 /dev/zero > LOG.TXT
 ```
 
-You can put that command into `/etc/rc` using `levee` as an editor; it is
-similar to `vi`.
+### Updating
+
+Copy the new `fuzix.uf2`, `FUZIX.IMG`, or both over the old ones. **Replacing
+`FUZIX.IMG` replaces every file you made in FUZIX**, so keep the old one under
+another name if you want anything from it.
+
+Type `shutdown` before you switch off or take the card out. If you forget, the
+filesystem inside the image is checked at the next start. The rest of the card
+is not affected.
+
+## Using it
+
+`man picocalc` has a summary.
+
+| Key | What it does |
+|---|---|
+| Shift+Up, Shift+Down | scroll back through the last 200 lines |
+| Up, Down, Ctrl-P, Ctrl-N | earlier commands |
+| Ctrl-A, Ctrl-E, Ctrl-B, Ctrl-F, Ctrl-K, Ctrl-W, Ctrl-U | edit the line, as in emacs |
+| Ctrl-C | stop the program |
+| Ctrl-Shift-K | kill the program in front, even if it ignores Ctrl-C |
+
+| Command | What it does |
+|---|---|
+| `font 32`, `40`, `53`, `64` or `80` | change the number of columns. Add it to the end of `/etc/rc` to keep it |
+| `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
+| `top`, `file`, `dmesg`, `clear` | written for this version |
+| `loader` | shut down and go to the multi-boot loader's menu |
+| `setdate` | set the clock, which stops while the power is off |
+
+There are games in `/usr/games`.
+
+## Limits
+
+- Each program gets 64 KB for its code and data together.
+- There is no memory protection, so a faulty program can bring everything down.
+- There is no networking yet, no `awk`, and no job control.
+- Ctrl-C on a busy loop and Ctrl-Shift-K are new. They pass on an emulated
+  Cortex-M33 and are not yet confirmed on a PicoCalc.
+
+## For developers
+
+The PicoCalc code is in
+[`Kernel/platform/platform-rpipico`](Kernel/platform/platform-rpipico), which
+has [its own README](Kernel/platform/platform-rpipico/README.md).
+
+- `update-flash.sh` lists what goes into the filesystem. Lines that start with
+  `#` and a command are only for the full image made by `mkfatimg.sh`.
+- `tests/run.py` tests the FAT32 code, with card images in ordinary files.
+- `tests/qemu/run.sh` tests program switching, and needs `qemu-system-arm`.
+- After changing a header in `Applications/levee`, delete the `.o` files there.
+- To rebuild the kernel from nothing, run
+  `make -C Kernel/platform/platform-rpipico clean` first.
+
+## Credits and licence
+
+- [FUZIX](https://github.com/EtchedPixels/FUZIX) is by Alan Cox and its many
+  contributors.
+- The Raspberry Pi Pico port was started by David Given and carried on by
+  Yaroslav Veremenko and others.
+- PicoCalc support came from
+  [ClockworkPi](https://github.com/clockworkpi/PicoCalc), and was continued by
+  Wez Furlong in [wez/FUZIX](https://github.com/wez/FUZIX), which this is based
+  on.
+
+The kernel is under the GNU General Public License, version 2. The libraries
+are under the LGPL, and each application has its own terms. See
+[LICENCE](LICENCE).
