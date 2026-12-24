@@ -110,8 +110,6 @@ There are games in `/usr/games`.
 - Each program gets 64 KB for its code and data together.
 - There is no memory protection, so a faulty program can bring everything down.
 - There is no networking yet, no `awk`, and no job control.
-- Ctrl-C on a busy loop and Ctrl-Shift-K are new. They pass on an emulated
-  Cortex-M33 and are not yet confirmed on a PicoCalc.
 
 ## For developers
 
