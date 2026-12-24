@@ -6,6 +6,8 @@ static uint8_t i2c_inited = 0;
 static uint8_t keycheck = 0;
 static uint8_t failures = 0;
 uint8_t i2c_kbd_shift = 0;
+uint8_t i2c_kbd_ctrl = 0;
+uint8_t i2c_kbd_alt = 0;
 volatile uint8_t i2c_kbd_kill = 0; // Ctrl-Shift-K was pressed
 
 // These run in the timer interrupt, so no printf and no long waits
@@ -64,7 +66,6 @@ int write_i2c_kbd(){
 
 int read_i2c_kbd(){
     int retval;
-	static int ctrlheld=0;
     uint16_t buff = 0;
     unsigned char msg[2];
     int c  = -1;
@@ -89,7 +90,8 @@ int read_i2c_kbd(){
     }
     if(buff!=0) {
         int state = buff & 0xff, key = buff >> 8; // 1 pressed, 2 held, 3 released
-        if (key == 0xA5) ctrlheld = (state != 3);
+        if (key == 0xA5) i2c_kbd_ctrl = (state != 3);
+        else if (key == 0xA1) i2c_kbd_alt = (state != 3);
         else if (key == 0xA2 || key == 0xA3) i2c_kbd_shift = (state != 3);
         else if((buff & 0xff)==1) {//pressed
             c = buff >> 8;
@@ -107,12 +109,12 @@ int read_i2c_kbd(){
                     break;
             }
             c = realc;
-            if (ctrlheld && i2c_kbd_shift && (c == 'K' || c == 'k')) {
+            if (i2c_kbd_ctrl && i2c_kbd_shift && (c == 'K' || c == 'k')) {
                 i2c_kbd_kill = 1;
                 return -1;
             }
-            if(c>='a' && c<='z' && ctrlheld)c=c-'a'+1;
-            else if(c>='A' && c<='Z' && ctrlheld)c=c-'A'+1; // caps lock
+            if(c>='a' && c<='z' && i2c_kbd_ctrl)c=c-'a'+1;
+            else if(c>='A' && c<='Z' && i2c_kbd_ctrl)c=c-'A'+1; // caps lock
         }
         return c;
     }

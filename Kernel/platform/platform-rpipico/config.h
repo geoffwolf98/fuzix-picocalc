@@ -131,7 +131,11 @@ extern uint8_t progbase[USERMEM];
 #define DEV_UART_1_CTS_PIN 8
 #define DEV_UART_1_RTS_PIN 9
 #define NUM_DEV_TTY_USB 4 /* min 1 max 4. */
+#if PICO_RP2040
 #define NUM_DEV_TTY_LCD 1
+#else
+#define NUM_DEV_TTY_LCD 2 /* virtual screens, max 5. 16kB each */
+#endif
 #define NUM_DEV_TTY (NUM_DEV_TTY_UART + NUM_DEV_TTY_USB + NUM_DEV_TTY_LCD)
 #define DEV_USB_DETECT_TIMEOUT 5000 /* (ms) Total timeout time to detect USB host connection*/
 #define DEV_USB_INIT_TIMEOUT 2000 /* (ms) Total timeout to try not swallow messages */

@@ -87,7 +87,7 @@ chmod 755 init
 cd /etc
 bget ../../../Standalone/filesystem-src/etc-files/fstab
 bget ../../../Standalone/filesystem-src/etc-files/group
-bget ../../../Standalone/filesystem-src/etc-files/inittab
+bget etc/inittab
 bget ../../../Standalone/filesystem-src/etc-files/motd
 bget ../../../Standalone/filesystem-src/etc-files/mtab
 bget etc/passwd

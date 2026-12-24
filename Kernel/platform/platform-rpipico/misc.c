@@ -9,6 +9,7 @@
 #include <hardware/watchdog.h>
 #include <hardware/sync.h>
 #include "klog.h"
+#include "lcdspi.h"
 
 uint8_t sys_cpu = A_ARM;
 uint8_t sys_cpu_feat = AF_CORTEX_M0;
@@ -48,6 +49,7 @@ void plt_reboot(void)
 
 void plt_monitor(void)
 {
+    lcd_show(1); // where the panic message is
     klog_flush(); // save the panic message, if the disk is not busy
     sleep_ms(1); // wait to print any remaining messages
     multicore_reset_core1();

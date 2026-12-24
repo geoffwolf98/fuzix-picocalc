@@ -89,6 +89,7 @@ is not affected.
 
 | Key | What it does |
 |---|---|
+| Alt+1, Alt+2 | change between two screens, each with its own login. Also Ctrl+F1, Ctrl+F2 |
 | Shift+Up, Shift+Down | scroll back through the last 200 lines |
 | Up, Down, Ctrl-P, Ctrl-N | earlier commands |
 | Ctrl-A, Ctrl-E, Ctrl-B, Ctrl-F, Ctrl-K, Ctrl-W, Ctrl-U | edit the line, as in emacs |
@@ -109,6 +110,7 @@ There are games in `/usr/games`.
 
 - Each program gets 64 KB for its code and data together.
 - There is no memory protection, so a faulty program can bring everything down.
+- The second screen is new, and not yet confirmed on a PicoCalc.
 - There is no networking yet, no `awk`, and no job control.
 
 ## For developers

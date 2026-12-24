@@ -493,7 +493,11 @@ void ScrollLCDSPI(int lines) {
  The terminal, understanding VT52 and the more common ANSI sequences. It has a choice of
  text sizes. The text is kept in a ring of lines, which also gives us scroll back.
 *****************************************************************************************/
+#if PICO_RP2040
+#define SB_LINES 60 // short of memory
+#else
 #define SB_LINES 200
+#endif
 #define MAX_COLS 80
 
 // The heights of the cells must divide LCD_REAL_HEIGHT, for the scrolling
@@ -510,31 +514,47 @@ static const struct term_font {
     { 80, 40, 4, 8, 1, (const unsigned char *) TinyFont },
 };
 
-static const struct term_font *tf = &term_fonts[0];
-#define TERM_ROWS (tf->rows)
-#define TERM_COLS (tf->cols)
-#define CHAR_W (tf->cell_w)
-#define CHAR_H (tf->cell_h)
+#define ESC_PARAMS 4
 
-static uint8_t sb_text[SB_LINES][MAX_COLS];
-static int sb_top = 0;         // number of the line at the top of the screen
-static int sb_view = 0;        // how many lines we are scrolled back
-static uint8_t term_row = 0;
-static uint8_t term_col = 0;   // TERM_COLS: the next character goes on a new line
-static bool cursor_on = false; // the cursor is on the screen now
-static bool cursor_hidden = false; // by request
+// One for each virtual screen. Only the one on show may touch the display.
+struct screen {
+    const struct term_font *tf;
+    int sb_top;            // number of the line at the top of the screen
+    int sb_view;           // how many lines we are scrolled back
+    uint8_t term_row;
+    uint8_t term_col;      // TERM_COLS: the next character goes on a new line
+    bool cursor_on;        // the cursor is on the screen now
+    bool cursor_hidden;    // by request
+    bool used;             // something was written to it
+    bool esc_private;
+    enum { TEXT, ESC, VT52_ROW, VT52_COL, SKIP, CSI } term_state;
+    uint8_t esc_row;
+    uint8_t esc_count;
+    uint16_t esc_param[ESC_PARAMS];
+    uint8_t sb_text[SB_LINES][MAX_COLS];
+};
+
+static struct screen screens[NUM_DEV_TTY_LCD];
+static struct screen *shown = &screens[0];
+// The one being worked on. Set with interrupts off, by every way in to this code.
+static struct screen *scr = &screens[0];
+
+#define TERM_ROWS (scr->tf->rows)
+#define TERM_COLS (scr->tf->cols)
+#define CHAR_W (scr->tf->cell_w)
+#define CHAR_H (scr->tf->cell_h)
 
 static uint8_t *term_line(int row) {
-    return sb_text[(sb_top + row) % SB_LINES];
+    return scr->sb_text[(scr->sb_top + row) % SB_LINES];
 }
 
 // One line of pixels of a character cell, as 3 bytes for each pixel
 static unsigned char *term_pixels(unsigned char *p, uint8_t c, int y, int fc, int bc) {
-    const unsigned char *font = tf->font;
+    const unsigned char *font = scr->tf->font;
     int w = font[0], h = font[1];
     int bit = -1;
 
-    y -= tf->top;
+    y -= scr->tf->top;
     c -= font[2];
     if (c < font[3] && y >= 0 && y < h)
         bit = (c * h + y) * w;
@@ -551,10 +571,12 @@ static unsigned char *term_pixels(unsigned char *p, uint8_t c, int y, int fc, in
 // Paint pixel rows y1 to y2 from the saved text, a row at a time. Much quicker than
 // drawing the screen character by character.
 static void term_paint(int y1, int y2) {
+    if (scr != shown)
+        return;
     for (int y = y1; y <= y2; y++) {
         int py = (y + offsetY) % LCD_REAL_HEIGHT;
         int row = y / CHAR_H;
-        const uint8_t *text = row < TERM_ROWS ? term_line(row - sb_view + SB_LINES) : NULL;
+        const uint8_t *text = row < TERM_ROWS ? term_line(row - scr->sb_view + SB_LINES) : NULL;
         unsigned char *p = LCDBuffer;
 
         memset(LCDBuffer, 0, sizeof(LCDBuffer));
@@ -570,21 +592,23 @@ static void term_paint(int y1, int y2) {
 
 // Go back this many lines, or forward if negative
 static void sb_scroll(int lines) {
-    int view = sb_view + lines;
-    int max = sb_top < SB_LINES - TERM_ROWS ? sb_top : SB_LINES - TERM_ROWS;
+    int view = scr->sb_view + lines;
+    int max = scr->sb_top < SB_LINES - TERM_ROWS ? scr->sb_top : SB_LINES - TERM_ROWS;
 
     if (view > max) view = max;
     if (view < 0) view = 0;
-    if (view != sb_view) {
-        sb_view = view;
-        cursor_on = false; // painted over
+    if (view != scr->sb_view) {
+        scr->sb_view = view;
+        scr->cursor_on = false; // painted over
         term_paint(0, LCD_HEIGHT - 1);
     }
 }
 
 static void term_draw(uint8_t c, int fc, int bc) {
-    int x = term_col * CHAR_W;
-    int y = (term_row * CHAR_H + offsetY) % LCD_REAL_HEIGHT;
+    if (scr != shown)
+        return;
+    int x = scr->term_col * CHAR_W;
+    int y = (scr->term_row * CHAR_H + offsetY) % LCD_REAL_HEIGHT;
     unsigned char *p = LCDBuffer;
 
     for (int i = 0; i < CHAR_H; i++)
@@ -600,7 +624,8 @@ static void term_clear(int row, int col1, int col2) {
     if (col1 >= col2)
         return;
     memset(term_line(row) + col1, ' ', col2 - col1);
-    DrawRectangleSPI(col1 * CHAR_W, row * CHAR_H, col2 * CHAR_W - 1, (row + 1) * CHAR_H - 1, gui_bcolour);
+    if (scr == shown)
+        DrawRectangleSPI(col1 * CHAR_W, row * CHAR_H, col2 * CHAR_W - 1, (row + 1) * CHAR_H - 1, gui_bcolour);
 }
 
 static void term_clear_rows(int row1, int row2) {
@@ -609,17 +634,19 @@ static void term_clear_rows(int row1, int row2) {
 }
 
 static void term_newline(void) {
-    if (term_row < TERM_ROWS - 1) {
-        term_row++;
+    if (scr->term_row < TERM_ROWS - 1) {
+        scr->term_row++;
         return;
     }
     // Blank everything that is about to come into view, then move the display down
-    DrawRectangleSPI(0, TERM_ROWS * CHAR_H, HRes - 1, LCD_HEIGHT + CHAR_H - 1, gui_bcolour);
-    offsetY += CHAR_H;
-    if (offsetY >= LCD_REAL_HEIGHT)
-        offsetY -= LCD_REAL_HEIGHT;
-    ScrollLCDSPI(CHAR_H);
-    sb_top++;
+    if (scr == shown) {
+        DrawRectangleSPI(0, TERM_ROWS * CHAR_H, HRes - 1, LCD_HEIGHT + CHAR_H - 1, gui_bcolour);
+        offsetY += CHAR_H;
+        if (offsetY >= LCD_REAL_HEIGHT)
+            offsetY -= LCD_REAL_HEIGHT;
+        ScrollLCDSPI(CHAR_H);
+    }
+    scr->sb_top++;
     memset(term_line(TERM_ROWS - 1), ' ', TERM_COLS);
 }
 
@@ -640,16 +667,16 @@ static void term_insert(int row, int n, bool del) {
 
 // Erase to the end (0), from the start (1), or everything (2)
 static void term_erase_line(int how) {
-    int col = term_col < TERM_COLS ? term_col : TERM_COLS - 1;
-    term_clear(term_row, how ? 0 : term_col, how == 1 ? col + 1 : TERM_COLS);
+    int col = scr->term_col < TERM_COLS ? scr->term_col : TERM_COLS - 1;
+    term_clear(scr->term_row, how ? 0 : scr->term_col, how == 1 ? col + 1 : TERM_COLS);
 }
 
 static void term_erase_screen(int how) {
     term_erase_line(how);
     if (how)
-        term_clear_rows(0, term_row);
+        term_clear_rows(0, scr->term_row);
     if (how != 1)
-        term_clear_rows(term_row + 1, TERM_ROWS);
+        term_clear_rows(scr->term_row + 1, TERM_ROWS);
 }
 
 static void term_goto(int row, int col) {
@@ -657,124 +684,117 @@ static void term_goto(int row, int col) {
     if (row > TERM_ROWS - 1) row = TERM_ROWS - 1;
     if (col < 0) col = 0;
     if (col > TERM_COLS - 1) col = TERM_COLS - 1;
-    term_row = row;
-    term_col = col;
+    scr->term_row = row;
+    scr->term_col = col;
 }
 
-#define ESC_PARAMS 4
-static enum { TEXT, ESC, VT52_ROW, VT52_COL, SKIP, CSI } term_state = TEXT;
-static uint8_t esc_row;
-static uint16_t esc_param[ESC_PARAMS];
-static uint8_t esc_count;
-static bool esc_private;
-
 static void term_vt52(uint8_t c) {
-    term_state = TEXT;
+    scr->term_state = TEXT;
     switch (c) {
-        case 'A': term_goto(term_row - 1, term_col); break;
-        case 'B': term_goto(term_row + 1, term_col); break;
-        case 'C': term_goto(term_row, term_col + 1); break;
-        case 'D': term_goto(term_row, term_col - 1); break;
+        case 'A': term_goto(scr->term_row - 1, scr->term_col); break;
+        case 'B': term_goto(scr->term_row + 1, scr->term_col); break;
+        case 'C': term_goto(scr->term_row, scr->term_col + 1); break;
+        case 'D': term_goto(scr->term_row, scr->term_col - 1); break;
         case 'E': term_clear_rows(0, TERM_ROWS); break;  // like Kernel/vt.c
         case 'H': term_goto(0, 0); break;
         case 'I':
         case 'M':  // the same in ANSI
-            if (term_row) term_row--;
+            if (scr->term_row) scr->term_row--;
             else term_insert(0, 1, false);
             break;
         case 'J': term_erase_screen(0); break;
         case 'K': term_erase_line(0); break;
-        case 'Y': term_state = VT52_ROW; break;
+        case 'Y': scr->term_state = VT52_ROW; break;
         case 'a':  // attributes and colours, one byte each
         case 'b':
         case 'c':
         case '(':  // ANSI character sets
-        case ')': term_state = SKIP; break;
-        case 'e': cursor_hidden = false; break;
-        case 'f': cursor_hidden = true; break;
+        case ')': scr->term_state = SKIP; break;
+        case 'e': scr->cursor_hidden = false; break;
+        case 'f': scr->cursor_hidden = true; break;
         case '[':
-            term_state = CSI;
-            memset(esc_param, 0, sizeof(esc_param));
-            esc_count = 0;
-            esc_private = false;
+            scr->term_state = CSI;
+            memset(scr->esc_param, 0, sizeof(scr->esc_param));
+            scr->esc_count = 0;
+            scr->esc_private = false;
             break;
     }
 }
 
 static void term_csi(uint8_t c) {
-    int n = esc_param[0] ? esc_param[0] : 1;
+    int n = scr->esc_param[0] ? scr->esc_param[0] : 1;
 
     if (c >= '0' && c <= '9') {
-        if (esc_count < ESC_PARAMS && esc_param[esc_count] < 1000)
-            esc_param[esc_count] = esc_param[esc_count] * 10 + c - '0';
+        if (scr->esc_count < ESC_PARAMS && scr->esc_param[scr->esc_count] < 1000)
+            scr->esc_param[scr->esc_count] = scr->esc_param[scr->esc_count] * 10 + c - '0';
         return;
     }
     if (c == ';') {
-        if (esc_count < ESC_PARAMS) esc_count++;
+        if (scr->esc_count < ESC_PARAMS) scr->esc_count++;
         return;
     }
     if (c < '@') {
-        esc_private = true;
+        scr->esc_private = true;
         return;
     }
-    term_state = TEXT;
-    if (esc_private) {
-        if (esc_param[0] == 25 && (c == 'h' || c == 'l'))
-            cursor_hidden = (c == 'l');
+    scr->term_state = TEXT;
+    if (scr->esc_private) {
+        if (scr->esc_param[0] == 25 && (c == 'h' || c == 'l'))
+            scr->cursor_hidden = (c == 'l');
         return;
     }
     if (n > TERM_ROWS && (c == 'L' || c == 'M')) n = TERM_ROWS;
     switch (c) {
-        case 'A': term_goto(term_row - n, term_col); break;
-        case 'B': term_goto(term_row + n, term_col); break;
-        case 'C': term_goto(term_row, term_col + n); break;
-        case 'D': term_goto(term_row, term_col - n); break;
-        case 'G': term_goto(term_row, n - 1); break;
+        case 'A': term_goto(scr->term_row - n, scr->term_col); break;
+        case 'B': term_goto(scr->term_row + n, scr->term_col); break;
+        case 'C': term_goto(scr->term_row, scr->term_col + n); break;
+        case 'D': term_goto(scr->term_row, scr->term_col - n); break;
+        case 'G': term_goto(scr->term_row, n - 1); break;
         case 'H':
-        case 'f': term_goto(n - 1, esc_param[1] - 1); break;
-        case 'J': if (esc_param[0] <= 2) term_erase_screen(esc_param[0]); break;
-        case 'K': if (esc_param[0] <= 2) term_erase_line(esc_param[0]); break;
-        case 'L': if (term_row + n > TERM_ROWS) n = TERM_ROWS - term_row; term_insert(term_row, n, false); break;
-        case 'M': if (term_row + n > TERM_ROWS) n = TERM_ROWS - term_row; term_insert(term_row, n, true); break;
+        case 'f': term_goto(n - 1, scr->esc_param[1] - 1); break;
+        case 'J': if (scr->esc_param[0] <= 2) term_erase_screen(scr->esc_param[0]); break;
+        case 'K': if (scr->esc_param[0] <= 2) term_erase_line(scr->esc_param[0]); break;
+        case 'L': if (scr->term_row + n > TERM_ROWS) n = TERM_ROWS - scr->term_row; term_insert(scr->term_row, n, false); break;
+        case 'M': if (scr->term_row + n > TERM_ROWS) n = TERM_ROWS - scr->term_row; term_insert(scr->term_row, n, true); break;
     }
 }
 
 static void term_putc(uint8_t c) {
     switch (c) {
-        case 0x1B: term_state = ESC; return;
-        case '\r': term_col = 0; return;
+        case 0x1B: scr->term_state = ESC; return;
+        case '\r': scr->term_col = 0; return;
         case '\n': term_newline(); return;
         case '\t':
-            term_goto(term_row, (term_col | 7) + 1);
+            term_goto(scr->term_row, (scr->term_col | 7) + 1);
             return;
         case '\b':
             // Wraps back to the previous line: line editing depends on that
-            if (term_col)
-                term_col--;
-            else if (term_row) {
-                term_row--;
-                term_col = TERM_COLS - 1;
+            if (scr->term_col)
+                scr->term_col--;
+            else if (scr->term_row) {
+                scr->term_row--;
+                scr->term_col = TERM_COLS - 1;
             }
             return;
     }
     // The other control characters, such as bell, have nothing to show
     if (c < ' ')
         return;
-    switch (term_state) {
+    switch (scr->term_state) {
         case ESC: term_vt52(c); return;
         case CSI: term_csi(c); return;
-        case SKIP: term_state = TEXT; return;
-        case VT52_ROW: esc_row = c - ' '; term_state = VT52_COL; return;
-        case VT52_COL: term_goto(esc_row, c - ' '); term_state = TEXT; return;
+        case SKIP: scr->term_state = TEXT; return;
+        case VT52_ROW: scr->esc_row = c - ' '; scr->term_state = VT52_COL; return;
+        case VT52_COL: term_goto(scr->esc_row, c - ' '); scr->term_state = TEXT; return;
         default: break;
     }
-    if (term_col >= TERM_COLS) {
-        term_col = 0;
+    if (scr->term_col >= TERM_COLS) {
+        scr->term_col = 0;
         term_newline();
     }
-    term_line(term_row)[term_col] = c;
+    term_line(scr->term_row)[scr->term_col] = c;
     term_draw(c, gui_fcolour, gui_bcolour);
-    term_col++;
+    scr->term_col++;
 }
 
 ///////=----------------------------------------===//////
@@ -792,20 +812,47 @@ void lcd_clear() {
 static uint8_t cursor_ticks = CURSOR_DELAY;
 
 static void cursor_draw(bool on) {
-    uint8_t col = term_col;
+    uint8_t col = scr->term_col;
     // After the last column the cursor waits there until the next character wraps
-    if (term_col >= TERM_COLS) term_col = TERM_COLS - 1;
-    uint8_t c = term_line(term_row)[term_col];
+    if (scr->term_col >= TERM_COLS) scr->term_col = TERM_COLS - 1;
+    uint8_t c = term_line(scr->term_row)[scr->term_col];
     term_draw(c, on ? gui_bcolour : gui_fcolour, on ? gui_fcolour : gui_bcolour);
-    term_col = col;
-    cursor_on = on;
+    scr->term_col = col;
+    scr->cursor_on = on;
 }
 
 static void cursor_tick(void) {
-    if (sb_view || (cursor_hidden && !cursor_on) || --cursor_ticks)
+    if (scr->sb_view || (scr->cursor_hidden && !scr->cursor_on) || --cursor_ticks)
         return;
     cursor_ticks = CURSOR_FLASH;
-    cursor_draw(!cursor_on);
+    cursor_draw(!scr->cursor_on);
+}
+
+// Paint the whole display from the text of the current screen
+static void term_repaint(void) {
+    if (scr != shown)
+        return;
+    // The scroll position must be a whole number of lines
+    offsetY = 0;
+    HWScroll(0);
+    scr->cursor_on = false;
+    cursor_ticks = CURSOR_DELAY;
+    term_paint(0, LCD_HEIGHT - 1);
+}
+
+int lcd_shown(void) {
+    return shown - screens + 1;
+}
+
+// Put another screen on the display
+void lcd_show(uint8_t devn) {
+    if (devn < 1 || devn > NUM_DEV_TTY_LCD || devn == lcd_shown())
+        return;
+    irqflags_t irq = di();
+    shown->cursor_on = false;
+    shown = scr = &screens[devn - 1];
+    term_repaint();
+    irqrestore(irq);
 }
 
 void lcd_putc(uint8_t devn, uint8_t c) {
@@ -813,34 +860,44 @@ void lcd_putc(uint8_t devn, uint8_t c) {
     // cutting in halfway through a character, which would mix up both the
     // commands sent to the display and the cursor position.
     irqflags_t irq = di();
+    scr = &screens[devn - 1];
+    scr->used = true;
     sb_scroll(-SB_LINES); // new output always shows the latest lines
-    if (cursor_on)
+    if (scr->cursor_on)
         cursor_draw(false);
     term_putc(c);
-    cursor_ticks = CURSOR_DELAY;
+    if (scr == shown)
+        cursor_ticks = CURSOR_DELAY;
     irqrestore(irq);
 }
 
-int lcd_text_size(void) {
-    return (TERM_ROWS << 8) | TERM_COLS;
+int lcd_text_size(uint8_t devn) {
+    return (screens[devn - 1].tf->rows << 8) | screens[devn - 1].tf->cols;
 }
 
-// Change to the text size with this many columns, clearing the screen
-int lcd_set_columns(int cols) {
+static void term_reset(const struct term_font *font) {
+    scr->tf = font;
+    memset(scr->sb_text, ' ', sizeof(scr->sb_text));
+    scr->sb_top = scr->sb_view = 0;
+    scr->term_row = scr->term_col = 0;
+    scr->term_state = TEXT;
+    scr->cursor_on = scr->cursor_hidden = false;
+}
+
+// Change to the text size with this many columns, clearing the screen. The
+// screens not used yet follow, so that one font command in /etc/rc does for all.
+int lcd_set_columns(uint8_t devn, int cols) {
     for (int i = 0; i < sizeof(term_fonts) / sizeof(term_fonts[0]); i++) {
         if (term_fonts[i].cols != cols)
             continue;
         irqflags_t irq = di();
-        tf = &term_fonts[i];
-        memset(sb_text, ' ', sizeof(sb_text));
-        sb_top = sb_view = 0;
-        term_row = term_col = 0;
-        term_state = TEXT;
-        cursor_on = cursor_hidden = false;
-        // The scroll position must be a whole number of lines
-        offsetY = 0;
-        HWScroll(0);
-        term_paint(0, LCD_HEIGHT - 1);
+        for (int n = 0; n < NUM_DEV_TTY_LCD; n++) {
+            scr = &screens[n];
+            if (n == devn - 1 || !scr->used) {
+                term_reset(&term_fonts[i]);
+                term_repaint();
+            }
+        }
         irqrestore(irq);
         return 0;
     }
@@ -852,6 +909,9 @@ int  lcd_getc(uint8_t devn){
     static uint8_t pending = 0;
     int c;
 
+    if (devn != lcd_shown())
+        return -1;
+    scr = shown;
     cursor_tick();
     if (pending) {
         c = pending;
@@ -861,6 +921,12 @@ int  lcd_getc(uint8_t devn){
     c = read_i2c_kbd();
     if (c < 0)
         return -1;
+    // Alt+1 or Ctrl+F1 for the first screen, and so on
+    if ((i2c_kbd_alt && c > '0' && c <= '0' + NUM_DEV_TTY_LCD) ||
+        (i2c_kbd_ctrl && c > 0x80 && c <= 0x80 + NUM_DEV_TTY_LCD)) {
+        lcd_show(c & 0x0F);
+        return -1;
+    }
     // Shift+Up and Shift+Down scroll. The keyboard may turn them into page up and down.
     if (c == 0xD6 || (c == 0xB5 && i2c_kbd_shift)) {
         sb_scroll(TERM_ROWS / 2);
@@ -1257,6 +1323,10 @@ void lcd_init() {
     SetFont(0x01);
     gui_fcolour = GREEN;
     gui_bcolour = BLACK;
-    memset(sb_text, ' ', sizeof(sb_text));
+    for (int n = 0; n < NUM_DEV_TTY_LCD; n++) {
+        scr = &screens[n];
+        term_reset(&term_fonts[0]);
+    }
+    scr = shown;
 
 }

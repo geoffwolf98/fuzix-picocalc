@@ -110,9 +110,9 @@ void devtty_init(void)
         }
         else
         {
-            devtty_defconfig(TTYDRV_UART, NUM_DEV_TTY_UART, 2);
+            devtty_defconfig(TTYDRV_UART, NUM_DEV_TTY_UART, 1 + NUM_DEV_TTY_LCD);
             devtty_defconfig(TTYDRV_LCD, NUM_DEV_TTY_LCD, 1);
-            devtty_defconfig(TTYDRV_UART, NUM_DEV_TTY_USB, 3 );
+            devtty_defconfig(TTYDRV_UART, NUM_DEV_TTY_USB, 1 + NUM_DEV_TTY_LCD + NUM_DEV_TTY_UART);
             kprintf("devtty: %s as default tty\n", "lcd");
         }
         ttymap_count = NUM_DEV_TTY;
@@ -173,17 +173,17 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
     if (m && m <= NUM_DEV_TTY && ttymap[m].tty && ttymap[m].drv == TTYDRV_LCD)
     {
         if (request == VTSIZE)
-            return lcd_text_size();
+            return lcd_text_size(ttymap[m].tty);
         if (request == PICOIOC_COLUMNS)
         {
             struct tty *t = &ttydata[m];
-            if (lcd_set_columns((int)data))
+            if (lcd_set_columns(ttymap[m].tty, (int)data))
             {
                 udata.u_error = EINVAL;
                 return -1;
             }
-            t->winsize.ws_row = lcd_text_size() >> 8;
-            t->winsize.ws_col = lcd_text_size() & 0xFF;
+            t->winsize.ws_row = lcd_text_size(ttymap[m].tty) >> 8;
+            t->winsize.ws_col = lcd_text_size(ttymap[m].tty) & 0xFF;
             sgrpsig(t->pgrp, SIGWINCH);
             return 0;
         }
@@ -239,7 +239,7 @@ void tty_interrupt(void)
                 break;
             }
         }
-        if (map->drv == TTYDRV_LCD && i2c_kbd_kill)
+        if (map->drv == TTYDRV_LCD && map->tty == lcd_shown() && i2c_kbd_kill)
         {
             i2c_kbd_kill = 0;
             kill_foreground(minor);
