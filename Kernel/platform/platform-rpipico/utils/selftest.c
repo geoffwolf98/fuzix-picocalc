@@ -199,7 +199,7 @@ static const struct check shell[] = {
 	{"cat pw | sort | cut -d: -f1 | tail -n 1", "root\n"},
 	{"sleep 1 & wait; echo done", "done\n"},
 	{"sh -c 'echo $1' x y", "y\n"},
-	{"nosuchcommand 2>/dev/null; echo after", "after\n"},
+	{"sh -c nosuchcommand 2>/dev/null; echo after", "after\n"},
 	{NULL, NULL}
 };
 
@@ -519,7 +519,7 @@ static void kernel(void)
 
 /* ---- Disk ---- */
 
-#define BLOCKS 1024		/* of 512 bytes: more than the cache holds */
+#define BLOCKS 2048		/* of 512 bytes: more than the cache holds */
 
 static void fill(int block, int gen)
 {
@@ -575,7 +575,7 @@ static void disk(void)
 	}
 	sync();
 	speed("write", now() - t);
-	result("write 512 KB", ok);
+	result("write 1 MB", ok);
 	t = now();
 	ok = ok && lseek(fd, 0L, SEEK_SET) == 0;
 	for (i = 0; ok && i < BLOCKS; i++)

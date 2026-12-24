@@ -43,7 +43,7 @@ int clock_gettime(clockid_t clk_id, struct timespec *res)
     /* We know that this wraps at 2^32 ticks which also means we know
        it'll fit 32bits */
     r = div10quickm(&d);
-    res->tv_nsec = 100000UL * r;
+    res->tv_nsec = 100000000UL * r;
     res->tv_sec = d;
     return 0;
   default:

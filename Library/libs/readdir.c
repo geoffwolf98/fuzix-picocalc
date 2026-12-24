@@ -19,6 +19,8 @@ static struct __dirent *dnext(DIR *dir)
                 dir->_priv.last = l;
                 dir->_priv.next = 0;
         }
+	/* Unused slots count too, or telldir gives the wrong place */
+        dir->dd_loc += 32;
         return (struct __dirent *)(dir->_priv.buf + 32 * dir->_priv.next++);
 }
 
@@ -42,7 +44,6 @@ struct dirent *readdir(DIR * dir)
 	buf->d_ino = direntry->d_ino;
 	buf->d_off = -1;	/* FIXME */
 	buf->d_reclen = 31;
-	dir->dd_loc += (buf->d_reclen + 1);
 	strncpy(buf->d_name, (char *) direntry->d_name, 31);
 	buf->d_name[30] = 0;
 	return buf;
