@@ -11,6 +11,23 @@ uint8_t i2c_kbd_ctrl = 0;
 uint8_t i2c_kbd_alt = 0;
 volatile uint8_t i2c_kbd_kill = 0; // Ctrl-Shift-K was pressed
 
+// The battery is asked for on the same link, between two questions for a key.
+// keycheck: what was asked, 0 nothing, 1 a key, 2 the battery
+#define REG_KEY 0x09
+#define REG_BATTERY 0x0B
+static volatile uint8_t battery_wanted = 0;
+static volatile int16_t battery_reply = -1;
+
+void i2c_kbd_ask_battery(void) {
+    battery_reply = -1;
+    battery_wanted = 1;
+}
+
+// The charge in %, and 128 more while charging. -1 if there is no answer yet
+int i2c_kbd_battery(void) {
+    return battery_reply;
+}
+
 // These run in the timer interrupt, so no printf and no long waits
 #define I2C_KBD_TIMEOUT 10000 // us
 
@@ -64,10 +81,10 @@ static int kbd_failed(void) {
     return -1;
 }
 
-int write_i2c_kbd(){
+static int write_i2c_kbd(uint8_t reg){
     int retval;
     unsigned char msg[2];
-    msg[0] = 0x09;
+    msg[0] = reg;
 
     if(i2c_inited == 0) return -1;
 
@@ -82,9 +99,7 @@ int read_i2c_kbd(){
     static uint32_t last = 0;
     int retval;
     uint16_t buff = 0;
-    unsigned char msg[2];
     int c  = -1;
-    msg[0] = 0x09;
 
     if(i2c_inited == 0) return -1;
     if (time_us_32() - last < I2C_KBD_GAP) return -1;
@@ -93,14 +108,26 @@ int read_i2c_kbd(){
     if(keycheck == 0){
         // Ask now and collect the answer on the next poll. There is no key yet:
         // returning 0 here would hand programs in raw mode a stream of NULs.
-        if (write_i2c_kbd() < 0)
+        uint8_t battery = battery_wanted;
+        if (write_i2c_kbd(battery ? REG_BATTERY : REG_KEY) < 0)
             return kbd_failed();
-        keycheck = 1;
+        battery_wanted = 0;
+        keycheck = battery ? 2 : 1;
         return -1;
     }else {
         retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, 2, false, I2C_KBD_TIMEOUT);
         if (retval == PICO_ERROR_GENERIC || retval == PICO_ERROR_TIMEOUT) {
             return kbd_failed();
+        }
+        if (keycheck == 2) {
+            if ((buff & 0xff) != REG_BATTERY) {
+                kbd_log("strange battery reply ", buff);
+                return kbd_failed();
+            }
+            battery_reply = buff >> 8;
+            failures = 0;
+            keycheck = 0;
+            return -1;
         }
         // The low byte is 1 to 4 with a key. Anything else means that we are out of step
         if (buff != 0 && ((buff & 0xff) < 1 || (buff & 0xff) > 4)) {

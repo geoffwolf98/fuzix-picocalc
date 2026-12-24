@@ -22,7 +22,8 @@ int read_i2c_kbd();
 extern uint8_t i2c_kbd_shift;
 extern uint8_t i2c_kbd_ctrl;
 extern uint8_t i2c_kbd_alt;
-int write_i2c_kbd();
+void i2c_kbd_ask_battery(void);
+int i2c_kbd_battery(void);
 int I2C_Send_RegData(int i2caddr,int reg,char command);
 
 #endif

@@ -17,5 +17,10 @@
 #define PICOIOC_SDSPEED 0x0F42
 #define SDSPEED_GET 0		/* returns MHz */
 #define SDSPEED_ERRORS 100	/* returns how many errors were put right */
+/* On a tty: the battery */
+#define PICOIOC_BATTERY 0x0F43
+#define BATTERY_ASK 0		/* ask the keyboard chip, which takes some 50 ms */
+#define BATTERY_GET 1		/* returns the charge in %, with BATTERY_CHARGING */
+#define BATTERY_CHARGING 128
 
 #endif

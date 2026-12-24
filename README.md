@@ -98,9 +98,10 @@ is not affected.
 
 | Command | What it does |
 |---|---|
-| `font 32`, `40`, `53`, `64` or `80` | change the number of columns. Add it to the end of `/etc/rc` to keep it |
-| `sdspeed`, `sdspeed 12` | show or set the speed of the SD card in MHz (starts at 4) |
-| `beep on`, `beep off` | beep for each key, or not (the default). `beep` alone sounds once |
+| `font 32`, `40`, `53`, `64` or `80` | change the number of columns. `/etc/rc` sets 64 at each start: change it there to keep another |
+| `sdspeed`, `sdspeed 12` | show or set the speed of the SD card in MHz (starts at 25) |
+| `battery` | show how much of the battery is left and used |
+| `beep on`, `beep off` | beep for each key, or not. `/etc/rc` has `beep on`. `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
 | `top`, `file`, `dmesg`, `clear` | written for this version |
 | `loader` | shut down and go to the multi-boot loader's menu |

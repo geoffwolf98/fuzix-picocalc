@@ -10,6 +10,6 @@ prtroot >/etc/mtab
 #fsck -a
 #mount -a
 >/var/run/utmp
-# Take the # off to start with smaller text, or a beep for each key
-#font 64
-#beep on
+# Smaller text, and a beep for each key. Put a # in front to have neither
+font 64
+beep on

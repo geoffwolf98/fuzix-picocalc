@@ -10,8 +10,8 @@ On its own, sounds the speaker once.
 .B beep on
 makes a short beep each time a key is pressed, on both screens.
 .B beep off
-stops that, and is how FUZIX starts.
+stops that.
 .PP
-To have it on every time, add the line
+/etc/rc has a line
 .B beep on
-to the end of /etc/rc.
+that turns it on at each start. Put a # in front of it to start without.

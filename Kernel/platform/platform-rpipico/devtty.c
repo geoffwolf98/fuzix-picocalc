@@ -178,6 +178,15 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
             return lcd_text_size(ttymap[m].tty);
         if (request == PICOIOC_BEEP)
             return beep_ioctl((int)data);
+        if (request == PICOIOC_BATTERY)
+        {
+            int r = 0;
+            if ((int)data == BATTERY_ASK)
+                i2c_kbd_ask_battery();
+            else if ((r = i2c_kbd_battery()) == -1)
+                udata.u_error = EAGAIN;
+            return r;
+        }
         if (request == PICOIOC_SDSPEED)
             return sdspeed_ioctl((int)data);
         if (request == PICOIOC_COLUMNS)

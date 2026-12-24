@@ -15,6 +15,7 @@ one filesystem sh filesys/run.sh &
 one screen sh screen/run.sh &
 one sdcard sh sdcard/run.sh &
 one awk sh awk/run.sh &
+one keyboard sh keyboard/run.sh &
 one arm-programs arm/run.py &
 one commands ./commands.sh -n 3 library shell commands &
 one kernel-and-disk ./commands.sh -n 2 kernel disk &

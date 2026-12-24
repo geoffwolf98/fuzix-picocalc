@@ -6,10 +6,9 @@ font \- change the text size
 32|40|53|64|80
 .SH DESCRIPTION
 Changes the number of columns on the screen, which clears it.
-The size is 40 columns after starting. To start with another, add a line
-such as
+/etc/rc has a line
 .B font 64
-to the end of /etc/rc.
+that sets the size at each start: change it there to start with another.
 Each virtual screen has its own size. A screen that has not been used yet
 follows the change, so one line in /etc/rc sets them all.
 .SH SIZES
