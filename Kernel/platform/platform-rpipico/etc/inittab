@@ -6,7 +6,7 @@ id:3:initdefault:
 is:s:respawn:/bin/sh
 # Start up
 rc::bootwait:/etc/rc
-# Terminals. The first two are the screens on Alt+1 and Alt+2
+# Terminals. The first two are the screens on Ctrl+F1 and Ctrl+F2
 01:3:respawn:getty /dev/tty1
 02:3:respawn:getty /dev/tty2
 03:3:off:getty /dev/tty3
