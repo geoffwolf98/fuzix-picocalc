@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run every test that does not need a PicoCalc, side by side. Build first.
+# Then run selftest on the PicoCalc itself.
+cd "$(dirname "$0")" || exit 2
+W=$(mktemp -d) || exit 2
+trap 'rm -rf "$W"' EXIT
+one() {
+	n=$1; shift
+	if "$@" > "$W/$n" 2>&1; then echo "ok    $n"
+	else echo "FAIL  $n"; tail -n 25 "$W/$n"; touch "$W/failed"; fi
+}
+one fat32 ./run.py &
+one switching sh qemu/run.sh &
+one screen sh screen/run.sh &
+one commands ./commands.sh library shell commands &
+one kernel-and-disk ./commands.sh kernel disk &
+wait
+[ ! -e "$W/failed" ]

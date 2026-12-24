@@ -224,6 +224,7 @@ bget utils/file
 bget utils/top
 bget utils/font
 bget utils/beep
+bget utils/selftest
 bget utils/vi
 bget ../../../Applications/util/vile
 bget ../../../Applications/util/fleamacs
@@ -342,6 +343,7 @@ chmod 0755 file
 chmod 0755 top
 chmod 0755 font
 chmod 0755 beep
+chmod 0755 selftest
 chmod 0755 picoctl
 chmod 0755 dmesg
 chmod 0755 loader
@@ -499,6 +501,8 @@ chmod 0644 levee.1
 #bget ../../../Applications/V7/cmd/sh/sh.1
 #chmod 0644 sh.1
 #bget man/beep.1
+#bget man/selftest.1
+#chmod 0644 selftest.1
 #chmod 0644 beep.1
 #bget man/clear.1
 #chmod 0644 clear.1
@@ -932,6 +936,11 @@ chmod 0644 advent.db
 cd /usr/lib
 #mkdir trek
 #chmod 0711 trek
+cd /usr/lib
+bget ../../../Applications/MWC/cmd/makemacros
+bget ../../../Applications/MWC/cmd/makeactions
+chmod 0644 makemacros
+chmod 0644 makeactions
 #cd /usr/lib/trek
 #bget ../../../Applications/games/startrek.doc
 #bget ../../../Applications/games/startrek.fatal

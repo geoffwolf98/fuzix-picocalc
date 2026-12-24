@@ -104,6 +104,7 @@ is not affected.
 | `top`, `file`, `dmesg`, `clear` | written for this version |
 | `loader` | shut down and go to the multi-boot loader's menu |
 | `setdate` | set the clock, which stops while the power is off |
+| `selftest` | check the commands, library, kernel and disk, and show the disk speed |
 
 There are games in `/usr/games`.
 
@@ -121,8 +122,15 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 
 - `update-flash.sh` lists what goes into the filesystem. Lines that start with
   `#` and a command are only for the full image made by `mkfatimg.sh`.
-- `tests/run.py` tests the FAT32 code, with card images in ordinary files.
-- `tests/qemu/run.sh` tests program switching, and needs `qemu-system-arm`.
+- `tests/all.sh` runs every test that does not need a PicoCalc:
+  - `tests/run.py`: the FAT32 code, with card images in ordinary files.
+  - `tests/qemu/run.sh`: program switching. Needs `qemu-system-arm`.
+  - `tests/screen/run.sh`: the LCD terminal, on a pretend display.
+  - `tests/commands.sh`: about 100 checks of the commands, built for the PC.
+    Needs a compiler that can do `-m32`.
+- `selftest` on the PicoCalc runs the same checks of commands with the real
+  library, kernel and card. To add a check, add a line to the tables in
+  `utils/selftest.c`.
 - After changing a header in `Applications/levee`, delete the `.o` files there.
 - To rebuild the kernel from nothing, run
   `make -C Kernel/platform/platform-rpipico clean` first.

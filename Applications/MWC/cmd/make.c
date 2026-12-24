@@ -77,7 +77,9 @@ void die(const char *s, ...)
 	va_list args;
 	va_start(args, s);
 	fflush(stdout);
-	verrx(ERROR, "make: ", args);
+	fputs("make: ", stderr);
+	vfprintf(stderr, s, args);
+	fputc('\n', stderr);
 	exit(ERROR);
 }
 
@@ -89,6 +91,7 @@ void doerr(const char *s, ...)
 	va_start(args, s);
 	fprintf(stderr, "make: %d: ", lineno);
 	vfprintf(stderr, s, args);
+	fputc('\n', stderr);
 	exit(ERROR);
 }
 
@@ -287,8 +290,9 @@ char *extend(char *s0, int l0, char *s1, int l1)
 }
 
 /* Return 1 if c is EOS, EOF, or one of the characters in s */
-int delim(char c, char *s)
+int delim(int c, char *s)
 {
+	/* int, as EOF does not fit in a char, which may be unsigned */
 	return (c == EOS || c == EOF || index(s, c) != NULL);
 }
 
@@ -463,54 +467,61 @@ void input(const char *file)
 	}
 }
 
-char *path(const char *p1, const char *p2, int mode)
+/* Look for the file in each directory of a list separated by colons */
+char *path(const char *dirs, const char *file, int mode)
 {
 	static char *pv = NULL;
-	int l1 = strlen(p1);
-	if (pv)
-		free(pv);
-	pv = mmalloc(strlen(p1) + strlen(p2) + 2);
-	strcpy(pv, p1);
-	pv[l1] = '/';
-	strcpy(pv + l1 + 1, p2);
-	if (access(pv, mode) == 0)
-		return pv;
+	const char *e;
+	int l;
+
 	free(pv);
-	return NULL;
+	pv = NULL;
+	if (dirs == NULL)
+		return NULL;
+	pv = mmalloc(strlen(dirs) + strlen(file) + 2);
+	for (;;) {
+		e = strchr(dirs, ':');
+		l = e ? e - dirs : strlen(dirs);
+		memcpy(pv, dirs, l);
+		if (l)
+			pv[l++] = '/';
+		strcpy(pv + l, file);
+		if (access(pv, mode) == 0)
+			return pv;
+		if (e == NULL)
+			return NULL;
+		dirs = e + 1;
+	}
 }
 
-/* Input with library lookup */
+/* Input with library lookup. Without the file there are just no built in
+ * rules */
 void inlib(const char *file)
 {
 	const char *p, *cp;
 	if ((p = getenv("LIBPATH")) == NULL)
 		p = "/lib:/usr/lib";
 	cp = path(p, file, R_OK);
-	input(cp ? cp : file);
+	if (cp)
+		input(cp);
 }
 
 /* Input first file in list which is found via SRCPATH. */
 /* Look in current directory first */
 void inpath(char *file, ...)
 {
-	register char **vp, *cp;
+	register char *p, *cp = NULL;
 	va_list ap;
-	va_start(ap, file);
 
-	cp = NULL;
-	for (vp = va_arg(ap, char **); *vp != NULL;)
-		if (access(*vp, R_OK) >= 0) {
-			cp = *vp;
-			break;
-		}
+	va_start(ap, file);
+	for (p = file; p != NULL && cp == NULL; p = va_arg(ap, char *))
+		if (access(p, R_OK) >= 0)
+			cp = p;
 	va_end(ap);
-	if ( ! cp) {
-		va_start(ap, file);
-		for (vp = va_arg(ap, char **); *vp != NULL; vp += 1)
-			if ((cp = path(srcpath, *vp, R_OK)) != NULL)
-				break;
-		va_end(ap);
-	}
+	va_start(ap, file);
+	for (p = file; p != NULL && cp == NULL; p = va_arg(ap, char *))
+		cp = path(srcpath, p, R_OK);
+	va_end(ap);
 	input(cp ? cp : file);
 }
 
@@ -1159,7 +1170,7 @@ int main(int argc, char *argv[])
 		inlib(MACROFILE);
 	deftarget = NULL;
 	if (fp == NULL)
-		inpath("makefile", "Makefile", NULL);
+		inpath("makefile", "Makefile", (char *)NULL);
 	else {
 		fd = stdin;
 		do {
@@ -1206,7 +1217,9 @@ int main(int argc, char *argv[])
 
 		for (i=0;i<numtargets;i++)
 			make(lookup(dtarget[i]));		
-	} else
+	} else if (deftarget == NULL)
+		die("nothing to make");
+	else
 		make(lookup(deftarget));
 
 	exit(ALLOK);

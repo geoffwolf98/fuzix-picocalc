@@ -1,0 +1,36 @@
+.TH SELFTEST 1 "PicoCalc" "FUZIX"
+.SH NAME
+selftest \- check that the system works
+.SH SYNOPSIS
+.B selftest
+[\-v] [\-n times] [group...]
+.SH DESCRIPTION
+Runs many small checks and says which of them fail. With no group it does all:
+.TP
+library
+the C library
+.TP
+kernel
+processes, pipes, signals and switching
+.TP
+disk
+write, read, change and remove files. It also shows the speed.
+.TP
+shell
+the shell
+.TP
+commands
+about 100 examples of commands
+.PP
+It works in /tmp/selftest, which it empties, and needs about 1 MB free. The
+results are also in /tmp/selftest.log.
+.SH OPTIONS
+.TP
+\-v
+show the checks that pass too
+.TP
+\-n times
+do it this many times
+.SH NOTES
+It does not test the screen, keyboard or sound. The exit status is 0 if all is
+well.

@@ -10,5 +10,6 @@
 /utils/file
 /utils/font
 /utils/loader
+/utils/selftest
 /utils/top
 /utils/vi

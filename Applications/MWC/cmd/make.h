@@ -86,7 +86,7 @@ extern void define(char *, char *, int);
 extern int ismacro(int);
 extern int nextc(void);
 extern char *extend(char *, int, char *, int);
-extern int delim(char , char *);
+extern int delim(int , char *);
 extern void starttoken(void);
 extern void addtoken(int);
 extern void endtoken(void);

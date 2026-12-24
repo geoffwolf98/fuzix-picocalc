@@ -1,0 +1,781 @@
+/*
+ *	selftest: check the commands, shell, C library, kernel and disk.
+ *
+ *	The same program runs on the PicoCalc, and on a PC by way of
+ *	tests/commands.sh. It only touches its own directory in /tmp.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <signal.h>
+#include <dirent.h>
+#include <time.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+
+#ifndef DIR_
+#define DIR_ "/tmp/selftest"
+#endif
+#define LOG DIR_ ".log"
+#define OUT "zz.out"
+#define LIMIT 60		/* seconds for one command */
+
+#ifdef ON_PC
+#define sync()			/* it can take minutes there */
+#endif
+
+static FILE *logf_;
+static int verbose;
+static int good, bad;		/* in this group */
+static char buf[1024];
+
+static void say(const char *s)
+{
+	fputs(s, stdout);
+	fflush(stdout);
+	if (logf_)
+		fputs(s, logf_);
+}
+
+static void result(const char *name, int ok)
+{
+	if (ok)
+		good++;
+	else
+		bad++;
+	if (!ok || verbose) {
+		say(ok ? "ok    " : "FAIL  ");
+		say(name);
+		say("\n");
+	}
+}
+
+/* ---- Commands ---- */
+
+struct check {
+	const char *cmd;
+	const char *want;
+};
+
+static const char *const files[][2] = {
+	{"pw", "root:x:0:0\nbob:x:10:2\namy:x:9:1\n"},
+	{"f", "one old old\ntwo text\nthree abc\nfour\nfive\nsix\n"},
+	{"d", "a\na\nb\nc\nc\n"},
+	{"sp", "x  y  z\n"},
+	{"n", "10\n9\n-5\n"},
+	{"mix", "b\nC\nA\n"},
+	{"j1", "a 1\nb 2\n"},
+	{"j2", "a x\nb y\n"},
+	{"c1", "a\nb\n"},
+	{"c2", "b\nc\n"},
+	{"c3", "a\nb\n"},
+	{"so", "apple\nbanana\ncherry\n"},
+	{"tabs", "a\tb\n"},
+	{"ed.in", "2s/text/two/\nw\nq\n"},
+	{"mf", "out: c1\n\tcp c1 out\n"},
+	{"makefile", "both: m1 m2\n\techo $? >m3\nm1:\n\techo 1 >m1\nm2: m1\n\tcat m1 >$@\n"},
+	{"mac", "define(hi,hello $1)hi(you)\n"},
+	{NULL, NULL}
+};
+
+static const struct check commands[] = {
+	{"tr a-z A-Z <c1", "A\nB\n"},
+	{"tr '[a-z]' '[A-Z]' <c1", "A\nB\n"},
+	{"tr -d 0-9 <j1", "a \nb \n"},
+	{"tr -cd 0-9 <j1", "12"},
+	{"tr -s ' ' <sp", "x y z\n"},
+	{"echo a-b | tr - _", "a_b\n"},
+	{"cut -d: -f1 pw", "root\nbob\namy\n"},
+	{"cut -d : -f 1 <pw", "root\nbob\namy\n"},
+	{"cut -d: -f2-3 pw", "x:0\nx:10\nx:9\n"},
+	{"cut -d: -f1- pw", "root:x:0:0\nbob:x:10:2\namy:x:9:1\n"},
+	{"cut -c1,3 pw", "ro\nbb\nay\n"},
+	{"cut -c2-3 pw", "oo\nob\nmy\n"},
+	{"uniq d", "a\nb\nc\n"},
+	{"uniq <d", "a\nb\nc\n"},
+	{"uniq -u d", "b\n"},
+	{"uniq -d d", "a\nc\n"},
+	{"uniq d o1; cat o1", "a\nb\nc\n"},
+	{"sort pw", "amy:x:9:1\nbob:x:10:2\nroot:x:0:0\n"},
+	{"sort -n n", "-5\n9\n10\n"},
+	{"sort -nr n", "10\n9\n-5\n"},
+	{"sort -u d", "a\nb\nc\n"},
+	{"sort -f mix", "A\nb\nC\n"},
+	{"sort -m c1 c2", "a\nb\nb\nc\n"},
+	{"sort -r d | sort -o o2; cat o2", "a\na\nb\nc\nc\n"},
+	{"sort -c d; echo $?", "0\n"},
+	{"sed 's/old/new/' f | head -1", "one new old\n"},
+	{"sed 's/old/new/g' f | head -1", "one new new\n"},
+	{"sed /text/d f", "one old old\nthree abc\nfour\nfive\nsix\n"},
+	{"sed -n 2,3p f", "two text\nthree abc\n"},
+	{"sed '$!d' f", "six\n"},
+	{"sed -n -e y/abc/xyz/ -e 3p f", "three xyz\n"},
+	{"sed 2q f", "one old old\ntwo text\n"},
+	{"sed -n '1s/^\\([a-z]*\\)/[\\1]/p' f", "[one] old old\n"},
+	{"sed 's/a/&&/' c1", "aa\nb\n"},
+	{"grep -i TEXT f", "two text\n"},
+	{"grep -n text f", "2:two text\n"},
+	{"grep -v -c text f", "5\n"},
+	{"grep -l text f", "f\n"},
+	{"grep '^s.x$' f", "six\n"},
+	{"grep '^f[a-z]*' f", "four\nfive\n"},
+	{"grep -s zz f; echo $?", "1\n"},
+	{"fgrep -e old -e text f", "one old old\ntwo text\n"},
+	{"head -2 f", "one old old\ntwo text\n"},
+	{"tail -n 2 f", "five\nsix\n"},
+	{"tail -n +5 f", "five\nsix\n"},
+	{"tail -c 3 f", "ix\n"},
+	{"cat c1 c2", "a\nb\nb\nc\n"},
+	{"echo hi | cat c1 -", "a\nb\nhi\n"},
+	{"wc -l f | tr -d ' f'", "6\n"},
+	{"wc -c <f | tr -d ' '", "45\n"},
+	{"cksum f", "2790172590 45 f\n"},
+	{"rev c1", "a\nb\n"},
+	{"echo abc | rev", "cba\n"},
+	{"join j1 j2", "a 1 x\nb 2 y\n"},
+	{"comm -12 c1 c2", "b\n"},
+	{"comm -23 c1 c2", "a\n"},
+	{"look ban so", "banana\n"},
+	{"echo a b | tsort", "a\nb\n"},
+	{"cmp c1 c3 >/dev/null; echo $?", "0\n"},
+	{"cmp c1 c2 >/dev/null; echo $?", "1\n"},
+	{"diff c1 c3; echo $?", "0\n"},
+	{"diff c1 c2", "1d0\n< a\n2a2\n> c\n"},
+	{"split -3 f; cat xab", "four\nfive\nsix\n"},
+	{"od -c c1", "0000000   a  \\n   b  \\n\n0000004\n"},
+	{"dd if=f of=dd1 bs=16 2>/dev/null; cmp f dd1 >/dev/null; echo $?", "0\n"},
+	{"ed - f3 <ed.in; sed -n 2p f3", "two two\n"},
+	{"m4 mac", "hello you\n"},
+	{"make -s -f mf out; cat out", "a\nb\n"},
+	{"make -s; cat m2 m3", "1\nm1 m2\n"},
+	{"make -r -f mf nosuch >/dev/null 2>&1; echo $?", "1\n"},
+	{"echo '2 3+p' | dc", "5\n"},
+	{"expr 2 + 3 '*' 4", "14\n"},
+	{"expr '(' 2 + 3 ')' '*' 4", "20\n"},
+	{"expr 17 % 5", "2\n"},
+	{"expr 2 - 3", "-1\n"},
+	{"expr abc : '.*'", "3\n"},
+	{"expr 3 '<' 4", "1\n"},
+	{"seq 3", "1\n2\n3\n"},
+	{"seq 3 -1 1", "3\n2\n1\n"},
+	{"seq -s , 1 3", "1,2,3\n"},
+	{"factor 84 | tr -s ' '", "84: 2 2 3 7\n"},
+	{"basename /usr/src/hello.c .c", "hello\n"},
+	{"dirname /usr/src/hello.c", "/usr/src\n"},
+	{"env -i A=1", "A=1\n"},
+	{"cal 2 2028 | sed -n 7p", "27 28 29\n"},
+	{"echo hi | tee o4; cat o4", "hi\nhi\n"},
+	{"echo ho | tee -a o4 >/dev/null; cat o4", "hi\nho\n"},
+	{"xargs echo <c1", "a b\n"},
+	{"xargs -n 1 echo <c1", "a\nb\n"},
+	{"mkdir dir; cp c1 dir/a; cat dir/a", "a\nb\n"},
+	{"mv dir/a dir/b; ls dir", "b\n"},
+	{"find dir -type f -print", "dir/b\n"},
+	{"find . -name b -exec echo {} \\;", "./dir/b\n"},
+	{"tar -cf t.tar dir; tar -tf t.tar", "dir/\ndir/b\n"},
+	{"rm dir/b; tar -xf t.tar 2>/dev/null; cat dir/b", "a\nb\n"},
+	{"rm dir/b; rmdir dir; ls dir 2>/dev/null", ""},
+	{"touch m; chmod 640 m; ls -l m | cut -c1-10", "-rw-r-----\n"},
+	{"chmod u+x,g-r m; ls -l m | cut -c1-10", "-rwx------\n"},
+	{"ln m m2; rm m; ls m2", "m2\n"},
+	{NULL, NULL}
+};
+
+static const struct check shell[] = {
+	{"echo `echo one` 'two  2' \"th$X\"ree", "one two  2 three\n"},
+	{"for i in 1 2 3; do echo $i; done", "1\n2\n3\n"},
+	{"i=0; while test $i -lt 3; do i=`expr $i + 1`; done; echo $i", "3\n"},
+	{"case abc in x*) echo x;; a*) echo a;; esac", "a\n"},
+	{"if test -f nofile; then echo y; else echo n; fi", "n\n"},
+	{"true && echo y; false || echo z", "y\nz\n"},
+	{"(exit 3); echo $?", "3\n"},
+	{"cat <<E\nhere\nE\n", "here\n"},
+	{"echo a >o5; echo b >>o5; cat <o5", "a\nb\n"},
+	{"echo c[123]", "c1 c2 c3\n"},
+	{"cat pw | sort | cut -d: -f1 | tail -n 1", "root\n"},
+	{"sleep 1 & wait; echo done", "done\n"},
+	{"sh -c 'echo $1' x y", "y\n"},
+	{"nosuchcommand 2>/dev/null; echo after", "after\n"},
+	{NULL, NULL}
+};
+
+static int slurp(const char *name)
+{
+	int fd = open(name, O_RDONLY);
+	int n = 0, r;
+
+	buf[0] = 0;
+	if (fd == -1)
+		return -1;
+	while (n < sizeof(buf) - 1 &&
+			(r = read(fd, buf + n, sizeof(buf) - 1 - n)) > 0)
+		n += r;
+	buf[n] = 0;
+	close(fd);
+	return n;
+}
+
+static int spew(const char *name, const char *text)
+{
+	int fd = open(name, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	int n = strlen(text);
+	int r;
+
+	if (fd == -1)
+		return -1;
+	r = write(fd, text, n);
+	close(fd);
+	return r == n ? 0 : -1;
+}
+
+static volatile pid_t victim;
+static volatile int late;
+
+static void too_long(int sig)
+{
+	late = 1;
+	if (victim > 0)
+		kill(-victim, SIGKILL);
+}
+
+static void run_checks(const struct check *c)
+{
+	int fd, st;
+
+	for (; c->cmd; c++) {
+		fflush(stdout);
+		late = 0;
+		victim = fork();
+		if (victim == -1) {
+			result(c->cmd, 0);
+			say("      cannot fork\n");
+			continue;
+		}
+		if (victim == 0) {
+			setpgrp();
+			signal(SIGALRM, SIG_DFL);
+			close(0);
+			open("/dev/null", O_RDONLY);
+			fd = open(OUT, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+			dup2(fd, 1);
+			dup2(fd, 2);
+			close(fd);
+			if (logf_)
+				close(fileno(logf_));
+			execl("/bin/sh", "sh", "-c", c->cmd, (char *)NULL);
+			_exit(127);
+		}
+		signal(SIGALRM, too_long);
+		alarm(LIMIT);
+		while (waitpid(victim, &st, 0) == -1 && errno == EINTR);
+		alarm(0);
+		slurp(OUT);
+		st = !late && !strcmp(buf, c->want);
+		result(c->cmd, st);
+		if (!st) {
+			if (late)
+				say("      took too long\n");
+			say("    wanted:\n");
+			say(c->want);
+			say("    got:\n");
+			say(buf);
+		}
+	}
+}
+
+/* ---- C library ---- */
+
+static int by_number(const void *a, const void *b)
+{
+	int x = *(const int *)a, y = *(const int *)b;
+	return x < y ? -1 : x > y;
+}
+
+static unsigned long seed;
+
+static unsigned int rnd(void)
+{
+	seed = (seed * 1103515245UL + 12345UL) & 0x7FFFFFFFUL;
+	return seed >> 8;
+}
+
+static int test_malloc(void)
+{
+	static unsigned char *p[24];
+	static int len[24];
+	int i, j, n;
+
+	for (i = 0; i < 2000; i++) {
+		n = rnd() % 24;
+		if (p[n]) {
+			for (j = 0; j < len[n]; j++)
+				if (p[n][j] != (unsigned char)(n * 7 + 1))
+					return 0;
+			free(p[n]);
+			p[n] = NULL;
+		} else {
+			len[n] = 1 + rnd() % 300;
+			p[n] = malloc(len[n]);
+			if (!p[n])
+				return 0;
+			memset(p[n], n * 7 + 1, len[n]);
+		}
+	}
+	for (i = 0; i < 24; i++)
+		free(p[i]);
+	return 1;
+}
+
+static void library(void)
+{
+	static int v[200];
+	char *e, s[20];
+	int i, a = 0, ok;
+	double x = 0;
+	FILE *f;
+
+	sprintf(buf, "%d %5d|%-5d|%05d %x %lu %c %s %.2s", -1, 42, 42, 42,
+		0xBEEF, 4000000000UL, 'c', "str", "cut");
+	result("sprintf", !strcmp(buf, "-1    42|42   |00042 beef 4000000000 c str cu"));
+	result("sscanf", sscanf("12 abc 7f", "%d %s %x", &i, s, &a) == 3 &&
+		i == 12 && !strcmp(s, "abc") && a == 0x7F);
+	result("strtol", strtol("-123x", &e, 10) == -123 && *e == 'x' &&
+		strtol("0x1F", NULL, 0) == 31);
+	strcpy(buf, "a,b;c");
+	result("strings", !strcmp(strtok(buf, ",;"), "a") &&
+		!strcmp(strtok(NULL, ",;"), "b") &&
+		!strcmp(strtok(NULL, ",;"), "c") && !strtok(NULL, ",;") &&
+		!strcmp(strstr("a needle", "need"), "needle") &&
+		strrchr("a/b/c", '/')[1] == 'c' && strncmp("abc", "abd", 2) == 0);
+	for (i = 0; i < 40; i++)
+		buf[i] = i;
+	memmove(buf + 3, buf, 30);
+	for (ok = 1, i = 0; i < 30; i++)
+		ok &= buf[i + 3] == i;
+	memmove(buf, buf + 3, 30);
+	for (i = 0; i < 30; i++)
+		ok &= buf[i] == i;
+	result("memmove", ok);
+	for (i = 0; i < 200; i++)
+		v[i] = (int)(rnd() % 1000) - 500;
+	qsort(v, 200, sizeof(int), by_number);
+	for (ok = 1, i = 1; i < 200; i++)
+		ok &= v[i - 1] <= v[i];
+	result("qsort", ok);
+	result("malloc", test_malloc());
+	for (i = 1; i <= 100; i++)
+		x += 1.0 / i;
+	result("floating point", (long)(x * 1000000) == 5187377L);
+	ok = 0;
+	f = fopen("lib1", "w");
+	if (f) {
+		for (i = 0; i < 500; i++)
+			fprintf(f, "line %d\n", i);
+		ok = fclose(f) == 0;
+	}
+	f = fopen("lib1", "r");
+	if (f) {
+		for (i = 0; fgets(buf, sizeof(buf), f); i++)
+			ok &= atoi(buf + 5) == i;
+		ok &= i == 500;
+		fseek(f, 5L, SEEK_SET);
+		ok &= fgetc(f) == '0' && fgetc(f) == '\n';
+		fclose(f);
+	} else
+		ok = 0;
+	result("files with stdio", ok);
+}
+
+/* ---- Kernel ---- */
+
+static volatile unsigned int caught;
+
+static void catch(int sig)
+{
+	caught++;
+}
+
+static int child_status(pid_t pid)
+{
+	int st;
+	pid_t r;
+
+	while ((r = waitpid(pid, &st, 0)) == -1 && errno == EINTR);
+	return r == pid ? st : -1;
+}
+
+/* Something that goes wrong if a register is lost */
+static unsigned long work(unsigned long n)
+{
+	unsigned long a = 1, b = 2, c = 3, d = 4, e = 5, t;
+
+	while (n--) {
+		t = (a << 5) + (a >> 3) + b;
+		a = b ^ (c + n);
+		b = c + 0x9E3779B9UL;
+		c = d ^ (e << 1);
+		d = e + t;
+		e = t ^ (a >> 7);
+#if __SIZEOF_LONG__ > 4
+		a &= 0xFFFFFFFFUL; b &= 0xFFFFFFFFUL; c &= 0xFFFFFFFFUL;
+		d &= 0xFFFFFFFFUL; e &= 0xFFFFFFFFUL;
+#endif
+	}
+	return (a ^ b ^ c ^ d ^ e) & 0xFFFFFFFFUL;
+}
+
+static void kernel(void)
+{
+	int p[2], i, j, n, st, ok;
+	unsigned long want;
+	pid_t pid, kid[3];
+	time_t t;
+
+	fflush(stdout);
+	for (ok = 1, i = 0; ok && i < 50; i++) {
+		pid = fork();
+		if (pid == 0)
+			_exit(i);
+		st = pid == -1 ? -1 : child_status(pid);
+		ok = st != -1 && WIFEXITED(st) && WEXITSTATUS(st) == i;
+	}
+	result("50 processes, one after the other", ok);
+
+	/* Far more than a pipe holds, so both sides have to wait */
+	ok = 0;
+	if (pipe(p) == 0) {
+		pid = fork();
+		if (pid == 0) {
+			close(p[0]);
+			for (i = 0; i < 300; i++) {
+				memset(buf, i, 100);
+				if (write(p[1], buf, 100) != 100)
+					_exit(1);
+			}
+			_exit(0);
+		}
+		close(p[1]);
+		if (pid != -1) {
+			long total = 0;
+			ok = 1;
+			while ((n = read(p[0], buf, 77)) > 0) {
+				for (j = 0; j < n; j++, total++)
+					ok &= (unsigned char)buf[j] ==
+						(unsigned char)(total / 100);
+			}
+			ok &= total == 30000 && child_status(pid) == 0;
+		}
+		close(p[0]);
+	}
+	result("30000 bytes through a pipe", ok);
+
+	signal(SIGUSR1, catch);
+	caught = 0;
+	kill(getpid(), SIGUSR1);
+	result("signal to itself", caught == 1);
+
+	/* It never makes a system call, so it has to be interrupted */
+	pid = fork();
+	if (pid == 0) {
+		signal(SIGINT, SIG_DFL);
+		for (;;)
+			caught++;
+	}
+	sleep(1);
+	if (pid != -1)
+		kill(pid, SIGINT);
+	st = pid == -1 ? -1 : child_status(pid);
+	result("Ctrl-C signal stops a busy program",
+		st != -1 && WIFSIGNALED(st) && WTERMSIG(st) == SIGINT);
+
+	signal(SIGALRM, catch);
+	caught = 0;
+	t = time(NULL);
+	alarm(2);
+	pause();
+	t = time(NULL) - t;
+	result("alarm after 2 seconds", caught == 1 && t >= 1 && t <= 4);
+
+	/* Busy programs that take turns must not disturb each other */
+	want = work(400000UL);
+	fflush(stdout);
+	for (i = 0; i < 3; i++) {
+		kid[i] = fork();
+		if (kid[i] == 0) {
+			for (j = 0; j < 4; j++)
+				if (work(400000UL) != want)
+					_exit(1);
+			_exit(0);
+		}
+	}
+	for (ok = 1, i = 0; i < 3; i++)
+		ok &= kid[i] != -1 && child_status(kid[i]) == 0;
+	result("3 busy programs at once", ok);
+}
+
+/* ---- Disk ---- */
+
+#define BLOCKS 1024		/* of 512 bytes: more than the cache holds */
+
+static void fill(int block, int gen)
+{
+	int i;
+
+	seed = block * 7919UL + gen * 104729UL + 1;
+	for (i = 0; i < 512; i++)
+		buf[i] = rnd();
+}
+
+static int same(int fd, int block, int gen)
+{
+	static char in[512];
+
+	fill(block, gen);
+	return read(fd, in, 512) == 512 && !memcmp(in, buf, 512);
+}
+
+static void speed(const char *what, long ms)
+{
+	char s[60];
+
+	if (ms > 0) {
+		sprintf(s, "      %s %ld KB/s\n", what, BLOCKS * 500L / ms);
+		say(s);
+	}
+}
+
+static long now(void)
+{
+	struct timespec t;
+
+	if (clock_gettime(CLOCK_MONOTONIC, &t))
+		return 0;
+	return (long)(t.tv_sec % 100000L) * 1000 + t.tv_nsec / 1000000L;
+}
+
+static void disk(void)
+{
+	static unsigned char gen[BLOCKS];
+	int fd, i, b, ok;
+	long t;
+	struct stat st;
+	DIR *d;
+
+	memset(gen, 0, sizeof(gen));
+	fd = open("disk1", O_RDWR | O_CREAT | O_TRUNC, 0644);
+	ok = fd != -1;
+	t = now();
+	for (i = 0; ok && i < BLOCKS; i++) {
+		fill(i, 0);
+		ok = write(fd, buf, 512) == 512;
+	}
+	sync();
+	speed("write", now() - t);
+	result("write 512 KB", ok);
+	t = now();
+	ok = ok && lseek(fd, 0L, SEEK_SET) == 0;
+	for (i = 0; ok && i < BLOCKS; i++)
+		ok = same(fd, i, 0);
+	speed("read ", now() - t);
+	result("read it back", ok);
+	for (i = 0; ok && i < 300; i++) {
+		seed = i * 31337UL + 5;
+		rnd();
+		b = rnd() % BLOCKS;
+		ok = lseek(fd, b * 512L, SEEK_SET) == b * 512L;
+		if (i & 1) {
+			fill(b, ++gen[b]);
+			ok = ok && write(fd, buf, 512) == 512;
+		} else
+			ok = ok && same(fd, b, gen[b]);
+	}
+	sync();
+	ok = ok && lseek(fd, 0L, SEEK_SET) == 0;
+	for (i = 0; ok && i < BLOCKS; i++)
+		ok = same(fd, i, gen[i]);
+	result("change it here and there", ok);
+	if (fd != -1)
+		close(fd);
+
+	ok = stat("disk1", &st) == 0 && st.st_size == BLOCKS * 512L;
+	ok = ok && rename("disk1", "disk2") == 0 && access("disk1", 0) == -1;
+	ok = ok && link("disk2", "disk3") == 0 && unlink("disk2") == 0 &&
+		stat("disk3", &st) == 0 && st.st_nlink == 1;
+	ok = ok && unlink("disk3") == 0 && access("disk3", 0) == -1;
+	result("size, rename, link and remove", ok);
+
+	ok = mkdir("many", 0755) == 0;
+	for (i = 0; ok && i < 60; i++) {
+		sprintf(buf, "many/file%d", i);
+		ok = spew(buf, buf) == 0;
+	}
+	b = 0;
+	d = opendir("many");
+	if (d) {
+		while (readdir(d))
+			b++;
+		closedir(d);
+	}
+	ok = ok && b == 62;
+	for (i = 0; ok && i < 60; i++) {
+		char name[20];
+		sprintf(name, "many/file%d", i);
+		ok = slurp(name) == strlen(name) && !strcmp(name, buf) &&
+			unlink(name) == 0;
+	}
+	ok = ok && rmdir("many") == 0;
+	result("60 files in a directory", ok);
+}
+
+/* ---- */
+
+/* Remove what is in a directory, and what is in the directories there */
+static void empty(const char *dir, int depth)
+{
+	DIR *d;
+	struct dirent *e;
+	char name[80];
+	int again = 1;
+
+	while (again) {
+		again = 0;
+		d = opendir(dir);
+		if (!d)
+			return;
+		while (!again && (e = readdir(d)) != NULL) {
+			if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+				continue;
+			if (strlen(dir) + strlen(e->d_name) + 2 > sizeof(name))
+				continue;
+			sprintf(name, "%s/%s", dir, e->d_name);
+			if (unlink(name) == 0)
+				again = 1;
+			else if (depth) {
+				empty(name, depth - 1);
+				again = rmdir(name) == 0;
+			}
+		}
+		closedir(d);
+	}
+}
+
+static void run_commands(void)
+{
+	run_checks(commands);
+}
+
+static void run_shell(void)
+{
+	run_checks(shell);
+}
+
+static const struct {
+	const char *name;
+	void (*run)(void);
+} groups[] = {
+	{"library", library},
+	{"kernel", kernel},
+	{"disk", disk},
+	{"shell", run_shell},
+	{"commands", run_commands},
+	{NULL, NULL}
+};
+
+static int prepare(void)
+{
+	struct stat st;
+	int i;
+
+	/* It has to be a real directory of ours, as it gets emptied */
+	if (mkdir(DIR_, 0700) == -1 && errno != EEXIST)
+		return -1;
+	if (lstat(DIR_, &st) || !S_ISDIR(st.st_mode) || st.st_uid != geteuid() ||
+			chdir(DIR_))
+		return -1;
+	empty(".", 2);
+	for (i = 0; files[i][0]; i++)
+		if (spew(files[i][0], files[i][1]))
+			return -1;
+	return spew("f3", files[1][1]);
+}
+
+static void usage(void)
+{
+	int i;
+
+	fputs("usage: selftest [-v] [-n times] [group...]\ngroups:", stderr);
+	for (i = 0; groups[i].name; i++)
+		fprintf(stderr, " %s", groups[i].name);
+	fputs("\n", stderr);
+	exit(2);
+}
+
+int main(int argc, char *argv[])
+{
+	int i, g, c, pass, times = 1, total = 0, failed = 0;
+	time_t t;
+	char line[80];
+
+	while ((c = getopt(argc, argv, "vn:")) != -1) {
+		if (c == 'v')
+			verbose = 1;
+		else if (c == 'n' && atoi(optarg) > 0)
+			times = atoi(optarg);
+		else
+			usage();
+	}
+	for (i = optind; i < argc; i++) {
+		for (g = 0; groups[g].name && strcmp(groups[g].name, argv[i]); g++);
+		if (!groups[g].name)
+			usage();
+	}
+	umask(022);
+	unlink(LOG);
+	logf_ = fopen(LOG, "w");
+	if (!logf_)
+		perror(LOG);
+	time(&t);
+	say("selftest ");
+	say(ctime(&t));
+	for (pass = 1; pass <= times; pass++) {
+		if (times > 1) {
+			sprintf(line, "pass %d of %d\n", pass, times);
+			say(line);
+		}
+		if (prepare()) {
+			perror(DIR_);
+			return 2;
+		}
+		for (g = 0; groups[g].name; g++) {
+			for (i = optind; i < argc && strcmp(groups[g].name, argv[i]); i++);
+			if (optind < argc && i == argc)
+				continue;
+			good = bad = 0;
+			seed = 1;
+			groups[g].run();
+			sprintf(line, "%s: %d ok, %d failed\n", groups[g].name, good, bad);
+			say(line);
+			total += good + bad;
+			failed += bad;
+			/* In case the next group stops everything */
+			if (logf_)
+				fflush(logf_);
+			sync();
+		}
+	}
+	empty(".", 2);
+	chdir("/");
+	rmdir(DIR_);
+	if (failed)
+		sprintf(line, "%d of %d FAILED, see " LOG "\n", failed, total);
+	else
+		sprintf(line, "all %d passed\n", total);
+	say(line);
+	if (logf_)
+		fclose(logf_);
+	return failed != 0;
+}
