@@ -8,6 +8,7 @@
  *
  * changelog:
  *  2016-08-31 DF: added -R (recursive), now working -r (reverse order), cleanup
+ *  2026-12-24: columns when writing to a terminal, -C and -1
  *
  */
 #include <stdio.h>
@@ -16,6 +17,8 @@
 #include <unistd.h>
 #include <time.h>
 #include <sys/stat.h>
+#include <sys/ioctl.h>
+#include <termios.h>
 
 #include <pwd.h>
 #include <grp.h>
@@ -50,6 +53,7 @@
 typedef unsigned char BOOL;
 
 static int flags;
+static int columns;	/* width of the screen, 0 for one name on each line */
 static char prevtype;
 static uint8_t bad; /* Set if any errors occur on the way */
 
@@ -239,6 +243,44 @@ static void lsfile(char *name, struct stat *statbuf, int flags)
 }
 
 /*
+ * The part of a path to show in the listing of a directory.
+ */
+static char *leaf(char *name)
+{
+	char *cp = strrchr(name, '/');
+	return cp ? cp + 1 : name;
+}
+
+/*
+ * List names in columns, reading down each one.
+ */
+static void listcolumns(char **list, int n, BOOL full)
+{
+	int i, row, rows, width = 0;
+
+	for (i = 0; i < n; i++) {
+		int l = strlen(full ? list[i] : leaf(list[i]));
+		if (l > width)
+			width = l;
+	}
+	width += 2;
+	/* The last column doesn't need the gap */
+	i = (columns + 2) / width;
+	if (i == 0)
+		i = 1;
+	rows = (n + i - 1) / i;
+	for (row = 0; row < rows; row++) {
+		for (i = row; i < n; i += rows) {
+			char *cp = full ? list[i] : leaf(list[i]);
+			if (i + rows < n)
+				printf("%-*s", width, cp);
+			else
+				puts(cp);
+		}
+	}
+}
+
+/*
  * List the content of a directory or list a file.
  */
 static void listfiles(char *name)
@@ -321,6 +363,8 @@ static void listfiles(char *name)
 	if (!(flags & LSF_UNSORT))
 		qsort((char *) list, listused, sizeof(char *), flags & LSF_DOWN ? revnamesort : namesort);
 	/* Now finally list the filenames. */
+	if (columns)
+		listcolumns(list, listused, 0);
 	for (i = 0; i < listused; i++) {
 		n = list[i];
 		/* Only do expensive stat calls if we actually need the data ! */
@@ -329,12 +373,11 @@ static void listfiles(char *name)
 			bad |= 1;
 			goto freename;
 		}
-		if ((cp = strrchr(n, '/')) != 0)
-			++cp;
-		else
-			cp = n;
+		cp = leaf(n);
 		/* Apply filters. */
-		if (!(flags & (LSF_DIR | LSF_FILE)) ||
+		if (columns)
+			/* done already */;
+		else if (!(flags & (LSF_DIR | LSF_FILE)) ||
 			((flags & LSF_DIR) && S_ISDIR(statbuf.st_mode)) ||
 			((flags & LSF_FILE) && !S_ISDIR(statbuf.st_mode)))
 			lsfile(cp, &statbuf, flags);
@@ -358,17 +401,23 @@ freename:
 
 static void printusage(FILE *out)
 {
-	fprintf(out, "Usage: ls [-Radfiloru] [file...]\n");
+	fprintf(out, "Usage: ls [-1CRadfiloru] [file...]\n");
 }
 
 int main(int argc, char *argv[])
 {
 	static char *def[1] = {"."};
 	char *cp;
+	char style = 0;
+	struct winsize w;
 	flags = 0;
 	for (--argc, ++argv; argc > 0 && argv[0][0] == '-'; --argc, ++argv) {
 		for (cp = *argv + 1; *cp; ++cp) {
 			switch (*cp) {
+			case '1': /* POSIX one name on each line */
+			case 'C': /* POSIX columns */
+				style = *cp;
+				break;
 			case 'h':
 				printusage(stdout);
 				return 0;
@@ -406,12 +455,43 @@ int main(int argc, char *argv[])
 			}
 		}
 	}
+	if (style != '1' && (style == 'C' || isatty(1)) &&
+	    !(flags & (LSF_LONG | LSF_INODE | LSF_DIR | LSF_FILE))) {
+		columns = 80;
+		if (ioctl(1, TIOCGWINSZ, &w) == 0 && w.ws_col)
+			columns = w.ws_col;
+	}
 	if (argc == 0) {
 		argc = 1;
 		argv = def;
 	}
 	if (argc > 1)
 		flags |= LSF_MULT;
+	/* Columns need all the plain files together, so they go first */
+	if (columns) {
+		static struct stat st;
+		int i, files = 0, dirs = 0;
+		char **list = malloc(argc * sizeof(char *));
+
+		if (list == NULL) {
+			fprintf(stderr, "No memory for ls buffer\n");
+			return 2;
+		}
+		for (i = 0; i < argc; i++) {
+			if (LSTAT(argv[i], &st) == 0 && !S_ISDIR(st.st_mode))
+				list[files++] = argv[i];
+			else
+				argv[dirs++] = argv[i];
+		}
+		if (files) {
+			if (!(flags & LSF_UNSORT))
+				qsort((char *) list, files, sizeof(char *), flags & LSF_DOWN ? revnamesort : namesort);
+			printsep(NULL);
+			listcolumns(list, files, 1);
+		}
+		free(list);
+		argc = dirs;
+	}
 	while (--argc >= 0)
 		listfiles(*argv++);
 	fflush(stdout);

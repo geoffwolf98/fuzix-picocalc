@@ -32,7 +32,11 @@ char* tempfile;
 static void exfile(BOOL);
 
 #ifdef BUILD_FSH
+#ifdef __arm__
+static char history[2048];
+#else
 static char history[1024];
+#endif
 static char inbuf[256];
 static unsigned int inleft;
 static char *inptr;

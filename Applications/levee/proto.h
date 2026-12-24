@@ -5,6 +5,10 @@
 #ifndef _PROTO_D
 #define _PROTO_D
 char  *PROC badccl(char  *src);
+#if WINSIZE
+int  PROC sideways(char  *s,int  start,int  endd,int  indent,int  x);
+void winsize(void);
+#endif
 char  *PROC class(char  c);
 char  *PROC dodash(char  *src);
 char  *PROC findbounds(char  *ip);

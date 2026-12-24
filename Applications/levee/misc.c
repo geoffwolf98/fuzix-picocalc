@@ -245,7 +245,7 @@ error()
 /* the dirty work to start up a macro */
 PROC insertmacro(char *cmdstr, int count)
 {
-    if (macro >= NMACROS)
+    if (macro >= NMACROS-1)
 	error();
     else if (*cmdstr != 0) {
 	macro++;
@@ -310,8 +310,9 @@ void wr_stat(void)
 } /* wr_stat */
 
 
+#define MAXTABS 64
 static int  tabptr,
-	    tabstack[20],
+	    tabstack[MAXTABS],
 	    ixp;
 
 PROC
@@ -320,7 +321,7 @@ void back_up(char c)
     switch (cclass(c)) {
 	case 0: ixp--; break;
 	case 1: ixp -= 2; break;
-	case 2: ixp = tabstack[--tabptr]; break;
+	case 2: if (tabptr > 0) ixp = tabstack[--tabptr]; break;
 	case 3: ixp -= 3; break;
     }
     mvcur(-1,ixp);
@@ -340,18 +341,33 @@ line(char *s, int start, int endd, int *size)
     int col0,
 	ip;
     char c;
+#if WINSIZE
+    int row = start,		/* where the text of this line starts */
+	oldmode = keymode;
+
+    keymode = (s == core) ? 1 : 2;
+    if (s == core)
+	while (row > 0 && s[row-1] != EOL)
+	    row--;
+#endif
 
     col0 = ixp = curpos.x;
     ip = start;
     tabptr = 0;
     while (1) {
+#if WINSIZE
+	if (s == core && (ixp >= COLS || hshift))
+	    sideways(s, row, ip, row == start ? col0 : 0, ixp);
+#endif
 	c = readchar();
-	if (movemap[c] == INSMACRO)	/* map!ped macro */
+	if (c & 0x80)
+	    error();
+	else if (movemap[c] == INSMACRO)	/* map!ped macro */
 	    insertmacro(mbuffer[lookup(c)].m_text, 1);
 	else if (c == DW) {
-	    while (!wc(s[ip-1]) && ip > start)
+	    while (ip > start && !wc(s[ip-1]))
 		back_up(s[--ip]);
-	    while (wc(s[ip-1]) && ip > start)
+	    while (ip > start && wc(s[ip-1]))
 		back_up(s[--ip]);
 	}
 	else if (c == eraseline) {
@@ -363,19 +379,31 @@ line(char *s, int start, int endd, int *size)
 	    if (ip>start)
 		back_up(s[--ip]);
 	    else {
+#if WINSIZE
+		keymode = oldmode;
+#endif
 		*size = 0;
 		return(0);
 	    }
 	}
 	else if (c=='\n' || c=='\r' || c==ESC) {
 	    *size = (ip-start);
+#if WINSIZE
+	    if (hshift) {	/* back to the start of the line */
+		sideways(s, row, ip, row == start ? col0 : 0, 0);
+		mvcur(-1, ixp);
+	    }
+	    keymode = oldmode;
+#endif
             return (c==ESC) ? ESC : EOL;
 	}
 	else if ((!beautify) || c == TAB || c == 0x16		/* ^V */
 			     || (c >= ' ' && c <= '~')) {
-	    if (ip < endd) {
+	    if (ip < endd && (c != TAB || tabptr < MAXTABS)) {
 		if (c == 0x16)
 		    c = readchar();
+		if (c == TAB && tabptr >= MAXTABS)
+		    c = ' ';
 		switch (cclass(c)) {
 		    case 0 : ixp++; break;
 		    case 1 : ixp += 2; break;
@@ -401,6 +429,8 @@ line(char *s, int start, int endd, int *size)
 PROC
 void setpos(int loc)
 {
+    if (loc < 0)		/* empty file */
+	loc = 0;
     lstart = bseekeol(loc);
     lend = fseekeol(loc);
     xp = setX(loc);

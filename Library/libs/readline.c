@@ -20,7 +20,11 @@
 #define CTRL(x)	((x) & 31)
 
 #define WITH_HISTORY
+#ifdef __arm__
+#define MAX_HIST	32
+#else
 #define MAX_HIST	8
+#endif
 
 static char *rl_end;
 static char *rl_bufend;
@@ -270,7 +274,11 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 if (c == '[')
                     continue;
                 esc = 0;
-                if (c >= 'A' && c <= 'N')
+                if (c == 'M') {		/* Delete key, never EOF */
+                    if (rl_cursor == rl_end)
+                        continue;
+                    c = CTRL('D');
+                } else if (c >= 'A' && c <= 'N')
                     c = CTRL("PNFB   A     E"[c - 'A']);
             }
             else if (c == '\n')
@@ -287,6 +295,14 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 exit_cleanup();
                 return -2;
             case CTRL('D'):
+                /* Delete forwards, unless the line is empty */
+                if (rl_end != rl_base) {
+                    if (rl_cursor != rl_end) {
+                        quoted_putchar(*rl_cursor++);
+                        bspace();
+                    }
+                    break;
+                }
                 /* Fake EOF check */
                 r = 0;
                 goto out;
@@ -299,6 +315,18 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
             case CTRL('X'):
                 while (rl_cursor != rl_base)
                     bspace();
+                break;
+            case CTRL('W'):
+                while (rl_cursor != rl_base && rl_cursor[-1] == ' ')
+                    bspace();
+                while (rl_cursor != rl_base && rl_cursor[-1] != ' ')
+                    bspace();
+                break;
+            case CTRL('K'):
+                while (rl_cursor != rl_end) {
+                    quoted_putchar(*rl_cursor++);
+                    bspace();
+                }
                 break;
             case CTRL('V'):
                 quote = 1;
@@ -330,8 +358,17 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 history(1);
                 break;
 #endif                
+#ifdef __arm__
+            case CTRL('L'):
+                /* Clear the screen, then as for ^R */
+                write(ofd, "\033[H\033[J", 6);
+                goto redraw;
+#endif
             case CTRL('R'):
                 write(ofd, "\n", 1);
+#ifdef __arm__
+            redraw:
+#endif
                 write(ofd, prompt, strlen(prompt));
                 reprint_start();
                 reprint_end(' ');

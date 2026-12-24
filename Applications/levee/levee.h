@@ -163,12 +163,16 @@ extern long gemdos();
 #define bool int
 
 /* ttydef stuff */
-#if !(ST | TERMCAP)
+#if WINSIZE
+extern int LINES, COLS;
+#elif !(ST | TERMCAP)
 
 #ifndef LINES
 #define LINES	25
 #endif  /*LINES*/
+#ifndef COLS
 #define COLS	79
+#endif  /*COLS*/
 
 #endif
 
@@ -185,6 +189,8 @@ extern long gemdos();
 #define canUPSCROLL !(MSDOS|FLEXOS)
 #endif
 
+/* WINSIZE: ask the terminal for its size, understand its cursor keys, and slide
+   lines that are too long for the screen sideways */
 /* nospecific stuff */
 #define MAGICNUMBER  42
 #define hell_freezes_over  FALSE
@@ -343,6 +349,10 @@ extern long gemdos();
 #ifndef SIZE
 # define SIZE	 ((int)4096)		/* Edit buffer size */
 #endif
+
+/* Some of the code looks a little way outside the text, so leave a margin */
+#define COREMARGIN 256
+#define core	(corebuf+COREMARGIN)
 
 #define SBUFSIZE  ((int)512)		/* Incore yank buffer size */
 #define MAXMACROS 32			/* Maximum # of macros */

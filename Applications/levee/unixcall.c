@@ -27,6 +27,11 @@
 #endif
 #include <string.h>
 #include <unistd.h>
+#include <stdlib.h>
+#include <errno.h>
+#if WINSIZE
+#include <sys/ioctl.h>
+#endif
 
 int
 min(int a, int b)
@@ -91,10 +96,74 @@ void fixcon(void)
     }
 }
 
+#if WINSIZE
+void winsize(void)
+{
+    struct winsize w;
+
+    if (ioctl(0, TIOCGWINSZ, &w) == 0 && w.ws_row >= 5 && w.ws_col >= 20) {
+	LINES = min(w.ws_row, 100);
+	COLS = min(w.ws_col, 160);
+    }
+}
+
+/* Wait a moment for the rest of what a cursor key sends */
+static int afterEsc(void)
+{
+    struct termios t;
+    unsigned char c;
+    int n;
+
+    tcgetattr(0, &t);
+    t.c_cc[VMIN] = 0;
+    t.c_cc[VTIME] = 1;
+    tcsetattr(0, TCSANOW, &t);
+    n = read(0, &c, 1);
+    t.c_cc[VMIN] = 1;
+    t.c_cc[VTIME] = 0;
+    tcsetattr(0, TCSANOW, &t);
+    return (n == 1) ? c : -1;
+}
+#endif
+
 int getKey(void)
 {
     unsigned char c;
+    int n;
+#if WINSIZE
+    static char keys[] = "ABCDHNM", cmds[] = "\013\012\014\010|$x";
+    static char next[3];		/* keys still to hand out, last first */
+    static int nnext = 0;
+    char *p;
+    int k;
 
-    read(0,&c,1);
+    if (nnext > 0)
+	return next[--nnext];
+#endif
+    do {
+	n = read(0,&c,1);
+	if (n == 0 || (n < 0 && errno != EINTR)) {	/* the terminal has gone */
+	    fixcon();
+	    exit(1);
+	}
+#if WINSIZE
+	if (n == 1 && c == ESC && (k = afterEsc()) != -1) {
+	    if (k != 0 && (p = strchr(keys, k))) {
+		c = cmds[p-keys];
+		if (keymode == 2) {	/* no use in a prompt */
+		    n = 0;
+		    continue;
+		}
+		if (keymode == 1) {	/* stop inserting, move, carry on */
+		    next[nnext++] = 'i';
+		    next[nnext++] = c;
+		    c = ESC;
+		}
+	    }
+	    else
+		next[nnext++] = k;
+	}
+#endif
+    } while (n != 1 || (c & 0x80));	/* function keys mean nothing here */
     return c;
 }

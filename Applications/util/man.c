@@ -31,6 +31,8 @@
 #include <unistd.h>
 #endif
 #include <ctype.h>
+#include <termios.h>
+#include <sys/ioctl.h>
 #include <string.h>
 
 FILE *ofd;
@@ -71,7 +73,7 @@ char little_header[256] = "";	/* Mini header for tty mode */
 char man_file[256] = "";
 
 int flg_w = 0;
-int verbose = 1;
+int verbose = 0;
 int local = 0;
 
 
@@ -1137,6 +1139,14 @@ int main(int argc, char **argv)
 			do_pclose_ofd = 1;
 			page_length = 0;
 			right_margin = 78;
+#ifdef TIOCGWINSZ
+			{
+				struct winsize w;
+				if (ioctl(1, TIOCGWINSZ, &w) == 0 &&
+				    w.ws_col >= 30 && w.ws_col < 80)
+					right_margin = w.ws_col - 1;
+			}
+#endif
 		}
 	}
 

@@ -74,7 +74,13 @@ int uread,			/* reading from the undo stack */
 			    /* B U F F E R S */
 extern
 char rcb[], *rcp,		/* last modification command */
-     core[];			/* data space */
+     corebuf[];			/* data space */
+
+#if WINSIZE
+extern
+int hshift,			/* columns the cursor line is slid sideways */
+    keymode;			/* cursor keys: 0 command, 1 insert, 2 prompt */
+#endif
 
 extern
 struct ybuf yank;		/* last deleted/yanked text */

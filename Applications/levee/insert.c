@@ -20,6 +20,8 @@
 #include "extern.h"
 #include <string.h>
 
+#define INSROOM 250	/* keep free for indents, and line ends */
+
 int PROC
 insertion(int count, int openflag, int *dp, int *yp, bool visual)
 {
@@ -33,6 +35,9 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
     int	currDLE = 0;	/* what DLE is now */
     int	len;		/* full insert size */
     bool Dflag;
+
+    if (bufmax > SIZE-INSROOM-2*INSSIZE)	/* no room to work in */
+	return(-1);
 
     if (openflag != 0) {	/* opening a line above || below */
 	if (openflag<0 && bufmax>0 && curr<bufmax) {
@@ -78,6 +83,9 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 	moveright(&core[curr], &core[endd], rsize);
 
     cp = curr;
+#if WINSIZE
+    keymode = 1;
+#endif
     do {				/* Insert loop */
 	Dflag = (cp==0 || core[cp-1]==EOL);
 	do {
@@ -89,7 +97,7 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 			currDLE = max(0,currDLE-shiftwidth);
 		    mvcur(-1, currDLE);
 		}
-	} while (!(c = line(core, cp, endd-1, &len)));
+	} while (!(c = line(core, cp, endd-INSROOM, &len)));
 	if (Dflag && (len > 0 || c == ESC)) {
 	    /* makeDLE : optimize leading whitespace for insert */
 	    currDLE = findDLE(cp, &rp, cp+len, currDLE);
@@ -109,6 +117,9 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 	cp += len;
 	if (c == EOL) {		/* Diddle-Diddle */
 	    core[cp++] = EOL;		/* add in a \n */
+#if WINSIZE
+	    if (curpos.x < COLS)
+#endif
 	    strput(CE);				/* clear this line */
 	    println();
 	    if (visual) {
@@ -128,7 +139,10 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 		currDLE = 0;
 	    mvcur(-1, currDLE);
 	}
-    } while (c != ESC && cp <= endd-INSSIZE);
+    } while (c != ESC && cp <= endd-INSROOM-INSSIZE);
+#if WINSIZE
+    keymode = 0;
+#endif
     *dp = cp;					/* start display here */
 
     if (count > 1) {				/* repeated insertion */

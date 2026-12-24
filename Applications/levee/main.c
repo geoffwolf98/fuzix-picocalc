@@ -127,6 +127,11 @@ void initialize(int count, char **args)
     zconfig();
 #endif /*ZTERM*/
 
+#if WINSIZE
+    winsize();
+    dofscroll = LINES/2;
+#endif
+
 #if ST
     screensz(&LINES, &COLS);
     dofscroll = LINES/2;
@@ -165,7 +170,7 @@ void initialize(int count, char **args)
     /* initialize macro table */
     for (i = 0;i < MAXMACROS;i++)
 	mbuffer[i].token = 0;
-    core[0] = EOL;
+    core[-1] = core[0] = EOL;
 	
     yank.size = ERR;		/* no yanks yet */
     

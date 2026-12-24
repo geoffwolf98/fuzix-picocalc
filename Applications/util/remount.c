@@ -17,7 +17,8 @@ static char *modify_opts(char *opts, int flags)
 	char *op = optbuf;
 	char *p = strtok(opts, ",");
 	while(p) {
-		if (strcmp(p, "ro") != 0 && strcmp(p, "rw") != 0) {
+		if (strcmp(p, "ro") != 0 && strcmp(p, "rw") != 0 &&
+		    strcmp(p, "noatime") != 0) {
 			if (op != optbuf)
 				*op++ = ',';
 			strcpy(op, p);
@@ -30,6 +31,12 @@ static char *modify_opts(char *opts, int flags)
 			*op++ = ',';
 		strcpy(op, "ro");
 		op += 2;
+	}
+	if (flags & MS_NOATIME) {
+		if (op != optbuf)
+			*op++ = ',';
+		strcpy(op, "noatime");
+		op += 7;
 	}
 	if (op == optbuf)
 		return "defaults";
@@ -97,6 +104,8 @@ int main(int argc, char *argv[])
 {
 	char *dev;
 	unsigned int flags;
+	unsigned int noatime = 0;
+	char *p;
 
 	if (argc == 4 && strcmp(argv[1], "-n") == 0) {
 		argc--;
@@ -104,7 +113,7 @@ int main(int argc, char *argv[])
 		quiet = 1;
 	}
 	if (argc != 3) {
-		fprintf(stderr, "%s: remount device [ro][rw]\n", argv[0]);
+		fprintf(stderr, "%s: remount device ro|rw[,noatime]\n", argv[0]);
 		return 1;
 	}
 
@@ -113,6 +122,12 @@ int main(int argc, char *argv[])
 		dev = getdev(argv[1], "/etc/mtab");
 	if (!dev)
 		dev = argv[1];
+
+	p = strchr(argv[2], ',');
+	if (p && strcmp(p, ",noatime") == 0) {
+		*p = 0;
+		noatime = MS_NOATIME;
+	}
 
 	/* TODO - nosuid once supported */
 	if (strcmp(argv[2], "ro") == 0)
@@ -123,6 +138,7 @@ int main(int argc, char *argv[])
 		fprintf(stderr, "%s: ro or rw required.\n", argv[0]);
 		return 1;
 	}
+	flags |= noatime;
 
 	/* Rewrite first in case we are updating /etc to ro */
 	if (flags & MS_RDONLY)

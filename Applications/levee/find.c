@@ -465,12 +465,16 @@ nextline(bool advance, int dest, int count)
 int PROC
 fseekeol(int origin)
 {
+    if (origin >= bufmax)	/* or it would search backwards */
+	return origin;
     return(origin + lvscan(bufmax-origin-1,'=',EOL,&core[origin]));
 }
 
 int PROC
 bseekeol(int origin)
 {
+    if (origin <= 0)
+	return 0;
     return(origin + lvscan(-origin,'=',EOL,&core[origin-1]));
 }
 

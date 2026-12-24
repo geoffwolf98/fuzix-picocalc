@@ -33,6 +33,7 @@ doyank(int low, int high)
     HANDLE f;
     register int sz;
     
+    high = min(high, bufmax);
     yank.size = high - low;
     moveleft(&core[low], yank.stuff, min(yank.size, SBUFSIZE));
     if (yank.size > SBUFSIZE) {
@@ -176,7 +177,7 @@ restart:
 	}
 	len = lastp-i;
 	dlen = makedest(dest, i, len, DSIZE);
-	if (dlen >= 0 && bufmax-(int)(len+dlen) < SIZE
+	if (dlen >= 0 && bufmax-len+dlen < SIZE
 		      && delete_to_undo(&undo, i, len)) {
 	    modified = TRUE;
 	    if (dlen > 0) {

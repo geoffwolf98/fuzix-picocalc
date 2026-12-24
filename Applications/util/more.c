@@ -8,8 +8,12 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <termios.h>
+#include <sys/ioctl.h>
 
 int more(FILE *fp);
+
+static int rows = 24, cols = 80;
 
 int main(int argc, char *argv[])
 {
@@ -17,6 +21,14 @@ int main(int argc, char *argv[])
     char *name;
     int  next;
 
+#ifdef TIOCGWINSZ
+    struct winsize w;
+
+    if (ioctl(1, TIOCGWINSZ, &w) == 0 && w.ws_row > 2 && w.ws_col > 8) {
+        rows = w.ws_row;
+        cols = w.ws_col;
+    }
+#endif
     if (argc == 1) {
 
         next = dup(0);
@@ -84,11 +96,11 @@ int more(FILE *fp)
 	}
 
 	putchar(ch);
-	if (col >= 80) {
-	    col -= 80;
+	if (col >= cols) {
+	    col -= cols;
 	    ++line;
 	}
-	if (line < 24)
+	if (line < rows)
 	    continue;
 
 	if (col > 0)

@@ -24,7 +24,7 @@
 #include <unistd.h>
 /* do a gotoXY -- allowing -1 for same row/column */
 
-#if TERMCAP | ST
+#if TERMCAP | ST | WINSIZE
 
 #define MAXCOLS 160
 
@@ -32,7 +32,7 @@
 #include "termcap.i"
 #endif
 
-#else /*!(TERMCAP | ST)*/
+#else /*!(TERMCAP | ST | WINSIZE)*/
 
 #define MAXCOLS COLS
 
@@ -183,7 +183,7 @@ PROC
 prints(char *s)
 {
     int size,oxp = curpos.x;
-    char buf[MAXCOLS+1];
+    char buf[MAXCOLS+10];	/* the last character can be a tab */
     register int bi = 0;
 
     while (*s && curpos.x < COLS) {
@@ -201,7 +201,7 @@ writeline(int y,int x,int start)
 {
     int endd,oxp;
     register int size;
-    char buf[MAXCOLS+1];
+    char buf[MAXCOLS+10];
     register int bi = 0;
 
     endd = fseekeol(start);
@@ -227,6 +227,41 @@ writeline(int y,int x,int start)
     if (curpos.x < COLS)
 	strput(CE);
 }
+
+#if WINSIZE
+/* Redraw the line the cursor is on so that column x can be seen, and put the
+   cursor there. Its text is s[start] up to s[endd], after a number of blanks. */
+
+PROC
+sideways(char *s, int start, int endd, int indent, int x)
+{
+    char buf[MAXCOLS+10], out[MAXCOLS];
+    int col = 0, n = 0, i, size;
+    int first = (x < COLS) ? 0 : (x/(COLS/2) - 1) * (COLS/2);
+
+    while ((col < indent || start < endd) && col < first+COLS) {
+	if (col < indent) {
+	    buf[0] = ' ';
+	    size = 1;
+	}
+	else {
+	    curpos.x = col;		/* for the tabs */
+	    size = format(buf, s[start++]);
+	}
+	for (i = 0; i < size; i++, col++)
+	    if (col >= first && col < first+COLS)
+		out[n++] = buf[i];
+    }
+    mvcur(-1, 0);
+    if (n > 0)
+	zwrite(out, n);
+    if (n < COLS)
+	strput(CE);
+    mvcur(-1, x-first);
+    curpos.x = x;
+    hshift = first;
+}
+#endif
 
 /* redraw && refresh the screen */
 

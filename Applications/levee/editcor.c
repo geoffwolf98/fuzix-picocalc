@@ -55,6 +55,10 @@ adjuster(bool sleft, int endd, int sw)
 	    ts = DLEnum / tabsize;
 	    ss = DLEnum % tabsize;
 	    adjp = ts+ss+ip;
+	    if (bufmax+adjp-np >= SIZE) {
+		noerror = FALSE;	/* no room */
+		break;
+	    }
 	    if (np-adjp < 0) {	/* expand the buf */
 		moveright(&core[np], &core[adjp], bufmax-np);
 		insert_to_undo(&undo, adjp, adjp - np);
@@ -207,6 +211,8 @@ docommand(cmdtype cmd)
 
     if (cmd <= YANK_C) {
 	readchar();
+	if (ch == '0')
+	    ch = '|';
 	if (ch >= '0' && ch <= '9') {
 	    oldc = count;
 	    gcount();				/* get a new count */
@@ -438,9 +444,17 @@ macrocommand(void)
 	case 'Y':			/* yank ... */
 	    strcat(gcb,"y$"); break;
 	case 0x06: /* ^F */		/* scroll up one page */
+#if WINSIZE
+	    numtoa(gcb,LINES-3); strcat(gcb,"\x04"); break;
+#else
 	    strcpy(gcb,"22\x04"); break; /* 22^D */
+#endif
 	case 0x02: /* ^B */		/* ... down one page */
+#if WINSIZE
+	    numtoa(gcb,LINES-3); strcat(gcb,"\x15"); break;
+#else
 	    strcpy(gcb,"22\x15"); break; /* 22^U */
+#endif
 	case 0x05: /* ^E */		/* scroll up one line */
 	    strcpy(gcb,"1\x04"); break; /* 1^D */
 	case 0x19: /* ^Y */		/* ... down one line */
@@ -507,7 +521,19 @@ editcore(void)
 
     for (;;) {
 	s_wrapped = 0;
+#if WINSIZE
+	if (curpos.x >= COLS && macro < 0)	/* off the right hand side */
+	    sideways(core, bseekeol(curr), fseekeol(curr), 0, setX(curr));
+#endif
 	ch = 0x7f & readchar();			/* get 7-bits of a char */
+#if WINSIZE
+	if (hshift) {
+	    sideways(core, bseekeol(curr), fseekeol(curr), 0, 0);
+	    mvcur(yp, xp);
+	}
+#endif
+	if (ch == '0')				/* not a count */
+	    ch = '|';
 	gcount();			/* ... a possible count */
 	switch (cmd = movemap[ch]) {
 	  case FILE_C:

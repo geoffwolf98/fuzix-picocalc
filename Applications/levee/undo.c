@@ -99,6 +99,8 @@ insert_to_undo(struct undostack *u, int start, int size)
 bool PROC
 delete_to_undo(struct undostack *u, int start, int lump)
 {
+    if (start+lump > bufmax)	/* only what is there */
+	lump = bufmax-start;
     if (lump <= 0)
 	return TRUE;
     else if (pushmem(u,start,lump) && uputcmd(u,lump,start,U_ADDC)) {
@@ -190,12 +192,12 @@ putin(struct undostack *save_undo, int *curp)
     int lump;
     
     if (popw(&undo,curp) && popw(&undo,&lump) && (bufmax+lump < SIZE)) {
-	insert_to_undo(save_undo, *curp, lump);
 	moveright(&core[*curp], &core[*curp+lump], bufmax-*curp);
+	insert_to_undo(save_undo, *curp, lump);
 	if (popmem(&undo, *curp, lump))
 	    return TRUE;
 	else
-	    moveleft(&core[*curp+lump], &core[*curp], bufmax-*curp);
+	    moveleft(&core[*curp+lump], &core[*curp], bufmax-lump-*curp);
     }
     return FALSE;
 }

@@ -76,7 +76,7 @@ HANDLE uread,			/* reading from the undo stack */
 		/* B U F F E R S */
 char rcb[256];			/* last modification command */
 char *rcp;			/* this points at the end of the redo */
-char core[SIZE+1];		/* data space */
+char corebuf[SIZE+1+2*COREMARGIN]; /* data space */
 
 struct ybuf yank;		/* last deleted/yanked text */
 
@@ -85,6 +85,10 @@ struct ybuf yank;		/* last deleted/yanked text */
 
 /* ttydef stuff */
 
+#if WINSIZE
+int LINES = 24, COLS = 80;
+int hshift = 0, keymode = 0;
+#endif
 #if ST | TERMCAP
 int LINES, COLS;
 #endif
@@ -215,7 +219,7 @@ char wordset[] = "0123456789$_#ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw
 char spaces[] = { TAB,EOL,' ',0 };
 
 int shiftwidth = 4,
-#if TERMCAP | ST
+#if TERMCAP | ST | WINSIZE
     dofscroll,
 #else
     dofscroll  = LINES/2,

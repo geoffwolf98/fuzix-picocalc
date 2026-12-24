@@ -646,7 +646,8 @@ doinput(char *name)
 {
     inputf(name, YES);
     strcpy(altnm, filenm);
-    strcpy(filenm, name);
+    if (name != filenm)		/* :e! */
+	strcpy(filenm, name);
 }
 
 
