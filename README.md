@@ -125,6 +125,8 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `tests/all.sh` runs every test that does not need a PicoCalc:
   - `tests/run.py`: the FAT32 code, with card images in ordinary files.
   - `tests/qemu/run.sh`: program switching. Needs `qemu-system-arm`.
+  - `tests/filesys/run.sh`: the file system code of the kernel, with random
+    work on an image, which `fsck` then checks. Needs `gcc -m32`.
   - `tests/screen/run.sh`: the LCD terminal, on a pretend display.
   - `tests/commands.sh`: about 100 checks of the commands, built for the PC.
     Needs a compiler that can do `-m32`.

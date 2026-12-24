@@ -11,6 +11,7 @@ one() {
 }
 one fat32 ./run.py &
 one switching sh qemu/run.sh &
+one filesystem sh filesys/run.sh &
 one screen sh screen/run.sh &
 one commands ./commands.sh library shell commands &
 one kernel-and-disk ./commands.sh kernel disk &

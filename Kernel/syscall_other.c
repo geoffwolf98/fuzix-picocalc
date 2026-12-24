@@ -49,7 +49,7 @@ arg_t _rename(void)
 	/* Same file - do nothing */
 	if (dsti == srci) {
 		ret = 0;
-		goto nogood3;
+		goto nogood;	/* drops dsti and dstp too */
 	}
 
 	ret = -1;

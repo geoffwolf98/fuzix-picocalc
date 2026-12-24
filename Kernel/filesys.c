@@ -697,8 +697,9 @@ blkno_t blk_alloc(uint16_t devno)
         if (buf == NULL)
             goto corrupt;
         blktok(&dev->s_nfree, buf, 0,
-            sizeof(int) + FILESYS_TABSIZE * sizeof(blkno_t));
-        /* This assumes no padding: this is an UZI era assumption */
+            sizeof(dev->s_nfree) + sizeof(dev->s_free));
+        /* This assumes no padding: this is an UZI era assumption. The count
+           is 16 bits. An int may be more, and s_ninode comes next. */
         brelse(buf);
     }
 
@@ -754,7 +755,8 @@ void blk_free(uint16_t devno, blkno_t blk)
         if (buf) {
             /* nfree must directly preceed the blocks and without padding. That's
                the assumption UZI always had */
-            blkfromk(&dev->s_nfree, buf, 0, sizeof(int) + 50 * sizeof(blkno_t));
+            blkfromk(&dev->s_nfree, buf, 0,
+                sizeof(dev->s_nfree) + sizeof(dev->s_free));
             bawrite(buf);
             dev->s_nfree = 0;
         } else

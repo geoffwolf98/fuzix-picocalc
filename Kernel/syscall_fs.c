@@ -336,6 +336,9 @@ arg_t _pipe(void)
 	++ino->c_refs;
 	ino->c_node.i_mode = F_PIPE | 0777;	/* No permissions necessary on pipes */
 	ino->c_node.i_nlink = 0;	/* a pipe is not in any directory */
+	/* i_alloc looks for free inodes on the disk, after a sync. If this one
+	   is not written then it looks free, and gets used twice. */
+	ino->c_flags |= CDIRTY;
 	ino->c_readers++;
 	ino->c_writers++;
 
