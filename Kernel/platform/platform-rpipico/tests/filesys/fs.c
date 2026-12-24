@@ -94,7 +94,7 @@ void rdtime(time_t *t) { t->low = ++clock_; t->high = 0; }
 void rdtime32(uint32_t *t) { *t = ++clock_; }
 void wakeup(void *p) { }
 void psleep(void *p) { printf("would sleep\n"); exit(1); }
-extern arg_t _open(void), _close(void), _unlink(void), _pipe(void), _mkdir(void),
+extern arg_t _lseek(void), _ftruncate(void), _open(void), _close(void), _unlink(void), _pipe(void), _mkdir(void),
 	_rmdir(void), _rename(void), _link(void), _sync(void), _write(void), _read(void);
 
 /* Starting a program holds three buffers while it reads the file. Enough of
@@ -130,6 +130,56 @@ static int call(arg_t (*f)(void), uarg_t a, uarg_t b, uarg_t c)
 }
 
 #define A(x) ((uarg_t)(x))
+
+/* One big file, against a copy of what it should hold. The blocks after the
+   first 18, and after the first 274, are found in other ways. */
+#define BIG 300000
+static char want[BIG], got[BIG];
+static int32_t bigsize;
+
+static void big_failed(const char *what)
+{
+	printf("big file: %s, size %d\n", what, bigsize);
+	exit(1);
+}
+
+static void big_file(void)
+{
+	int fd, i;
+	int32_t at, n = rand() % 4;
+	fd = call(_open, A("/big"), O_CREAT | O_RDWR | (n == 0 ? O_TRUNC : 0), 0644);
+	if (fd < 0)
+		big_failed("open");
+	if (n == 0)
+		bigsize = 0;
+	else if (n == 1 && bigsize) {
+		/* Whole blocks, as the rest of the last one is not cleared */
+		n = rand() % bigsize & ~511;
+		if (call(_ftruncate, fd, A(&n), 0))
+			big_failed("ftruncate");
+		bigsize = n;
+	}
+	/* Make it longer */
+	n = rand() % (rand() & 1 ? BIG : 20000);
+	if (n > BIG - bigsize)
+		n = BIG - bigsize;
+	at = bigsize;
+	if (call(_lseek, fd, A(&at), 0) < 0)
+		big_failed("lseek");
+	for (i = 0; i < n; i++)
+		want[at + i] = rand() >> 8;
+	if (n && call(_write, fd, A(want + at), n) != n)
+		big_failed("write");
+	bigsize += n;
+	at = 0;
+	call(_lseek, fd, A(&at), 0);
+	memset(got, 0, BIG);
+	if (call(_read, fd, A(got), BIG) != bigsize)
+		big_failed("read");
+	if (memcmp(want, got, bigsize))
+		big_failed("wrong data");
+	call(_close, fd, 0, 0);
+}
 
 int main(int argc, char *argv[])
 {
@@ -178,6 +228,8 @@ int main(int argc, char *argv[])
 	while (steps-- && complaints < 3) {
 		for (i = 0; i < 4; i++)
 			like_exec();
+		if (steps % 40 == 0)
+			big_file();
 		sprintf(a, "/t%d", rand() % 90);
 		sprintf(b, "/t%d", rand() % 90);
 		switch (rand() % 14) {

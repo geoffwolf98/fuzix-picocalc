@@ -956,18 +956,14 @@ int f_trunc_blocks(register inoptr ino, uint16_t nblock)
         When we are called nblock is the number of blocks that will
         remain in the file when we truncate it
 
-        We set map1 to the number of blocks we must purge for single
-        indirect. We set map2 for the number of blocks we must purge
-        of double indirect.
-
-        freeblk frees full subblocks above the block passed, and then frees
-        blocks >> 8 on the last iteration to partially clear the last set
+        We set map1 to the number of blocks that stay in the single
+        indirect tree, and map2 to those in the double indirect one.
     */
 
-    if (nblock > 17 && nblock < 274)
-        map1 = (nblock - 18) << 8;
-    else if (nblock > 273)
-        map2 = nblock - 273;
+    if (nblock > 18)
+        map1 = nblock - 18;
+    if (nblock > 274)
+        map2 = nblock - 274;
     dev = ino->c_dev;
 
     /* FIXME: ideally zero the indirect pointers before we write the
@@ -975,12 +971,13 @@ int f_trunc_blocks(register inoptr ino, uint16_t nblock)
 
     /* First deallocate the double indirect blocks */
     freeblk(dev, ino->c_node.i_addr[19], 2, map2);
-    if (map2)
+    if (map2 == 0)
         ino->c_node.i_addr[19] = 0;
 
     /* Also deallocate the indirect blocks */
-    freeblk(dev, ino->c_node.i_addr[18], 1, map1);
-    if (map1 == 0 && map2 == 0)	/* ???? should this just be if map1 */
+    if (map1 < 256)
+        freeblk(dev, ino->c_node.i_addr[18], 1, map1);
+    if (map1 == 0)
         ino->c_node.i_addr[18] = 0;
 
     /* Finally, free the direct blocks */
@@ -1016,13 +1013,14 @@ int f_trunc(regptr inoptr ino)
 
    This is annoying and it would be nice one day to find a clean solution */
 
-#ifdef CONFIG_BLKBUF_EXTERNAL
-void freeblk(uint16_t dev, blkno_t blk, uint_fast8_t level, uint16_t nblock)
+/* Free the data blocks of a tree after the first "keep". The tree itself goes
+   too if nothing is kept, otherwise the pointers to what was freed are cleared */
+void freeblk(uint16_t dev, blkno_t blk, uint_fast8_t level, uint16_t keep)
 {
     struct blkbuf *buf;
-    regptr blkno_t *bn;
+    blkno_t b;
     int16_t j;
-    int_fast8_t nblock1 = nblock >> 8;
+    uint16_t start, sub;
 
     if(!blk)
         return;
@@ -1033,47 +1031,25 @@ void freeblk(uint16_t dev, blkno_t blk, uint_fast8_t level, uint16_t nblock)
             corrupt_fs(dev);
             return;
         }
-        for(j = BLKSIZE / 2 - 1; j >= nblock1; --j) {
-            uint8_t b = 0;
-            if (j == nblock1)
-                b = nblock & 0xFF;
-            blktok(&bn, buf, j * sizeof(blkno_t), sizeof(blkno_t));
-            freeblk(dev, bn[j], level - 1, b);
-        }
-        brelse(buf);
-    }
-#ifdef CONFIG_TRIM
-    d_ioctl(dev, HDIO_TRIM, (void*)&blk);
-#endif
-    blk_free(dev, blk);
-}
-
-#else
-
-void freeblk(uint16_t dev, blkno_t blk, uint_fast8_t level, uint16_t nblock)
-{
-    struct blkbuf *buf;
-    regptr blkno_t *bn;
-    int16_t j;
-    int_fast8_t nblock1 = nblock >> 8;
-
-    if(!blk)
-        return;
-
-    if(level){
-        buf = bread(dev, blk, 0);
-        if (buf == NULL) {
-            corrupt_fs(dev);
-            return;
-        }
-        bn = blkptr(buf, 0, BLKSIZE);
         for(j = BLKSIZE / 2 - 1; j >= 0; --j) {
-            /* When we hit nblock1 we are doing the final partial clear, so
-               only tell the child freeblk to do a partial clear */
-            uint_fast8_t b = 0;
-            if (j == nblock1)
-                b = nblock & 0xFF;
-            freeblk(dev, bn[j], level-1, b);
+            /* The first data block under this pointer, and how many stay */
+            start = level == 1 ? j : j << 8;
+            sub = keep > start ? keep - start : 0;
+            /* This one and all before it stay whole */
+            if (sub >= (level == 1 ? 1 : 256))
+                break;
+            blktok(&b, buf, j * sizeof(blkno_t), sizeof(blkno_t));
+            if (!b)
+                continue;
+            freeblk(dev, b, level - 1, sub);
+            if (keep && !sub) {
+                b = 0;
+                blkfromk(&b, buf, j * sizeof(blkno_t), sizeof(blkno_t));
+            }
+        }
+        if (keep) {
+            bfree(buf, 1);
+            return;
         }
         brelse(buf);
     }
@@ -1082,7 +1058,6 @@ void freeblk(uint16_t dev, blkno_t blk, uint_fast8_t level, uint16_t nblock)
 #endif
     blk_free(dev, blk);
 }
-#endif
 
 /* Validblk panics if the given block number is not a valid
  *  data block for the given device.
