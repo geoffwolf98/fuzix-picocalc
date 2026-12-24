@@ -278,15 +278,19 @@ bufptr freebuf(void)
 {
 	regptr bufptr bp;
 	regptr bufptr oldest;
-	register int16_t oldtime;
+	register uint16_t oldtime;
+	uint16_t age;
 
 	/* Try to find a non-busy buffer and write out the data if it is dirty */
 	oldest = NULL;
 	oldtime = 0;
 	for (bp = bufpool; bp < bufpool_end; ++bp) {
-		if (bufclock - bp->bf_time >= oldtime && !bisbusy(bp)) {
+		/* Keep this in 16 bits, as an int may be bigger. Otherwise it is
+		   negative for all of them when bufclock has wrapped */
+		age = bufclock - bp->bf_time;
+		if (age >= oldtime && !bisbusy(bp)) {
 			oldest = bp;
-			oldtime = bufclock - bp->bf_time;
+			oldtime = age;
 		}
 	}
 	/* FIXME: Once we support sleeping on disk I/O this goes away and

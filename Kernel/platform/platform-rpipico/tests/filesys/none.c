@@ -1,12 +1,6 @@
 /* Parts of the kernel that the test does not get to */
 #define NONE(f) int f() { return 0; }
-NONE(cdread)
-NONE(cdwrite)
 NONE(chksigs)
-NONE(d_close)
-NONE(d_flush)
-NONE(d_ioctl)
-NONE(d_open)
 NONE(pagemap_mem_used)
 NONE(plt_canswapon)
 NONE(plt_monitor)

@@ -27,7 +27,8 @@ timer_t set_timer_duration(uint16_t duration)
 uint8_t timer_expired(timer_t timer_val)
 {
 	sync_clock();
-	return timer_val < ticks.h.low;
+	/* The difference, in 16 bits, is right even when the clock wraps */
+	return (int16_t)(ticks.h.low - timer_val) > 0;
 }
 
 /*-----------------------------------------------------------*/

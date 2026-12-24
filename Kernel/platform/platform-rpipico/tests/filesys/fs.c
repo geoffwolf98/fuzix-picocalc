@@ -34,57 +34,41 @@ uint16_t procmem;
 static struct p_tab proc;
 static int image, complaints;
 
-/* Blocks go straight to the image */
-static struct blkbuf pool[32];
-static int busy[32];
+/* The real devio.c, on a disk that is the image */
+struct blkbuf bufpool[NBUFS];
+static long reads, writes;
 
-bufptr bread(uint16_t dev, blkno_t blk, bool rewrite)
+static int transfer(int write)
 {
-	int i, j = -1;
-	for (i = 0; i < 32; i++) {
-		if (busy[i] && pool[i].bf_blk == blk) {
-			printf("block %d is busy\n", blk);
-			exit(1);
-		}
-		if (!busy[i])
-			j = i;
-	}
-	busy[j] = 1;
-	pool[j].bf_dev = dev;
-	pool[j].bf_blk = blk;
-	if (rewrite)
-		memset(pool[j].__bf_data, 0xE5, 512);
-	else if (pread(image, pool[j].__bf_data, 512, blk * 512L) != 512) {
-		printf("read past the end: block %d\n", blk);
+	long at = udata.u_block * 512L;
+	int n = udata.u_nblock * 512, r;
+	r = write ? pwrite(image, udata.u_dptr, n, at) : pread(image, udata.u_dptr, n, at);
+	write ? writes++ : reads++;
+	if (r != n) {
+		printf("%s failed at block %d\n", write ? "write" : "read", udata.u_block);
 		exit(1);
 	}
-	return pool + j;
+	return n;
 }
+static int disk_read(uint_fast8_t m, uint_fast8_t raw, uint_fast8_t f) { return transfer(0); }
+static int disk_write(uint_fast8_t m, uint_fast8_t raw, uint_fast8_t f) { return transfer(1); }
+static int disk_open(uint_fast8_t m, uint16_t f) { return 0; }
+/* As the card does. An error here would make rename stop half way. */
+static int disk_ioctl(uint_fast8_t m, uarg_t r, char *d) { return 0; }
+struct devsw dev_tab[1] = { { disk_open, no_close, disk_read, disk_write, disk_ioctl } };
+bool validdev(uint16_t dev) { return dev == root_dev; }
 
-int bfree(bufptr b, uint_fast8_t dirty)
+/* The kernel has nothing to say if all is well */
+void kputchar(uint_fast8_t c)
 {
-	if (dirty)
-		pwrite(image, b->__bf_data, 512, b->bf_blk * 512L);
-	busy[b - pool] = 0;
-	return 0;
-}
-void brelse(bufptr b) { bfree(b, 0); }
-void bawrite(bufptr b) { bfree(b, 1); }
-bufptr zerobuf(void) { return NULL; }
-void bufsync(void) { }
-
-void kputs(const char *s) { printf("kernel: %s", s); complaints++; }
-void kprintf(const char *f, ...)
-{
-	va_list a;
-	va_start(a, f);
-	printf("kernel: ");
-	vprintf(f, a);
-	complaints++;
+	static int middle;
+	if (!middle)
+		printf("kernel: ");
+	middle = c != '\n';
+	complaints += !middle;
+	printf("%c", c);
 }
 void fpanic(char *s) { printf("PANIC %s\n", s); exit(1); }
-void validchk(uint16_t dev, const char *p) { }
-bool validdev(uint16_t dev) { return true; }
 
 usize_t valaddr(const uint8_t *p, usize_t n, uint_fast8_t w) { return n; }
 usize_t valaddr_r(const uint8_t *p, usize_t n) { return n; }
@@ -110,9 +94,24 @@ void rdtime(time_t *t) { t->low = ++clock_; t->high = 0; }
 void rdtime32(uint32_t *t) { *t = ++clock_; }
 void wakeup(void *p) { }
 void psleep(void *p) { printf("would sleep\n"); exit(1); }
-int psleep_flags(void *p, unsigned char f) { psleep(p); return 0; }
 extern arg_t _open(void), _close(void), _unlink(void), _pipe(void), _mkdir(void),
 	_rmdir(void), _rename(void), _link(void), _sync(void), _write(void), _read(void);
+
+/* Starting a program holds three buffers while it reads the file. Enough of
+   these take the 16 bit clock of the buffers past its end. */
+static long execs;
+static void like_exec(void)
+{
+	void *t[3];
+	int i;
+	for (i = 0; i < 3; i++)
+		t[i] = tmpbuf();
+	for (i = 0; i < 12; i++)
+		brelse(bread(root_dev, 100 + rand() % 200, 0));
+	for (i = 0; i < 3; i++)
+		tmpfree(t[i]);
+	execs++;
+}
 
 static int call(arg_t (*f)(void), uarg_t a, uarg_t b, uarg_t c)
 {
@@ -122,8 +121,8 @@ static int call(arg_t (*f)(void), uarg_t a, uarg_t b, uarg_t c)
 	udata.u_argn2 = c;
 	udata.u_error = 0;
 	r = f();
-	for (i = 0; i < 32; i++)
-		if (busy[i]) {
+	for (i = 0; i < NBUFS; i++)
+		if (bufpool[i].bf_busy) {
 			printf("a block stayed busy\n");
 			exit(1);
 		}
@@ -147,6 +146,8 @@ int main(int argc, char *argv[])
 	fs_tab[0].m_dev = root_dev;
 	fs_tab[0].m_fs = sb;
 	udata.u_ptab = &proc;
+	for (i = 0; i < NBUFS; i++)
+		bufpool[i].bf_dev = NO_DEVICE;
 	for (i = 0; i < UFTSIZE; i++)
 		udata.u_files[i] = NO_FILE;
 	udata.u_root = udata.u_cwd = i_open(root_dev, ROOTINODE);
@@ -175,6 +176,8 @@ int main(int argc, char *argv[])
 		call(_unlink, A(a), 0, 0);
 	}
 	while (steps-- && complaints < 3) {
+		for (i = 0; i < 4; i++)
+			like_exec();
 		sprintf(a, "/t%d", rand() % 90);
 		sprintf(b, "/t%d", rand() % 90);
 		switch (rand() % 14) {
@@ -237,6 +240,6 @@ int main(int argc, char *argv[])
 	call(_sync, 0, 0, 0);
 	if (n != 2)
 		printf("%d references left\n", n);
-	printf("%d files opened, %d complaints\n", made, complaints);
+	printf("%d files opened, %d complaints, %ld reads, %ld writes, %ld execs\n", made, complaints, reads, writes, execs);
 	return complaints || n != 2;
 }
