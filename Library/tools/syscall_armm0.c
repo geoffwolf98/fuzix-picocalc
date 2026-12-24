@@ -29,7 +29,8 @@ static void write_call(int n) {
           syscall_name[n]);
 
   fprintf(fp, "\tsvc #%d\n", n);
-  fprintf(fp, "\tb _syscall_ret\n");
+  /* A plain b only reaches 2 kB, and the linker can put it further away */
+  fprintf(fp, "\tpush {r3, lr}\n\tbl _syscall_ret\n\tpop {r3, pc}\n");
 
   fclose(fp);
 }

@@ -34,6 +34,14 @@ _start:
 	ldr r3, =environ
 	str r2, [r3]
 
+	/* The stack has to be a multiple of 8, or a double given to printf is
+	   not where it looks for it. Nothing above is needed from sp now. */
+
+	mov r3, sp
+	lsr r3, #3
+	lsl r3, #3
+	mov sp, r3
+
 	/* Call main, and then exit. */
 
 	bl main
