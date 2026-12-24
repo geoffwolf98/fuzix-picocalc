@@ -73,7 +73,11 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 	char pad, sign, hash;
 	register char *ptmp, *add;
 	unsigned long val;
+#ifdef BUILD_LIBM
+	char tmp[400];		/* the most that _fnum() can make */
+#else
 	char tmp[64];
+#endif
 	char buf[34];
 	int buffer_mode;
 
@@ -153,7 +157,7 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				ptmp = __ltostr_r(buf, (long) ((lval) ?
 						    va_arg(ap, long) :
 						    va_arg(ap, int)), 10);
-				goto printit;
+				goto digits;
 
 			case 'b':	/* Unsigned binary */
 				radix = 2;
@@ -167,7 +171,6 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				lval = (sizeof(char *) == sizeof(long));
 				pad = '0';
 				width = 5;
-				preci = 8;
 				/* fall thru */
 
 			case 'X':	/* Unsigned hexadecimal 'ABC' */
@@ -183,6 +186,24 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				val = lval ? va_arg(ap, unsigned long) :
 				    va_arg(ap, unsigned int);
 				ptmp = __ultostr_r(buf, val, radix);
+			digits:
+				/* With a number this is the fewest digits */
+				if (preci != -1) {
+					i = *ptmp == '-';
+					lval = strlen(ptmp + i);
+					if (preci > 60)
+						preci = 60;
+					pad = ' ';
+					if (preci > lval) {
+						tmp[0] = '-';
+						memset(tmp + i, '0', preci - lval);
+						strcpy(tmp + i + preci - lval, ptmp + i);
+						ptmp = tmp;
+					}
+					preci = -1;
+				}
+				if (radix == 10)
+					goto printit;
 				add = "";
 				if (hash) {
 					if (radix == 2)
