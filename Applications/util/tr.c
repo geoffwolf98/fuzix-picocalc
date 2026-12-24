@@ -3,7 +3,8 @@
 /* Usage: tr [-cds] [string1 [string2]]
  *	c: take complement of string1
  *	d: delete input characters coded string1
- *	s: squeeze multiple output characters of string2 into one character
+ *	s: squeeze multiple output characters of string2 (or string1, if
+ *	   there is only one) into one character
  */
 #include <string.h>
 #include <stdlib.h>
@@ -38,7 +39,7 @@ int main(int argc, char *argv[])
     int index = 1;
     short i;
 
-    if (argc > 1 && argv[index][0] == '-') {
+    if (argc > 1 && argv[index][0] == '-' && argv[index][1]) {
 	for (ptr = (unsigned char *) &argv[index][1]; *ptr; ptr++) {
 	    switch (*ptr) {
 	    case 'c':
@@ -68,6 +69,7 @@ int main(int argc, char *argv[])
 	if (com_fl) complement(input);
 	if (argv[index] != NIL_PTR) expand(argv[index], output);
 	if (argv[index] != NIL_PTR) map(input, output);
+	else if (sq_fl && !del_fl) strcpy((char *) output, (char *) input);
 	for (ptr = input;  *ptr; ptr++) invec[*ptr]  = TRUE;
 	for (ptr = output; *ptr; ptr++) outvec[*ptr] = TRUE;
     }
@@ -138,17 +140,18 @@ void expand(char *arg, unsigned char *buffer)
 		*buffer++ = ac;
 	    } else if (*arg != '\0')
 		*buffer++ = *arg++;
-	} else if (*arg == '[') {
-	    arg++;
-	    i = *arg++;
-	    if (*arg++ != '-') {
-		*buffer++ = '[';
-		arg -= 2;
-		continue;
-	    }
-	    ac = *arg++;
+	} else if (*arg == '[' && arg[1] && arg[2] == '-' && arg[3]) {
+	    /* The old form, [a-z] */
+	    i = (unsigned char) arg[1];
+	    ac = (unsigned char) arg[3];
 	    while (i <= ac) *buffer++ = i++;
-	    arg++;		/* Skip ']' */
+	    arg += 4;
+	    if (*arg == ']') arg++;
+	} else if (arg[1] == '-' && (unsigned char) arg[2] >= (unsigned char) *arg) {
+	    i = (unsigned char) *arg;
+	    ac = (unsigned char) arg[2];
+	    while (i <= ac) *buffer++ = i++;
+	    arg += 3;
 	} else {
 	    *buffer++ = *arg++;
 	}

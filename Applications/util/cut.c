@@ -183,13 +183,14 @@ void cut(void)
 		if (flag_s != SET)
 		    fputs(line, stdout);
 	    } else {
+		int first = 1;
 		for (i = 0; i < num_args; i++) {
-		    for (j = args[i * 2]; j <= args[i * 2 + 1]; j++)
-			if (j <= maxcol) {
-			    printf("%s", columns[j - 1]);
-			    if (i != num_args - 1 || j != args[i * 2 + 1])
-				putchar(delim);
-			}
+		    for (j = args[i * 2]; j <= args[i * 2 + 1] && j <= maxcol; j++) {
+			if (!first)
+			    putchar(delim);
+			first = 0;
+			printf("%s", columns[j - 1]);
+		    }
 		}
 	    }
 	    break;
@@ -211,6 +212,16 @@ void cut(void)
 }
 
 
+/* The value of an option: the rest of this argument, or the next one */
+static char *optval(char *argv[], int *i)
+{
+    if (argv[*i - 1][2])
+	return argv[*i - 1] + 2;
+    if (argv[*i] == NULL)
+	cuterror(USAGE);
+    return argv[(*i)++];
+}
+
 int main(int argc, char *argv[])
 {
     int i = 1;
@@ -226,25 +237,25 @@ int main(int argc, char *argv[])
 	    case 'd':
 		if (mode == OPTIONC || mode == OPTIONB)
 		    warn(DELIMITER_NOT_APPLICABLE, "d");
-		delim = argv[i++][0];
+		delim = optval(argv, &i)[0];
 		break;
 
 	    case 'f':
-	        strlcpy(line, argv[i++], BUFSIZ);
+	        strlcpy(line, optval(argv, &i), BUFSIZ);
 		if (mode == OPTIONC || mode == OPTIONB)
 		    warn(OVERRIDING_PREVIOUS_MODE, "f");
 		mode = OPTIONF;
 		break;
 
 	    case 'b':
-	        strlcpy(line, argv[i++], BUFSIZ);
+	        strlcpy(line, optval(argv, &i), BUFSIZ);
 		if (mode == OPTIONF || mode == OPTIONC)
 		    warn(OVERRIDING_PREVIOUS_MODE, "b");
 		mode = OPTIONB;
 		break;
 
 	    case 'c':
-	        strlcpy(line, argv[i++], BUFSIZ);
+	        strlcpy(line, optval(argv, &i), BUFSIZ);
 		if (mode == OPTIONF || mode == OPTIONB)
 		    warn(OVERRIDING_PREVIOUS_MODE, "c");
 		mode = OPTIONC;
@@ -288,8 +299,8 @@ int main(int argc, char *argv[])
     }
 
     /* Flag -i is only allowed with -f, otherwise warn and reset flag_i */
-    if (flag_i == SET && mode == OPTIONF) {
-	warn(OPTION_NOT_APPLICABLE, "s");
+    if (flag_i == SET && mode != OPTIONF) {
+	warn(OPTION_NOT_APPLICABLE, "i");
 	flag_i = NOTSET;
     }
 
@@ -304,7 +315,7 @@ int main(int argc, char *argv[])
 		case 'c':
 		case 'b':
 		case 'd':
-		    i += 2;
+		    i += argv[i][2] ? 1 : 2;
 		    break;
 
 		case 'n':

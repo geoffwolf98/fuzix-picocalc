@@ -31,16 +31,14 @@ int  uniq(void);
 void usage(void);
 int  getline(char *, int);
 
-FILE *xfopen(char *fn, char *mode)
+/* The rest uses stdin and stdout, so open the file in their place */
+static void xreopen(char *fn, char *mode, FILE *old)
 {
-    FILE *p;
-
-    if ((p = fopen(fn, mode)) == NULL) {
+    if (freopen(fn, mode, old) == NULL) {
 	perror("uniq");
 	fflush(stdout);
 	exit(1);
     }
-    return (p);
 }
 
 int main(int argc, char *argv[])
@@ -81,14 +79,12 @@ int main(int argc, char *argv[])
     if (argc == 0) {
 	inf = 0;
     } else if (inf == -1) {	/* if - was not given */
-	fclose(stdin);
-	xfopen(*argv++, "r");
+	xreopen(*argv++, "r", stdin);
 	argc--;
     }
 
     if (argc) {
-	fclose(stdout);
-	xfopen(*argv++, "w");
+	xreopen(*argv++, "w", stdout);
 	argc--;
     }
 
