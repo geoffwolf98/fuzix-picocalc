@@ -10,6 +10,14 @@ prtroot >/etc/mtab
 #fsck -a
 #mount -a
 >/var/run/utmp
-# Smaller text, and a beep for each key. Put a # in front to have neither
+# /tmp is in memory: fast, no wear on the card, and empty after each start. Put
+# a # in front of these lines to have it on the card. The size is RAMDISK_SECTORS.
+if echo y | mkfs -f /dev/hdd 96 6720 >/dev/null 2>&1 && mount /dev/hdd /tmp
+then chmod 1777 /tmp
+else echo "/tmp is on the card"
+fi
+# Smaller text, the charge, and a beep for each key. Put a # in front of what you
+# do not want
 font 64
+battery
 beep on

@@ -1,0 +1,80 @@
+.TH LESS 1 "PicoCalc" "FUZIX"
+.SH NAME
+less \- look through text, forwards and backwards
+.SH SYNOPSIS
+.B less
+[-NSieF] [+line | +G | +/word] [file ...]
+.br
+command
+.B | less
+.SH DESCRIPTION
+Shows a file, or what another command prints, a page at a time. The keys:
+.TP
+Space, f
+Next page.
+.TP
+b
+Previous page.
+.TP
+d, u
+Half a page down, up.
+.TP
+Enter, j, cursor down
+One line down.
+.TP
+k, cursor up
+One line up.
+.TP
+g, G
+The start, the end. 50g goes to line 50, and 50% half way.
+.TP
+/word
+Search on for a word or a pattern. The line found goes to the top.
+.TP
+?word
+Search back.
+.TP
+n, N
+The same search again, the same way or the other way.
+.TP
+ma, 'a
+Mark this place as a (or b to z), and go back to it. '' goes back to where the
+last jump started.
+.TP
+:n, :p
+Next file, previous file.
+.TP
+=
+Name, line and size of the file.
+.TP
+h
+A list of the keys.
+.TP
+q
+Quit.
+.PP
+A number before a key repeats it: 10j goes ten lines down. Ctrl-C stops a long
+search.
+.SH OPTIONS
+They also work while less is running: type - and the letter.
+.TP
+-N
+Line numbers.
+.TP
+-S
+Cut long lines instead of wrapping them. The left and right cursor keys then
+move sideways.
+.TP
+-i
+Capital and small letters are the same in a search.
+.TP
+-e
+Quit when going on past the end.
+.TP
+-F
+Just print a file that fits on one screen.
+.SH NOTES
+What comes from another command is kept in a file in /tmp, so there has to be
+room for it there.
+.SH SEE ALSO
+more(1), vi(1)

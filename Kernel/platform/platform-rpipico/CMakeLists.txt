@@ -6,6 +6,9 @@ include(pico_sdk_import.cmake)
 project(fuzix C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_BUILD_TYPE Debug)
+# The programs' floating point registers are not saved, so the kernel may not
+# use any
+set(CMAKE_C_FLAGS_DEBUG "-O2 -g -fno-strict-aliasing -mgeneral-regs-only")
 set(PICO_COPY_TO_RAM 1)
 option(TOTALMEM "specify how much TOTALMEM is present" 0)
 
@@ -38,6 +41,7 @@ add_executable(fuzix
 	lcdspi.c
 	i2ckbd.c
 	psram.c
+	ramdisk.c
 	devtty.c
 	elf.c 
 	main.c
@@ -87,6 +91,9 @@ add_executable(fuzix
 )
 
 pico_generate_pio_header(fuzix ${CMAKE_CURRENT_LIST_DIR}/psram.pio)
+
+# What stays in the flash
+pico_add_linker_script_override_path(fuzix ${CMAKE_CURRENT_LIST_DIR}/ld)
 
 target_link_libraries(fuzix
 	pico_stdlib

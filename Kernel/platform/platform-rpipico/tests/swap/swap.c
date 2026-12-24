@@ -24,13 +24,16 @@ void swap_blocks(void *a, void *b, size_t n)
 /* The PSRAM, that now and then gets one wrong */
 uint32_t psram_init(uint32_t *b) { return 8192; }
 static uint32_t sum(const uint32_t *p) { uint32_t s = 0; int i; for (i = 0; i < 1024; i++) s = (s << 1 | s >> 31) + p[i]; return s; }
-uint32_t psram_write(uint32_t a, const uint32_t *p)
+uint32_t psram_write(uint32_t a, const uint32_t *p, uint32_t n)
 {
+	if (n != 4096) fail("bad size", n);
 	if (a % 4096 || a + 4096 > 8 << 20) fail("bad address", a);
 	outs++; memcpy(chip + a, p, 4096); return sum(p);
 }
-uint32_t psram_read(uint32_t a, uint32_t *p)
+void ramdisk_init(uint32_t base, uint32_t size, uint32_t *b) { if (base != PTABSIZE * PSRAM_BLOCKS * 4096 || base + size != 8 << 20) fail("bad place for the RAM disk", 0); }
+uint32_t psram_read(uint32_t a, uint32_t *p, uint32_t n)
 {
+	if (n != 4096) fail("bad size", n);
 	ins++; memcpy(p, chip + a, 4096);
 	if (rand() % 500 == 0) { p[rand() % 1024] ^= 1 << rand() % 32; bad_reads++; }
 	return sum(p);

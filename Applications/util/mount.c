@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <mntent.h>
+#include <errno.h>
 #include <sys/mount.h>
 
 static int err = 0;
@@ -45,6 +46,9 @@ static void add2mtab(struct mntent *mnt)
 
     f = setmntent("/etc/mtab", "a");
     if (f == NULL) {
+        /* It is mounted. A read only root has no list to put it in */
+        if (errno == EROFS)
+            return;
         perror("/etc/mtab");
         exit(1);
     }

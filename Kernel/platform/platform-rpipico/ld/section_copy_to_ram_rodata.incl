@@ -1,0 +1,81 @@
+/*
+ * This takes the place of a file of the same name in the Pico SDK. The kernel
+ * runs from RAM, except for what is named here: it stays in the flash, where it
+ * is slower (there is a cache of 16 kB) but takes no memory.
+ *
+ * Only for what is used now and then: starting, setting things up, messages,
+ * errors and rare system calls. Not for interrupts that come all the time, disk
+ * transfers, swapping, switching and drawing. Nothing in the kernel may write to
+ * the flash (CONFIG_PICO_FLASH) while this is so.
+ */
+SECTIONS
+{
+    .rodata : {
+        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.flashdata*)))
+        . = ALIGN(4);
+    } > TEXT_STORE
+
+    .flashcode : {
+        /* All text of messages */
+        *(.rodata*.str1.*)
+
+        /* Starting */
+        *start.c.o(.text.* .rodata.*)
+        *main.c.o(.text.main .text.startup.* .text.plt_param)
+        *devices.c.o(.text.device_init .text.flash_speed*)
+        *devfatimg.c.o(.text.fatimg_attach* .text.card_read .rodata.*)
+        *fatimg.c.o(.text.parse_bpb* .text.find* .text.fatimg_map* .text.fatimg_mount* .text.fatimg_check_super* .text.next_cluster* .text.fatimg_find_dir*)
+        *mbr.c.o(.text.*)
+        *devsd_discard.c.o(.text.sd_init_drive* .text.sd_spi_init* .text.devsd_init*)
+        *devsdspi.c.o(.text.sdspeed_ioctl* .text.sd_rawinit* .text.sd_spi_error*)
+        *psram.c.o(.text.psram_init* .text.start_pio* .text.command* .text.start_chip* .rodata.*)
+        *ramdisk.c.o(.text.ramdisk_init*)
+        *swapper.c.o(.text.psram_swap_init* .text.pagemap_init* .text.plt_canswapon*)
+        *lcdspi.c.o(.text.pico_lcd_init* .text.lcd_init* .text.lcd_spi_init* .text.lcd_set_columns* .text.ResetController* .text.lcd_clear* .text.PinSetBit*)
+        *i2ckbd.c.o(.text.init_i2c_kbd* .text.kbd_log* .text.kbd_failed* .text.recover_i2c_kbd* .text.I2C_Send_RegData*)
+        *klog.c.o(.text.klog_start* .text.klog_sys_read* .text.blank* .text.slot_number*)
+        *devtty.c.o(.text.devtty_init* .text.devtty_early_init* .text.devtty_defconfig* .text.plt_tty_ioctl* .text.tty_setup*)
+        *rawuart.c.o(.text.rawuart_setup* .text.rawuart_init* .text.rawuart_early_init* .rodata.*)
+        *beep.c.o(.text.beep_ioctl* .text.beep_setup*)
+        *core1.c.o(.text.core1_init*)
+
+        /* Messages and errors */
+        *devio.c.o(.text.kputunum* .text.kprintf* .text.kputhex* .text.kputs* .text.kputchar*)
+        *main.c.o(.text.fatal_exception_handler*)
+        *preempt.c.o(.text.kill_foreground* .text.fault_in_program* .text.fault_handler* .text.reset_tty* .text.preempt_init*)
+        *misc.c.o(.text.plt_reboot* .text.plt_monitor* .text.plt_dev_ioctl*)
+        *process.c.o(.text.fpanic* .text.exec_or_die*)
+
+        /* Rare system calls */
+        *syscall_other.c.o(.text._umount* .text.do_umount* .text._mount* .text._uadmin* .text._nice* .text._mkdir* .text._rmdir* .text._rename* .text._profil* .text._acct* .text._setpgrp* .text._sched_yield*)
+        *syscall_fs3.c.o(.text._flock* .text._uname* .text._ftruncate* .text._link*)
+        *syscall_fs2.c.o(.text._utime* .text._mknod* .text.*chown* .text.*chmod* .text._chroot* .text._statfs* .text._fchdir* .text._sync*)
+        *syscall_proc.c.o(.text._setuid* .text._setgid* .text._stime*)
+        *syscall_net.c.o(.text.*)
+        *filesys.c.o(.text.fmount* .text.newfstab* .text.corrupt_fs*)
+        *syscall_other.c.o(.rodata.*)
+
+        /* The Pico SDK: setting up, and its printf */
+        *irq.c.o(.text.irq_add_shared_handler* .text.irq_remove_handler* .text.irq_add_tail_to_free_list* .text.irq_set_exclusive_handler* .text.resolve_j_16*)
+        *pico_printf/printf.c.o(.text.*)
+        *stdio.c.o(.text.*)
+        *stdio_uart.c.o(.text.*)
+        *uart.c.o(.text.uart_*)
+        *i2c.c.o(.text.i2c_init* .text.i2c_deinit* .text.i2c_set_baudrate*)
+        *spi.c.o(.text.spi_init* .text.spi_deinit*)
+        *pio.c.o(.text.*)
+        *claim.c.o(.text.*)
+        *multicore.c.o(.text.multicore_launch* .text.multicore_reset* .text.multicore_lockout*)
+        *watchdog.c.o(.text.*)
+
+        /* USB: only when something is plugged in */
+        *usbdescriptors.c.o(.text.* .rodata.*)
+        *usbd.c.o(.text.tud_rhport_init* .text.configuration_reset* .text.usbd_open_edpt_pair* .text.usbd_edpt_open* .text.process_*)
+        *usbd_control.c.o(.text.*)
+        *cdc_device.c.o(.text.cdcd_open* .text.cdcd_control_xfer_cb* .text.cdcd_init* .text.cdcd_reset* .text.cdcd_deinit*)
+        *dcd_rp2040.c.o(.text.dcd_init* .text.dcd_edpt_open* .text.hw_endpoint_init* .text.hw_endpoint_alloc* .text.dcd_edpt_stall* .text.dcd_edpt_clear_stall*)
+        *rp2040_usb.c.o(.text.rp2040_usb_init*)
+        *tusb.c.o(.text.*init*)
+        . = ALIGN(4);
+    } > TEXT_STORE
+}

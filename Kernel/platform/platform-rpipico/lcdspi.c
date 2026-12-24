@@ -1235,8 +1235,11 @@ void pico_lcd_init() {
 #endif
 }
 
+// The display needs CS to stay high for at least 40 ns, or it can miss what comes
+// next. The compiler can make the code around this faster than that.
 void lcd_spi_raise_cs(void) {
     gpio_put(Pico_LCD_CS, 1);
+    busy_wait_at_least_cycles(32);
 }
 
 void lcd_spi_lower_cs(void) {
@@ -1262,7 +1265,7 @@ void spi_write_data24(uint32_t data) {
     gpio_put(Pico_LCD_DC, 1); // Data mode
     gpio_put(Pico_LCD_CS, 0);
     spi_write_blocking(Pico_LCD_SPI_MOD, data_array, 3);
-    gpio_put(Pico_LCD_CS, 1);
+    lcd_spi_raise_cs();
 }
 
 void spi_write_command(unsigned char data) {
@@ -1271,7 +1274,7 @@ void spi_write_command(unsigned char data) {
 
     spi_write_blocking(Pico_LCD_SPI_MOD, &data, 1);
 
-    gpio_put(Pico_LCD_CS, 1);
+    lcd_spi_raise_cs();
 }
 
 void spi_write_cd(unsigned char command, int data, ...) {

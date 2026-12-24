@@ -32,7 +32,7 @@ struct console_buf_t
 	uint8_t buffer[CONFIG_CONSOLE_BUF_LEN];
 	uint8_t rindex;
 	uint8_t windex;
-	uint8_t len;
+	volatile uint8_t len;	/* the other processor changes it */
 };
 
 struct console_t
@@ -43,7 +43,7 @@ struct console_t
 };
 
 static struct console_t usb_console_table[NUM_DEV_TTY_USB];
-int usb_host_connected;
+volatile int usb_host_connected;
 critical_section_t critical_section;
 
 static void console_buf_write(struct console_buf_t *buf, uint8_t b)

@@ -3,7 +3,9 @@
  *	file: thousands of random opens, pipes, removes and so on. Then run.sh
  *	checks the image with fsck.
  *
- *	fs IMAGE SEED STEPS
+ *	A second image is mounted on a directory, as the RAM disk is on /tmp.
+ *
+ *	fs IMAGE SEED STEPS IMAGE2
  */
 #include <kernel.h>
 #include <kdata.h>
@@ -32,17 +34,17 @@ struct sysinfoblk sysinfo;
 struct runload loadavg[3];
 uint16_t procmem;
 static struct p_tab proc;
-static int image, complaints;
+static int image[2], complaints;
 
 /* The real devio.c, on a disk that is the image */
 struct blkbuf bufpool[NBUFS];
 static long reads, writes;
 
-static int transfer(int write)
+static int transfer(int m, int write)
 {
 	long at = udata.u_block * 512L;
 	int n = udata.u_nblock * 512, r;
-	r = write ? pwrite(image, udata.u_dptr, n, at) : pread(image, udata.u_dptr, n, at);
+	r = write ? pwrite(image[m], udata.u_dptr, n, at) : pread(image[m], udata.u_dptr, n, at);
 	write ? writes++ : reads++;
 	if (r != n) {
 		printf("%s failed at block %d\n", write ? "write" : "read", udata.u_block);
@@ -50,13 +52,13 @@ static int transfer(int write)
 	}
 	return n;
 }
-static int disk_read(uint_fast8_t m, uint_fast8_t raw, uint_fast8_t f) { return transfer(0); }
-static int disk_write(uint_fast8_t m, uint_fast8_t raw, uint_fast8_t f) { return transfer(1); }
+static int disk_read(uint_fast8_t m, uint_fast8_t raw, uint_fast8_t f) { return transfer(m, 0); }
+static int disk_write(uint_fast8_t m, uint_fast8_t raw, uint_fast8_t f) { return transfer(m, 1); }
 static int disk_open(uint_fast8_t m, uint16_t f) { return 0; }
 /* As the card does. An error here would make rename stop half way. */
 static int disk_ioctl(uint_fast8_t m, uarg_t r, char *d) { return 0; }
 struct devsw dev_tab[1] = { { disk_open, no_close, disk_read, disk_write, disk_ioctl } };
-bool validdev(uint16_t dev) { return dev == root_dev; }
+bool validdev(uint16_t dev) { return dev < 2; }
 
 /* The kernel has nothing to say if all is well */
 void kputchar(uint_fast8_t c)
@@ -95,7 +97,8 @@ void rdtime32(uint32_t *t) { *t = ++clock_; }
 void wakeup(void *p) { }
 void psleep(void *p) { printf("would sleep\n"); exit(1); }
 extern arg_t _lseek(void), _ftruncate(void), _open(void), _close(void), _unlink(void), _pipe(void), _mkdir(void),
-	_rmdir(void), _rename(void), _link(void), _sync(void), _write(void), _read(void);
+	_rmdir(void), _rename(void), _link(void), _sync(void), _write(void), _read(void),
+	_mknod(void), _mount(void), _umount(void), _chdir(void);
 
 /* Starting a program holds three buffers while it reads the file. Enough of
    these take the 16 bit clock of the buffers past its end. */
@@ -107,7 +110,7 @@ static void like_exec(void)
 	for (i = 0; i < 3; i++)
 		t[i] = tmpbuf();
 	for (i = 0; i < 12; i++)
-		brelse(bread(root_dev, 100 + rand() % 200, 0));
+		brelse(bread(rand() & 1, 100 + rand() % 200, 0));
 	for (i = 0; i < 3; i++)
 		tmpfree(t[i]);
 	execs++;
@@ -130,6 +133,16 @@ static int call(arg_t (*f)(void), uarg_t a, uarg_t b, uarg_t c)
 }
 
 #define A(x) ((uarg_t)(x))
+
+/* The first letter of the name in a path */
+static char *letter(char *p)
+{
+	char *r = p;
+	for (; *p; p++)
+		if (*p == '/')
+			r = p + 1;
+	return r;
+}
 
 /* One big file, against a copy of what it should hold. The blocks after the
    first 18, and after the first 274, are found in other ways. */
@@ -185,12 +198,14 @@ int main(int argc, char *argv[])
 {
 	static char a[40], b[40], data[3000], back[3000];
 	static struct filesys sb;
+	static const char *const where[] = { "", "/m", "/m/../m", "/m/.." };
 	int i, n, steps = atoi(argv[3]), fd[16], nfd = 0, made = 0;
 	int32_t p[2];
 
-	image = open(argv[1], 2);
+	image[0] = open(argv[1], 2);
+	image[1] = open(argv[4], 2);
 	srand(atoi(argv[2]));
-	pread(image, &sb, sizeof(sb), 512);
+	pread(image[0], &sb, sizeof(sb), 512);
 	for (i = 1; i < NMOUNTS; i++)
 		fs_tab[i].m_dev = NO_DEVICE;
 	fs_tab[0].m_dev = root_dev;
@@ -208,6 +223,12 @@ int main(int argc, char *argv[])
 	}
 	for (i = 0; i < 3000; i++)
 		data[i] = i * 7;
+	if (call(_mkdir, A("/m"), 0755, 0) || call(_mknod, A("/dev1"), 0060660, 1) ||
+	    call(_mount, A("/dev1"), A("/m"), 0)) {
+		printf("cannot mount, error %d\n", udata.u_error);
+		return 1;
+	}
+	complaints = 0;		/* it says what it mounts */
 	/* An empty pipe that is open while the kernel looks for free inodes */
 	call(_pipe, A(p), 0, 0);
 	for (i = 0; i < 160; i++) {
@@ -230,8 +251,9 @@ int main(int argc, char *argv[])
 			like_exec();
 		if (steps % 40 == 0)
 			big_file();
-		sprintf(a, "/t%d", rand() % 90);
-		sprintf(b, "/t%d", rand() % 90);
+		/* On one or the other, by way of .. too */
+		sprintf(a, "%s/t%d", where[rand() % 4], rand() % 90);
+		sprintf(b, "%s/t%d", where[rand() % 4], rand() % 90);
 		switch (rand() % 14) {
 		case 0: case 1: case 2: case 3:
 			if (nfd > 8)
@@ -269,11 +291,11 @@ int main(int argc, char *argv[])
 			call(_link, A(a), A(b), 0);
 			break;
 		case 11:
-			a[1] = 'd';
+			*letter(a) = 'd';
 			call(_mkdir, A(a), 0755, 0);
 			break;
 		case 12:
-			a[1] = 'd';
+			*letter(a) = 'd';
 			call(_rmdir, A(a), 0, 0);
 			break;
 		case 13:
@@ -287,6 +309,27 @@ int main(int argc, char *argv[])
 	}
 	while (nfd)
 		call(_close, fd[--nfd], 0, 0);
+	/* Different files, although their inode numbers are the same */
+	for (i = 0; i < 2; i++) {
+		n = call(_open, A(i ? "/m/which" : "/which"), O_CREAT | O_RDWR, 0644);
+		call(_write, n, A(i ? "B" : "A"), 1);
+		call(_close, n, 0, 0);
+	}
+	n = call(_rename, A("/which"), A("/m/moved"), 0);
+	if (n != -1 || udata.u_error != EXDEV)
+		printf("rename to another disk: %d\n", udata.u_error), complaints++;
+	call(_chdir, A("/m"), 0, 0);
+	n = call(_open, A("../which"), O_RDWR, 0);
+	if (n < 0 || call(_read, n, A(back), 1) != 1 || back[0] != 'A')
+		printf("wrong file by way of ..\n"), complaints++;
+	call(_close, n, 0, 0);
+	if (call(_umount, A("/dev1"), 0, 0) != -1 || udata.u_error != EBUSY)
+		printf("umount while in use\n"), complaints++;
+	call(_chdir, A("/"), 0, 0);
+	if (call(_umount, A("/dev1"), 0, 0))
+		printf("cannot umount, error %d\n", udata.u_error), complaints++;
+	if (call(_open, A("/m/which"), O_RDWR, 0) != -1)
+		printf("still there after umount\n"), complaints++;
 	for (n = i = 0; i < ITABSIZE; i++)
 		n += i_tab[i].c_refs;
 	call(_sync, 0, 0, 0);

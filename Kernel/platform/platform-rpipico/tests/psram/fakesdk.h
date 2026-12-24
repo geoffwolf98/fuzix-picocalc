@@ -44,6 +44,18 @@ typedef int irqflags_t;
 #define irqrestore(i)
 #define kprintf printf
 #define kputs(s) fputs(s, stdout)
+/* and of the kernel */
+#include <errno.h>
+#define BLKSIZE 512
+typedef uintptr_t uaddr_t;
+typedef uint_fast8_t (*transfer_function_t)(void);
+typedef struct { uint8_t driver_data; transfer_function_t transfer; uint32_t drive_lba_count; } blkdev_t;
+struct blkparam { uint8_t *addr; blkdev_t *blkdev; uint32_t lba; uint16_t nblock; bool is_read; };
+extern struct blkparam blk_op;
+struct fake_udata { int u_error; };
+extern struct fake_udata udata;
+blkdev_t *blkdev_alloc(void);
+uint_fast8_t blkdev_minor(blkdev_t *b);
 void put(uint32_t w);
 uint32_t get(void);
 #endif

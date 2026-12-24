@@ -18,7 +18,10 @@ swap
 programs that together need more than the memory
 .TP
 disk
-write, read, change and remove files. It also shows the speed.
+write, read, change and remove files on the card. It also shows the speed.
+.TP
+tmp
+the same in /tmp, if that is in memory
 .TP
 shell
 the shell
@@ -30,8 +33,8 @@ crash
 programs that go wrong on purpose. Each must be stopped without harm to the
 system. This is only done if you ask for it.
 .PP
-It works in /tmp/selftest, which it empties, and needs about 2 MB free. The
-results are also in /tmp/selftest.log.
+It works in /tmp/selftest and /var/tmp/selftest, which it empties, and needs
+about 2 MB free in both. The results are also in /var/tmp/selftest.log.
 .SH OPTIONS
 .TP
 \-v

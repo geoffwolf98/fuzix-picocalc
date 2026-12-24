@@ -29,7 +29,7 @@ void doexec(uaddr_t entrypoint)
 {
 	udata.u_insys = 0;	/* This way out misses the system call return */
 	asm volatile ("mov sp, %0\nisb\nbx %1"
-		:: "r" (udata.u_sp), "r" (entrypoint));
+		:: "r" (udata.u_sp), "r" (entrypoint) : "memory");
     __builtin_unreachable();
 }
 

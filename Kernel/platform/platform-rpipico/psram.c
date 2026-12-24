@@ -55,44 +55,50 @@ static uint32_t get(void)
 }
 #endif
 
-uint32_t psram_write(uint32_t addr, const uint32_t *from)
+uint32_t psram_write(uint32_t addr, const uint32_t *from, uint32_t bytes)
 {
-	const uint32_t *end = from + PSRAM_BLOCK / 4;
+	const uint32_t *end = from + bytes / 4;
 	uint32_t sum = 0;
-	int i;
+	int i, n = PIECE;
 
 	while (from < end) {
-		irqflags_t irq = di();
-		put((8 + PIECE * 8 - 1) << 16);
+		irqflags_t irq;
+		if (end - from < n)
+			n = end - from;
+		irq = di();
+		put((8 + n * 8 - 1) << 16);
 		put(WRITE | addr);
-		for (i = 0; i < PIECE; i++) {
+		for (i = 0; i < n; i++) {
 			uint32_t w = *from++;
 			put(w);
 			sum = (sum << 1 | sum >> 31) + w;
 		}
 		irqrestore(irq);
-		addr += PIECE * 4;
+		addr += n * 4;
 	}
 	return sum;
 }
 
-uint32_t psram_read(uint32_t addr, uint32_t *to)
+uint32_t psram_read(uint32_t addr, uint32_t *to, uint32_t bytes)
 {
-	uint32_t *end = to + PSRAM_BLOCK / 4;
+	uint32_t *end = to + bytes / 4;
 	uint32_t sum = 0;
-	int i;
+	int i, n = PIECE;
 
 	while (to < end) {
-		irqflags_t irq = di();
-		put((8 - 1) << 16 | (PIECE * 8 - 1));
+		irqflags_t irq;
+		if (end - to < n)
+			n = end - to;
+		irq = di();
+		put((8 - 1) << 16 | (n * 8 - 1));
 		put(FAST_READ | addr);
-		for (i = 0; i < PIECE; i++) {
+		for (i = 0; i < n; i++) {
 			uint32_t w = get();
 			*to++ = w;
 			sum = (sum << 1 | sum >> 31) + w;
 		}
 		irqrestore(irq);
-		addr += PIECE * 4;
+		addr += n * 4;
 	}
 	return sum;
 }
@@ -168,10 +174,10 @@ static bool test(uint32_t *buf)
 			for (j = 0; j < PSRAM_BLOCK / 4; j++)
 				/* also all lines changing at once */
 				buf[j] = round == 0 ? (i & 1 ? 0xF0F0F0F0 : 0x0F0F0F0F) ^ i : (x = rnd(x));
-			psram_write(test_block(i), buf);
+			psram_write(test_block(i), buf, PSRAM_BLOCK);
 		}
 		for (i = 0; i <= 12; i++) {
-			psram_read(test_block(i), back);
+			psram_read(test_block(i), back, PSRAM_BLOCK);
 			x = 0x9E3779B9 * (round * 13 + i + 1);
 			for (j = 0; j < PSRAM_BLOCK / 4; j++)
 				if (back[j] != (round == 0 ? (i & 1 ? 0xF0F0F0F0 : 0x0F0F0F0F) ^ i : (x = rnd(x))))
@@ -212,11 +218,11 @@ uint32_t psram_init(uint32_t *buf)
 found:
 	t = time_us_32();
 	for (w = 0; w < 16; w++)
-		psram_write(w * PSRAM_BLOCK, buf);
+		psram_write(w * PSRAM_BLOCK, buf, PSRAM_BLOCK);
 	w = time_us_32() - t;
 	t = time_us_32();
 	for (r = 0; r < 16; r++)
-		psram_read(r * PSRAM_BLOCK, buf);
+		psram_read(r * PSRAM_BLOCK, buf, PSRAM_BLOCK);
 	r = time_us_32() - t;
 	/* 64 kB in w us */
 	kprintf("PSRAM: %d kB, %d MHz, wait %d, write %d read %d KB/s\n", SIZE_KB,

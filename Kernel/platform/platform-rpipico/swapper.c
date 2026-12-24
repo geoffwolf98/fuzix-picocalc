@@ -5,6 +5,7 @@
 #include "config.h"
 #include "globals.h"
 #include "psram.h"
+#include "ramdisk.h"
 
 #undef DEBUG
 
@@ -30,39 +31,45 @@ struct mapentry
 static struct mapentry allocation_map[NUM_ALLOCATION_BLOCKS];
 
 /* Swap in the PSRAM, if there is one. It has a place for each process, with room
- * for all of the memory, as a program can grow past the 64kB that it starts in.
- * The sums tell if something comes back changed. */
+ * for 320kB, as a program can grow past the 64kB that it starts in. The rest of
+ * the PSRAM is the RAM disk. The sums tell if something comes back changed. */
 #define SWAP_PSRAM 0xfffe
-static uint32_t sums[PTABSIZE][NUM_ALLOCATION_BLOCKS];
+#define PSRAM_BLOCKS (NUM_ALLOCATION_BLOCKS < 80 ? NUM_ALLOCATION_BLOCKS : 80)
+static uint32_t sums[PTABSIZE][PSRAM_BLOCKS];
 
 /* On a disk there is only room for 64kB */
 #define DISK_BLOCKS (65536 / BLOCKSIZE)
 
 static int most_blocks(void)
 {
-    return swap_dev == 0xffff || swap_dev == SWAP_PSRAM ?
-        NUM_ALLOCATION_BLOCKS : DISK_BLOCKS;
+    if (swap_dev == 0xffff)
+        return NUM_ALLOCATION_BLOCKS;
+    return swap_dev == SWAP_PSRAM ? PSRAM_BLOCKS : DISK_BLOCKS;
 }
 
 static uint32_t psram_place(uint16_t map, int i)
 {
-    return (map*NUM_ALLOCATION_BLOCKS + i) * BLOCKSIZE;
+    return (map*PSRAM_BLOCKS + i) * BLOCKSIZE;
 }
 
 void psram_swap_init(void)
 {
     /* No program is there yet */
-    if (!psram_init((uint32_t*)(progbase + USERMEM - 2*BLOCKSIZE)))
+    uint32_t* buf = (uint32_t*)(progbase + USERMEM - 2*BLOCKSIZE);
+    uint32_t size = psram_init(buf) * 1024;
+    if (!size)
         return;
     for (int i=0; i<PTABSIZE; i++)
         swapmap_init(i);
     swap_dev = SWAP_PSRAM;
+    /* The rest is a disk */
+    ramdisk_init(psram_place(PTABSIZE, 0), size - psram_place(PTABSIZE, 0), buf);
 }
 
 static void block_out(uint16_t map, int i, void* p)
 {
     if (swap_dev == SWAP_PSRAM)
-        sums[map][i] = psram_write(psram_place(map, i), p);
+        sums[map][i] = psram_write(psram_place(map, i), p, BLOCKSIZE);
     else
         swapwrite(SWAPDEV, map*SWAP_SIZE + (i*(BLOCKSIZE>>BLKSHIFT)),
             BLOCKSIZE, (uaddr_t)p, 1);
@@ -78,7 +85,7 @@ static void block_in(uint16_t map, int i, void* p)
     }
     for (int tries=0; tries<8; tries++)
     {
-        if (psram_read(psram_place(map, i), p) == sums[map][i])
+        if (psram_read(psram_place(map, i), p, BLOCKSIZE) == sums[map][i])
             return;
         kprintf("PSRAM: bad block %d.%d, again\n", map, i);
     }

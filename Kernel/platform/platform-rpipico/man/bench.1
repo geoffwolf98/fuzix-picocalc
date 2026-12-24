@@ -1,0 +1,14 @@
+.TH BENCH 1 "PicoCalc" "FUZIX"
+.SH NAME
+bench \- measure how fast the system is
+.SH SYNOPSIS
+.B bench
+.SH DESCRIPTION
+Does several kinds of work for a second and a half each, and shows how much of
+it was done in one second. More is better, and k means thousands. Copies, reads
+and writes are in bytes. It needs 64 kB free in /tmp and in /var/tmp.
+.PP
+Run it with nothing else going on, and more than once: a few percent of
+difference means nothing.
+.SH SEE ALSO
+selftest(1), sdspeed(1)

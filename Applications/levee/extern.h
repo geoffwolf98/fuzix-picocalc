@@ -80,6 +80,8 @@ char rcb[], *rcp,		/* last modification command */
 extern
 int hshift,			/* columns the cursor line is slid sideways */
     keymode;			/* cursor keys: 0 command, 1 insert, 2 prompt */
+extern
+bool painting;			/* text goes in on the visual screen */
 #endif
 
 extern

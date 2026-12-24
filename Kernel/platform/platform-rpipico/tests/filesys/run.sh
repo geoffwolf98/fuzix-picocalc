@@ -14,15 +14,29 @@ sh -c "${CC:-gcc} -m32 -funsigned-char -w -g -O1 -fno-builtin -fno-stack-protect
 	$K/syscall_fs3.c $K/syscall_other.c" || exit 2
 dd if=/dev/zero of="$W/new" bs=512 count=8000 2>/dev/null
 "$S/mkfs" "$W/new" 64 8000 > "$W/mkfs" 2>&1 || { cat "$W/mkfs"; exit 2; }
-bad=0
+# The second one is made like /tmp in /etc/rc
+dd if=/dev/zero of="$W/new2" bs=512 count=6720 2>/dev/null
+"$S/mkfs" "$W/new2" 96 6720 > "$W/mkfs" 2>&1 || { cat "$W/mkfs"; exit 2; }
+one() {
+	D=$W/$1; mkdir "$D"
+	cp "$W/new" "$D/img"; cp "$W/new2" "$D/img2"
+	"$W/fs" "$D/img" $1 ${STEPS:-4000} "$D/img2" > "$D/out" 2>&1 || { echo "seed $1:"; tail -n 4 "$D/out"; touch "$D/bad"; }
+	for i in img img2; do
+		[ -e "$D/bad" ] && break
+		yes | timeout 20 "$S/fsck" "$D/$i" > "$D/fsck" 2>&1
+		if grep -v "^Device\|^Pass\|^Done\|Checking\|^$" "$D/fsck" | grep -q "${WORRY:-[Ff]ix\|[Bb]ad\|wrong\|lost\|not free\|[Mm]issing\|incorrect\|duplicate}"; then
+			echo "seed $1, fsck of $i:"; head -n 8 "$D/fsck"; touch "$D/bad"
+		fi
+	done
+	[ -n "$SHOW" ] && cat "$D/out" "$D/fsck"
+	rm -f "$D/img" "$D/img2"
+}
+# A few seeds at once
 for seed in $(seq 1 ${SEEDS:-30}); do
-	cp "$W/new" "$W/img"
-	"$W/fs" "$W/img" $seed ${STEPS:-4000} > "$W/out" 2>&1 || { echo "seed $seed:"; tail -n 4 "$W/out"; bad=$((bad+1)); continue; }
-	yes | timeout 10 "$S/fsck" "$W/img" > "$W/fsck" 2>&1
-	if grep -v "^Device\|^Pass\|^Done\|Checking\|^$" "$W/fsck" | grep -q "${WORRY:-[Ff]ix\|[Bb]ad\|wrong\|lost\|not free\|[Mm]issing\|incorrect\|duplicate}"; then
-		echo "seed $seed, fsck:"; head -n 8 "$W/fsck"; bad=$((bad+1))
-	fi
+	one $seed &
+	[ $((seed % ${JOBS:-6})) = 0 ] && wait
 done
-[ -n "$SHOW" ] && cat "$W/out" "$W/fsck"
+wait
+bad=$(ls "$W"/*/bad 2>/dev/null | wc -l)
 echo "$bad of ${SEEDS:-30} seeds failed"
 [ $bad = 0 ]

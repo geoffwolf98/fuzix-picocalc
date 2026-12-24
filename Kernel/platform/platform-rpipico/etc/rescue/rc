@@ -1,0 +1,7 @@
+
+umask 022
+setdate -a
+# This disk is read only. /tmp is in memory
+echo y | mkfs -f /dev/hdd 96 6720 >/dev/null 2>&1 && mount /dev/hdd /tmp && chmod 1777 /tmp
+font 64
+battery

@@ -125,7 +125,9 @@ make a directory `FUZIX` on the card and copy `FUZIX.IMG` into it.
         /FUZIX/SWAP.IMG       /dev/hdb   swap (optional)
         /FUZIX/RESCUE.IMG     /dev/hdc   read only rescue root (optional)
 
-The rescue image is used as root if `FUZIX.IMG` is missing or unusable. FUZIX
+The rescue image is used as root if `FUZIX.IMG` is missing or unusable. Run
+`./mkrescue.sh` to make it (4 MB). It is read only, and its welcome text says how
+to check and mount `FUZIX.IMG` from there. FUZIX
 only ever writes inside these files, and in this mode the card itself is not
 available as a device. If neither root image exists, the partition scheme below
 is used instead.
@@ -140,7 +142,11 @@ partition of an MBR partitioned card. Filesystems can be up to 32MB.
 
 ## Userland
 
-The Pico Fuzix port runs generic Cortex M0 ELF pie binaries, which are
+For the Pico 2, the programs and the library are built for its Cortex-M33
+(`ARMM0_CPU` in the Makefile), without the floating point unit: the kernel does
+not save its registers. Such programs do not run on the first Pico.
+
+For the Pico, Fuzix runs generic Cortex M0 ELF pie binaries, which are
 theoretically portable to other ARM or Cortex devices, but this hasn't been
 tried yet. There's 64kB available for both code and data; the system call
 interface uses `svc`.
@@ -188,6 +194,13 @@ Swap:     2048            0         2048
 You can't turn swap off again.
 
 You probably can swap to the NAND flash, but it's a terrible idea.
+
+## /tmp in memory
+
+On the PicoCalc the part of the PSRAM that swap leaves free is a disk of 3360 kB,
+`/dev/hdd` (`ramdisk.c`). `/etc/rc` puts an empty filesystem on it at each start
+and mounts it as `/tmp`, so **what is in `/tmp` is gone when you switch off**. For
+temporary files that have to stay, there is `/var/tmp` on the card.
 
 ## Issues
 

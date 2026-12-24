@@ -71,6 +71,21 @@ static void timer_tick_cb(unsigned alarm)
 extern void netdev_init(void);
 #endif
 
+#ifdef CONFIG_PICOCALC
+/* Some of the kernel runs from the flash, see ld/. How fast that is depends on
+ * how the loader left it. */
+static void flash_speed(void)
+{
+    /* Past the cache */
+    const volatile uint32_t *p = (const volatile uint32_t *)XIP_NOCACHE_NOALLOC_BASE;
+    uint32_t t = time_us_32();
+    for (int i = 0; i < 4096; i++)
+        p[i];
+    t = time_us_32() - t;
+    kprintf("flash: %d KB/s\n", (int)(16000000 / (t + 1)));
+}
+#endif
+
 void device_init(void)
 {
     /* Timer interrup must be initialized before blcok devices.
@@ -92,6 +107,7 @@ void device_init(void)
     sd_rawinit();
     devsd_init();
 #ifdef CONFIG_PICOCALC
+    flash_speed();
     psram_swap_init();
 #endif
 }

@@ -9,13 +9,41 @@ SD card slot.
 `/FUZIX/FUZIX.IMG`. There is nothing to partition, nothing to write to a raw
 device, and your other files and programs stay where they are.
 
-> Work in progress. Keep a copy of anything on the card that matters to you.
+> [!WARNING]
+> **This could corrupt your SD card. Back up the whole card first, or use a
+> spare one.**
+> This is experimental software. FUZIX writes directly to the card's sectors.
+> It is meant to write only inside its own files, but a bug, a bad connection
+> or losing power could damage other files on the card, or the whole card. You
+> use it at your own risk.
+>
+> Always type `halt` before you switch off or take the card out.
+>
+> **Updating?** A new `FUZIX.IMG` replaces every file you made in FUZIX.
+> Rename the old one to `FUZIX.OLD` first.
+
+## How this differs from the main FUZIX
+
+**The disk is an ordinary file on the SD card, so the card doesn't need repartitioning.**
+
+| | Main FUZIX, Raspberry Pi Pico version | This version |
+|---|---|---|
+| Where FUZIX's disk lives | In the Pico's flash memory, or in its own partition on the SD card | In one normal file, `/FUZIX/FUZIX.IMG`, on a FAT32 card |
+| Setting up a card | Partition it on a computer, then write the image to the partition with `dd` | Copy the file on, like any other |
+| The rest of the card | Shares the card only if you make room by partitioning | Your other files and programs stay where they are |
+| Backing up or updating | Read or write the raw partition | Copy the file |
+| Swap | A second partition, turned on by hand | The PicoCalc's PSRAM, with no setup |
+| Sharing the processor | Cooperative: a program keeps the processor until it makes a system call | Programs are forced to take turns, so one that uses all the processor time and never makes a system call should not hang the system |
+
+It also uses the PicoCalc's own screen, keyboard, battery reading and SD card slot, where the main version uses a serial or USB console. The PicoCalc support builds on [Wez Furlong's version](https://github.com/wez/FUZIX).
 
 ## What you need
 
 - A PicoCalc with a Raspberry Pi Pico 2 W. No other board has been tested.
 - An SD card formatted as FAT32, with about 35 MB free.
-- A Linux computer to build it. There are no ready made downloads yet.
+- The ready made files from the
+  [releases page](https://github.com/geoffwolf98/fuzix-picocalc/releases), or a
+  Linux computer to build them.
 
 ## Build
 
@@ -61,8 +89,9 @@ The card should then look like this. Only `FUZIX.IMG` is required in `/FUZIX`.
 /FUZIX/FUZIX.IMG      the filesystem
 /FUZIX/LOG.TXT        kernel messages from the last four starts (optional)
 /FUZIX/SWAP.IMG       swap space on the card, only if the PSRAM is not used
-/FUZIX/RESCUE.IMG     a second filesystem, used if the first is missing or
-                      unusable (optional, not yet tested)
+/FUZIX/RESCUE.IMG     a small read only filesystem, used if the first is
+                      missing or unusable. Made by mkrescue.sh (optional,
+                      not yet tested on a PicoCalc)
 /pico2-apps/fuzix.uf2 the kernel, if you use a loader
 ```
 

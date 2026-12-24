@@ -1,0 +1,10 @@
+
+FUZIX RESCUE DISK: FUZIX.IMG was not used.
+This disk is read only. Your own is /dev/hda.
+
+  dmesg | less          why it was not used
+  fsck /dev/hda         check and repair it
+  mount /dev/hda /mnt   your files, in /mnt
+  umount /dev/hda       when you have finished
+  halt                  then switch off
+

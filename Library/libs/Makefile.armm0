@@ -2,8 +2,12 @@ CC = arm-none-eabi-gcc
 AR = arm-none-eabi-ar
 PLATFORM = armm0
 export PLATFORM
-CC_OPT = -mcpu=Cortex-M0plus -ffunction-sections -fdata-sections -fno-strict-aliasing -fomit-frame-pointer -fno-builtin -Wall -g -Os -c -I../include 
-ASM_OPT = -g
+# A platform can ask for a later processor. Without -mword-relocations the
+# compiler may use pairs of instructions for addresses that the loader can't change.
+ARMM0_CPU ?= -mcpu=Cortex-M0plus
+CC_OPT = $(ARMM0_CPU) -ffunction-sections -fdata-sections -fno-strict-aliasing -fomit-frame-pointer -fno-builtin -Wall -g -Os -c -I../include 
+# Any of the processors can run these
+ASM_OPT = -g -mcpu=cortex-m0plus -mthumb
 # copied in from kernel tree
 KRN_HEADERS = userstructs.h
 KRN_HEADERS_SRC = $(addprefix ../../Kernel/include/,$(KRN_HEADERS))

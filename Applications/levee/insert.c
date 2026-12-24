@@ -42,8 +42,10 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
     if (openflag != 0) {	/* opening a line above || below */
 	if (openflag<0 && bufmax>0 && curr<bufmax) {
 	    curr = 1+lend;
+#if WINSIZE == 0
 	    if (visual)
 		strput("\n");
+#endif
 	}
 	else {			/* open above current line */
 	    (*yp)--;
@@ -51,6 +53,10 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 	}
 	if (autoindent)
 	    currDLE = findDLE(lstart, &i, skipws(lstart),0);
+#if WINSIZE
+	if (!visual)
+	    mvcur(-1, currDLE);
+#else
 	if (visual)
 #if VT52
 	    if (OL) {
@@ -66,6 +72,7 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 		strput(CE);
 	    }
 	mvcur(-1, currDLE);
+#endif /*WINSIZE*/
     }
     else {
 	if (autoindent)
@@ -85,16 +92,32 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
     cp = curr;
 #if WINSIZE
     keymode = 1;
+    painting = visual;
 #endif
     do {				/* Insert loop */
 	Dflag = (cp==0 || core[cp-1]==EOL);
 	do {
+#if WINSIZE
+	    if (painting) {
+		gapview(cp, endd, openflag, Dflag ? currDLE : 0);
+		if (macro < 0)
+		    paint(cp);
+	    }
+#endif
 	    if (Dflag)
 		while ((cmd=peekc()) == 0x14 || cmd == 0x04) {	/* handle ^T, ^D */
 		    if (readchar() == 0x14)
 			currDLE = min(COLS,currDLE+shiftwidth);
 		    else
 			currDLE = max(0,currDLE-shiftwidth);
+#if WINSIZE
+		    if (painting) {
+			gapview(cp, endd, openflag, currDLE);
+			if (macro < 0)
+			    paint(cp);
+		    }
+		    else
+#endif
 		    mvcur(-1, currDLE);
 		}
 	} while (!(c = line(core, cp, endd-INSROOM, &len)));
@@ -117,7 +140,11 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 	cp += len;
 	if (c == EOL) {		/* Diddle-Diddle */
 	    core[cp++] = EOL;		/* add in a \n */
+	    if (!autoindent)		/* reset currDLE? */
+		currDLE = 0;
 #if WINSIZE
+	    if (painting)
+		continue;		/* that puts it on the screen */
 	    if (curpos.x < COLS)
 #endif
 	    strput(CE);				/* clear this line */
@@ -135,13 +162,12 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 		else
 		    strput(CE);
 	    }
-	    if (!autoindent)		/* reset currDLE? */
-		currDLE = 0;
 	    mvcur(-1, currDLE);
 	}
     } while (c != ESC && cp <= endd-INSROOM-INSSIZE);
 #if WINSIZE
     keymode = 0;
+    painting = NO;
 #endif
     *dp = cp;					/* start display here */
 

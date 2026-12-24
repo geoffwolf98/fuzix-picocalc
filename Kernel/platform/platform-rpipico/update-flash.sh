@@ -10,7 +10,7 @@ FSSIZE=2547
 
 rm -f ${IMG}
 ../../../Standalone/mkfs ${IMG} 32 $FSSIZE
-../../../Standalone/ucp ${IMG} <<EOF
+../../../Standalone/ucp ${IMG} > ${IMG}.log 2>&1 <<EOF
 cd /
 mkdir bin
 mkdir dev
@@ -32,6 +32,8 @@ chmod 0700 root
 mkdir /usr/man
 mkdir /usr/man/man1
 mkdir /var/run
+mkdir /var/tmp
+chmod 01777 /var/tmp
 
 cd /usr
 mkdir lib
@@ -132,7 +134,7 @@ bget ../../../Applications/util/ed
 bget ../../../Applications/util/env
 bget ../../../Applications/util/false
 bget ../../../Applications/util/fdisk
-bget ../../../Applications/util/fforth
+#bget ../../../Applications/util/fforth
 bget ../../../Applications/util/fgrep
 bget ../../../Applications/util/free
 bget ../../../Applications/util/fsck
@@ -146,7 +148,7 @@ bget ../../../Applications/util/ll
 bget ../../../Applications/util/logname
 bget ../../../Applications/util/ls
 bget ../../../Applications/util/man
-bget ../../../Applications/util/marksman
+#bget ../../../Applications/util/marksman
 bget ../../../Applications/util/mkdir
 bget ../../../Applications/util/mkfs
 bget ../../../Applications/util/mkfifo
@@ -225,13 +227,14 @@ bget utils/awk/awk
 bget utils/top
 bget utils/font
 bget utils/beep
-bget utils/sdspeed
+#bget utils/sdspeed
 bget utils/battery
+#bget utils/bench
 bget utils/selftest
 bget utils/vi
-bget ../../../Applications/util/vile
-bget ../../../Applications/util/fleamacs
-bget ../../../Applications/util/less
+#bget ../../../Applications/util/vile
+#bget ../../../Applications/util/fleamacs
+bget utils/less
 
 chmod 0755 banner
 chmod 0755 basename
@@ -258,7 +261,7 @@ chmod 0755 ed
 chmod 0755 env
 chmod 0755 false
 chmod 0755 fdisk
-chmod 0755 fforth
+#chmod 0755 fforth
 chmod 0755 fgrep
 chmod 0755 free
 chmod 0755 fsck
@@ -272,7 +275,7 @@ chmod 0755 ll
 chmod 0755 logname
 chmod 0755 ls
 chmod 0755 man
-chmod 0755 marksman
+#chmod 0755 marksman
 chmod 0755 mkdir
 chmod 0755 mkfs
 chmod 0755 mkfifo
@@ -347,19 +350,20 @@ chmod 0755 awk
 chmod 0755 top
 chmod 0755 font
 chmod 0755 beep
-chmod 0755 sdspeed
+#chmod 0755 sdspeed
 chmod 0755 battery
+#chmod 0755 bench
 chmod 0755 selftest
 chmod 0755 picoctl
 chmod 0755 dmesg
 chmod 0755 loader
 chmod 0755 clear
 chmod 0755 vi
-chmod 0755 vile
-chmod 0755 fleamacs
+#chmod 0755 vile
+#chmod 0755 fleamacs
 chmod 0755 less
 ln clear cls
-ln fleamacs emacs
+#ln fleamacs emacs
 ln cp mv
 ln cp ln
 ln reboot halt
@@ -378,7 +382,7 @@ bget ../../../Applications/V7/cmd/col
 bget ../../../Applications/V7/cmd/comm
 bget ../../../Applications/V7/cmd/cron
 bget ../../../Applications/V7/cmd/crypt
-bget ../../../Applications/V7/cmd/dc
+#bget ../../../Applications/V7/cmd/dc
 bget ../../../Applications/V7/cmd/dd
 bget ../../../Applications/V7/cmd/deroff
 bget ../../../Applications/V7/cmd/diff
@@ -410,7 +414,7 @@ chmod 0755 col
 chmod 0755 comm
 chmod 0755 cron
 chmod 0755 crypt
-chmod 0755 dc
+#chmod 0755 dc
 chmod 0755 dd
 chmod 0755 deroff
 chmod 0755 diff
@@ -446,8 +450,6 @@ chmod 0644 levee.1
 #chmod 0644 cu.1
 #bget ../../../Applications/util/date.1
 #chmod 0644 date.1
-#bget ../../../Applications/util/less.1
-#chmod 0644 less.1
 #bget ../../../Applications/util/man.1
 #chmod 0644 man.1
 #bget ../../../Applications/util/mkdir.1
@@ -510,7 +512,11 @@ chmod 0644 levee.1
 #bget man/sdspeed.1
 #chmod 0644 sdspeed.1
 #bget man/battery.1
+#bget man/bench.1
+#bget man/less.1
 #chmod 0644 battery.1
+#chmod 0644 bench.1
+#chmod 0644 less.1
 #bget man/selftest.1
 #chmod 0644 selftest.1
 #chmod 0644 beep.1
@@ -856,7 +862,7 @@ cd /usr/games
 #bget ../../../Applications/games/adv14a
 #bget ../../../Applications/games/adv14b
 #bget ../../../Applications/games/advint
-bget ../../../Applications/games/cowsay
+#bget ../../../Applications/games/cowsay
 #bget ../../../Applications/games/fortune
 #bget ../../../Applications/games/fortune.dat
 #bget ../../../Applications/games/hamurabi
@@ -897,7 +903,7 @@ bget ../../../Applications/games/cowsay
 #chmod 0755 adv14a
 #chmod 0755 adv14b
 #chmod 0755 advint
-chmod 0755 cowsay
+#chmod 0755 cowsay
 #chmod 0755 fortune
 #chmod 0644 fortune.dat
 #chmod 0755 hamurabi
@@ -936,14 +942,14 @@ chmod 0755 cowsay
 #bget ../../../Applications/MWC/cmd/ttt
 #chmod 0755 ttt
 
-bget ../../../Applications/cave/advent
-chmod 0755 advent
+#bget ../../../Applications/cave/advent
+#chmod 0755 advent
 
 cd /usr/games
 mkdir lib
 cd lib
-bget ../../../Applications/cave/advent.db
-chmod 0644 advent.db
+#bget ../../../Applications/cave/advent.db
+#chmod 0644 advent.db
 
 cd /usr/lib
 #mkdir trek
@@ -964,5 +970,14 @@ chmod 0644 makeactions
 #chmod 0755 startrek.logo
 
 EOF
+
+# ucp carries on after an error, such as a full disk
+if [ -s ${IMG}.log ]; then
+	sort ${IMG}.log | uniq -c
+	rm ${IMG} ${IMG}.log
+	echo "${IMG} is not complete: deleted"
+	exit 1
+fi
+rm ${IMG}.log
 
 ../../../Standalone/fsck -a ${IMG}

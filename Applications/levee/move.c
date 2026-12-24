@@ -120,9 +120,15 @@ findCP(int curp, int *newpos, cmdtype cmd)
 
     case PAGE_MIDDLE:
 	curp = ptop;
+#if WINSIZE
+	count = (LINES-1)/2;
+	while ((count -= linerows(curp)) >= 0 && fseekeol(curp) < bufmax-1)
+	   curp = 1+fseekeol(curp);
+#else
 	count = 12;
 	while (count-- > 0 && curp < bufmax)
 	   curp = 1+fseekeol(curp);
+#endif
 	*newpos = skipws(curp);
 	break;
 
@@ -198,6 +204,7 @@ movearound(cmdtype cmd)
 		if (cp < lstart || cp > lend) {
 		    lstart = bseekeol(curr);
 		    lend   = fseekeol(curr);
+#if WINSIZE == 0			/* paint() moves the window */
 		    if (curr < ptop) {
 			if (canUPSCROLL && ok_to_scroll(curr, ptop)) {
 			    scrollback(curr);
@@ -220,6 +227,7 @@ movearound(cmdtype cmd)
 		    }
 		    else
 			yp = setY(curr);
+#endif
 		}
 	    }
 	    else
@@ -229,7 +237,9 @@ movearound(cmdtype cmd)
 	    error();
 	break;
     }
+#if WINSIZE == 0
     mvcur(yp, xp);
+#endif
 }
 
 int PROC

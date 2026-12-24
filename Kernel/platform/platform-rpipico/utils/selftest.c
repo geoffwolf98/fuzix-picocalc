@@ -2,7 +2,8 @@
  *	selftest: check the commands, shell, C library, kernel and disk.
  *
  *	The same program runs on the PicoCalc, and on a PC by way of
- *	tests/commands.sh. It only touches its own directory in /tmp.
+ *	tests/commands.sh. It only touches its own directories in /tmp and
+ *	/var/tmp. On the PicoCalc /tmp is in memory and /var/tmp on the card.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +24,10 @@
 #ifndef DIR_
 #define DIR_ "/tmp/selftest"
 #endif
-#define LOG DIR_ ".log"
+#ifndef VAR_
+#define VAR_ "/var/tmp/selftest"
+#endif
+#define LOG VAR_ ".log"	/* there it survives a crash */
 #define OUT "zz.out"
 #define LIMIT 60		/* seconds for one command */
 
@@ -692,7 +696,7 @@ static long now(void)
 	return (long)(t.tv_sec % 100000L) * 1000 + t.tv_nsec / 1000000L;
 }
 
-static void disk(void)
+static void try_disk(void)
 {
 	static unsigned char gen[BLOCKS];
 	int fd, i, b, ok;
@@ -766,6 +770,26 @@ static void disk(void)
 	result("60 files in a directory", ok);
 }
 
+static void disk(void)
+{
+	if (chdir(VAR_) == 0) {
+		try_disk();
+		if (chdir(DIR_) == 0)
+			return;
+	}
+	result("change directory", 0);
+}
+
+static void tmp(void)
+{
+	struct stat a, b;
+
+	if (stat(DIR_, &a) || stat(VAR_, &b) || a.st_dev == b.st_dev)
+		say("      /tmp is not a disk of its own here\n");
+	else
+		try_disk();
+}
+
 /* ---- */
 
 /* Remove what is in a directory, and what is in the directories there */
@@ -816,24 +840,33 @@ static const struct {
 	{"kernel", kernel},
 	{"swap", swap},
 	{"disk", disk},
+	{"tmp", tmp},
 	{"shell", run_shell},
 	{"commands", run_commands},
 	{"crash", crash},
 	{NULL, NULL}
 };
 
-static int prepare(void)
+/* It has to be a real directory of ours, as it gets emptied */
+static int own(const char *dir)
 {
 	struct stat st;
-	int i;
 
-	/* It has to be a real directory of ours, as it gets emptied */
-	if (mkdir(DIR_, 0700) == -1 && errno != EEXIST)
+	if (mkdir(dir, 0700) == -1 && errno != EEXIST)
 		return -1;
-	if (lstat(DIR_, &st) || !S_ISDIR(st.st_mode) || st.st_uid != geteuid() ||
-			chdir(DIR_))
+	if (lstat(dir, &st) || !S_ISDIR(st.st_mode) || st.st_uid != geteuid() ||
+			chdir(dir))
 		return -1;
 	empty(".", 2);
+	return 0;
+}
+
+static int prepare(void)
+{
+	int i;
+
+	if (own(VAR_) || own(DIR_))
+		return -1;
 	for (i = 0; files[i][0]; i++)
 		if (spew(files[i][0], files[i][1]))
 			return -1;
@@ -884,7 +917,7 @@ int main(int argc, char *argv[])
 			say(line);
 		}
 		if (prepare()) {
-			perror(DIR_);
+			perror("selftest: " DIR_ " or " VAR_);
 			return 2;
 		}
 		for (g = 0; groups[g].name; g++) {
@@ -907,6 +940,7 @@ int main(int argc, char *argv[])
 	empty(".", 2);
 	chdir("/");
 	rmdir(DIR_);
+	rmdir(VAR_);
 	if (failed)
 		sprintf(line, "%d of %d FAILED, see " LOG "\n", failed, total);
 	else

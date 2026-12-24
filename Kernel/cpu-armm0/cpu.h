@@ -38,22 +38,24 @@ typedef union {            /* this structure is endian dependent */
 #define __STRINGIFY(a) #a
 #endif
 
+/* The "memory" keeps the compiler from moving what has to be done with interrupts
+   off to before or after that */
 inline static uint32_t __hard_di(void)
 {
 	uint32_t ps;
 	asm volatile("mrs %0, PRIMASK" : "=r" (ps));
-	asm volatile("cpsid i");
+	asm volatile("cpsid i":::"memory");
 	return ps;
 }
 
 inline static void __hard_ei(void)
 {
-	asm volatile("cpsie i");
+	asm volatile("cpsie i":::"memory");
 }
 
 inline static void __hard_irqrestore(uint32_t ps)
 {
-	asm volatile("msr PRIMASK, %0" :: "r" (ps));
+	asm volatile("msr PRIMASK, %0" :: "r" (ps) : "memory");
 }
 
 #define barrier() asm volatile("":::"memory")

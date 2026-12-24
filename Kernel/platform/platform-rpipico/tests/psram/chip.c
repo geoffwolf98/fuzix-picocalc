@@ -7,6 +7,7 @@
 #include <string.h>
 #include "hardware/pio.h"
 #include "psram.c"
+#include "ramdisk.c"
 
 pio_hw_t pio_hw;
 static const uint16_t *program;
@@ -169,6 +170,74 @@ void pio_sm_init(PIO p, uint sm, uint at, const pio_sm_config *c)
 void pio_sm_set_enabled(PIO p, uint sm, bool o) { on = o; }
 
 static uint32_t buf[2048];
+struct blkparam blk_op;
+struct fake_udata udata;
+static blkdev_t disk;
+static int slot;
+blkdev_t *blkdev_alloc(void) { return &disk; }
+uint_fast8_t blkdev_minor(blkdev_t *b) { return slot; }
+
+/* The RAM disk, against a copy of what should be on it */
+#define BASE (4800 * 1024)
+static uint8_t copy_of[RAMDISK_SECTORS * 512], *before;
+static int sector(int lba, void *p, bool is_read)
+{
+	blk_op.lba = lba; blk_op.addr = p; blk_op.is_read = is_read; blk_op.blkdev = &disk; blk_op.nblock = 1;
+	udata.u_error = 0;
+	return disk.transfer();
+}
+static int test_disk(void)
+{
+	static uint32_t some[130];
+	int i, j, lba, bad = 0;
+
+	/* Not when it is another letter, or has no room */
+	memset(&disk, 0, sizeof(disk));
+	slot = 16; ramdisk_init(BASE, (8 << 20) - BASE, buf);
+	if (disk.transfer) { puts("  disk with another letter"); bad++; }
+	slot = 48; ramdisk_init(BASE, 3000 * 1024, buf);
+	if (disk.transfer) { puts("  disk without room"); bad++; }
+	before = malloc(BASE); memcpy(before, mem, BASE);
+	ramdisk_init(BASE, (8 << 20) - BASE, buf);
+	if (!disk.transfer || disk.drive_lba_count != RAMDISK_SECTORS) { puts("  no disk"); return 1; }
+	memset(copy_of, 0, sizeof(copy_of));
+	for (i = 0; i < 6000; i++) {
+		uint8_t *p = (uint8_t *)some + rand() % 4;	/* any address */
+		lba = i < 40 ? RAMDISK_SECTORS - 1 - i / 2 : rand() % RAMDISK_SECTORS;
+		if (rand() & 1) {
+			for (j = 0; j < 512; j++) p[j] = rand();
+			if (sector(lba, p, false) != 1) bad++;
+			memcpy(copy_of + lba * 512, p, 512);
+		} else if (sector(lba, p, true) != 1 || memcmp(p, copy_of + lba * 512, 512)) bad++;
+	}
+	for (lba = 0; lba < RAMDISK_SECTORS; lba++)
+		if (sector(lba, some, true) != 1 || memcmp(some, copy_of + lba * 512, 512)) bad++;
+	if (memcmp(mem, before, BASE)) { puts("  the disk wrote into swap"); bad++; }
+	free(before);
+	return bad;
+}
+/* Damage has to give an error, not wrong data */
+static int test_damage(void)
+{
+	static uint32_t some[128];
+	int bad = 0;
+
+	memset(some, 0, 512);
+	sector(7, some, false);
+	mem[BASE + 7 * 512 + 100] ^= 4;
+	if (sector(7, some, true) || udata.u_error != EIO) { puts("  damage not seen"); bad++; }
+	sector(7, some, false);
+	mem[BASE + RAMDISK_SECTORS * 512 + 7 * 4] ^= 1;
+	if (sector(7, some, true)) { puts("  damaged sum not seen"); bad++; }
+	memset(mem, 0, sizeof(mem));
+	if (sector(8, some, true)) { puts("  all zeros not seen"); bad++; }
+	memset(mem, 255, sizeof(mem));
+	if (sector(8, some, true)) { puts("  all ones not seen"); bad++; }
+	present = false;
+	if (sector(8, some, true) || sector(8, some, false)) { puts("  no chip not seen"); bad++; }
+	present = true;
+	return bad;
+}
 static int one(const char *name, bool chip, bool in_qpi, int late, int fastest, int want_mhz)
 {
 	uint32_t size, a, b, sum;
@@ -186,11 +255,14 @@ static int one(const char *name, bool chip, bool in_qpi, int late, int fastest, 
 		int j;
 		a = rand() % 2048 * 4096; b = rand() % 2048 * 4096;
 		for (j = 0; j < 1024; j++) buf[j] = rand() * 2u;
-		sum = psram_write(a, buf);
-		if (b != a) psram_write(b, buf + 1024);
+		sum = psram_write(a, buf, 4096);
+		if (b != a) psram_write(b, buf + 1024, 4096);
 		memset(buf + 1024, 0, 4096);
-		if (psram_read(a, buf + 1024) != sum || memcmp(buf, buf + 1024, 4096)) bad++;
+		if (psram_read(a, buf + 1024, 4096) != sum || memcmp(buf, buf + 1024, 4096)) bad++;
 	}
+	i = test_disk();
+	if (i) printf("  RAM disk: %d wrong\n", i);
+	bad += i;
 	printf("  selected at most %d ns, apart at least %d ns, %d blocks wrong, %d problems\n",
 		(int)(longest * 20 / 3), (int)(shortest * 20 / 3), bad, problems);
 	return bad || problems || longest * 20 / 3 > 8000 || shortest * 20 / 3 < 50;
@@ -200,6 +272,7 @@ int main(void)
 {
 	int bad = 0;
 	bad += one("after power on", true, false, 0, 100, 37);
+	bad += test_damage();
 	bad += one("after a restart", true, true, 0, 100, 37);
 	bad += one("slow to answer", true, false, 1, 100, 37);
 	bad += one("very slow to answer", true, false, 2, 100, 37);

@@ -1,0 +1,3 @@
+killall
+umount /dev/hda 2>/dev/null
+reboot

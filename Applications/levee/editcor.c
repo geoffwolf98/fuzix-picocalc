@@ -148,8 +148,16 @@ bigreplace(void)
     if (move_to_undo(&undo, curr, tsiz))
 	if (SIZE - bufmax > tsiz) {	/* enough room for temp copy? */
 	    moveleft(&core[curr], &core[bufmax],lend-curr);
+#if WINSIZE
+	    wholeview();
+	    gapview(bufmax, -1, NO, 0);
+	    painting = YES;
+#endif
 	    if (line(core, curr, lend, &len) != ESC)
 		error();
+#if WINSIZE
+	    painting = NO;
+#endif
 	    newend = curr+len;
 	    moveright(&core[bufmax+len], &core[newend], lend-newend);
 	}
@@ -259,11 +267,13 @@ docommand(cmdtype cmd)
 		adjuster((cmdch == '<'), endp-1, oldc);
 		break;
 	    case CHANGE_C:
+#if WINSIZE == 0
 		if (endp <= pend+1) {
 		    mvcur(setY(endp-1), setX(endp-1));
 		    printch('$');
 		    mvcur(yp, xp);
 		}
+#endif
 		if (deletion(curr, endp))
 		    ok = ((newend = insertion(1, 0, &disp, &endY, TRUE)) >= 0);
 		else
@@ -293,7 +303,9 @@ docommand(cmdtype cmd)
 		    else /* if (cmd == I_AT_NONWHITE) */
 			curr = skipws(lstart);
 		    xp = setX(curr);
+#if WINSIZE == 0
 		    mvcur(yp,xp);
+#endif
 		}
 		newend = insertion(count, 0, &disp, &endY, TRUE);
 		ok = (newend >= 0);
@@ -344,6 +356,7 @@ docommand(cmdtype cmd)
     if (ok) {
 	setpos((newc<0)?newend:newc);
 	setend();
+#if WINSIZE == 0			/* paint() does it all */
 	if (curr < ptop || curr > pend) {
 	    yp = settop(12);
 	    redisplay(TRUE);
@@ -355,6 +368,7 @@ docommand(cmdtype cmd)
 	    else			/* refresh to end position */
 		lvrefresh(setY(disp), setX(disp), disp, newend, FALSE);
 	}
+#endif
 	if (curr >= bufmax && bufmax > 0) {	/* adjust off end of buffer */
 	    setpos(bufmax-1);
 	    yp = setY(curr);
@@ -372,7 +386,9 @@ docommand(cmdtype cmd)
 killredo:
 	rcb[0] = 0;
     }
+#if WINSIZE == 0
     mvcur(yp, xp);
+#endif
     if (xerox)
 	*rcp = 0;	/* terminate the redo */
     redoing = FALSE;
@@ -414,8 +430,13 @@ zdraw(char code)
     if (nl >= 0) {
 	curr = np;
 	yp = settop(nl);
+#if WINSIZE
+	setpos(curr);
+	clrprompt();
+#else
 	redisplay(TRUE);
 	mvcur(yp,xp);
+#endif
     }
     else
 	error();
@@ -478,6 +499,32 @@ scroll(bool down)
 
     if (count <= 0)
 	count = dofscroll;
+#if WINSIZE
+    /* count rows of the screen, so that no part of a long line is missed */
+    if (down) {
+	for (i = count; i > 0 && pend < bufmax-1; setend()) {
+	    i -= linerows(ptop);
+	    ptop = 1+fseekeol(ptop);
+	}
+	for (i = count; i > 0 && fseekeol(curr) < bufmax-1; ) {
+	    i -= linerows(bseekeol(curr));
+	    curr = 1+fseekeol(curr);
+	}
+    }
+    else {
+	for (i = count; i > 0 && ptop > 0; ) {
+	    ptop = bseekeol(ptop-1);
+	    i -= linerows(ptop);
+	}
+	curr = bseekeol(curr);
+	for (i = count; i > 0 && curr > 0; ) {
+	    curr = bseekeol(curr-1);
+	    i -= linerows(curr);
+	}
+	setend();
+    }
+    setpos(skipws(curr));
+#else
     strput(CURoff);
     if (down) {
 	curr = min(bufmax-1, nextline(TRUE, curr, count));
@@ -501,6 +548,7 @@ scroll(bool down)
     setpos(skipws(curr));	/* initialize new position - first nonwhite */
     yp = setY(curr);
     mvcur(yp, xp);		/* go there */
+#endif /*WINSIZE*/
 }
 
 exec_type PROC
@@ -517,21 +565,19 @@ editcore(void)
     }
     if (diddled || zotscreen)		/* redisplay? */
 	redisplay(FALSE);
+#if WINSIZE == 0
     mvcur(yp, xp);			/* and move the cursor */
+#endif
 
     for (;;) {
 	s_wrapped = 0;
 #if WINSIZE
-	if (curpos.x >= COLS && macro < 0)	/* off the right hand side */
-	    sideways(core, bseekeol(curr), fseekeol(curr), 0, setX(curr));
+	if (curr >= bufmax && bufmax > 0)	/* :99 in a short file */
+	    setpos(bufmax-1);
+	if (macro < 0)
+	    paint(curr);
 #endif
 	ch = 0x7f & readchar();			/* get 7-bits of a char */
-#if WINSIZE
-	if (hshift) {
-	    sideways(core, bseekeol(curr), fseekeol(curr), 0, 0);
-	    mvcur(yp, xp);
-	}
-#endif
 	if (ch == '0')				/* not a count */
 	    ch = '|';
 	gcount();			/* ... a possible count */

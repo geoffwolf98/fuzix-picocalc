@@ -324,6 +324,9 @@ void back_up(char c)
 	case 2: if (tabptr > 0) ixp = tabstack[--tabptr]; break;
 	case 3: ixp -= 3; break;
     }
+#if WINSIZE
+    if (!painting)
+#endif
     mvcur(-1,ixp);
 } /* back_up */
 
@@ -356,7 +359,11 @@ line(char *s, int start, int endd, int *size)
     tabptr = 0;
     while (1) {
 #if WINSIZE
-	if (s == core && (ixp >= COLS || hshift))
+	if (painting) {
+	    if (macro < 0)
+		paint(ip);
+	}
+	else if (s == core && (ixp >= COLS || hshift))
 	    sideways(s, row, ip, row == start ? col0 : 0, ixp);
 #endif
 	c = readchar();
@@ -373,7 +380,11 @@ line(char *s, int start, int endd, int *size)
 	else if (c == eraseline) {
 	    ip = start;
 	    tabptr = 0;
-	    mvcur(-1,ixp=col0);
+	    ixp = col0;
+#if WINSIZE
+	    if (!painting)
+#endif
+	    mvcur(-1,ixp);
 	}
 	else if (c==erasechar) {
 	    if (ip>start)
@@ -414,6 +425,9 @@ line(char *s, int start, int endd, int *size)
 		    case 3 : ixp += 3; break;
 		}
 		s[ip++] = c;
+#if WINSIZE
+		if (!painting)
+#endif
 		printch(c);
 	    }
 	    else
@@ -443,12 +457,49 @@ void resetX(void)
 {
     if (deranged) {
 	xp = setX(curr);
+#if WINSIZE == 0
 	mvcur(-1, xp);
+#endif
 	deranged = FALSE;
     }
 } /* resetX */
 
 
+#if WINSIZE
+/* set end of window: the last line that fits on the screen */
+PROC
+void setend(void)
+{
+    int next = ptop, rows = LINES-1;
+
+    pend = ptop;
+    while (next < bufmax && (rows -= linerows(next)) >= 0) {
+	pend = fseekeol(next);
+	next = 1+pend;
+    }
+    if (next == ptop)			/* longer than the screen */
+	pend = fseekeol(ptop);
+} /* setend */
+
+
+/* set top of window, so that curr's line ends this many rows down */
+int PROC
+settop(int lines)
+{
+    int prev;
+
+    ptop = bseekeol(curr);
+    lines -= linerows(ptop);
+    while (ptop > 0) {
+	prev = bseekeol(ptop-1);
+	if ((lines -= linerows(prev)) < 0)
+	    break;
+	ptop = prev;
+    }
+    setend();
+    return(setY(curr));
+} /* settop */
+#else
 /* set end of window */
 PROC
 void setend(void)
@@ -484,3 +535,4 @@ settop(int lines)
     setend();
     return(yp);
 } /* settop */
+#endif /*WINSIZE*/

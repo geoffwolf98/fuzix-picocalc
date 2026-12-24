@@ -228,6 +228,11 @@ broken("wrong superblock", magic, "not a FUZIX", mapped=True)
 broken("wrong superblock, rescue boots", magic, "not a FUZIX", mapped=True, rescue=True)
 broken("damaged chain, rescue boots", link(9, 0), CH, rescue=True)
 broken("main missing, rescue boots", lambda c: c.rm("FUZIX/FUZIX.IMG"), "not found", rescue=True)
+if os.path.exists(PLAT + "/RESCUE.IMG"):          # made by mkrescue.sh
+    c = Card("rescue", 64, 1); c.put(PLAT + "/RESCUE.IMG", "FUZIX/RESCUE.IMG")
+    s, out = c.probe()
+    check("the real RESCUE.IMG boots", s.startswith("mode=image root=32"), out)
+    check("the real RESCUE.IMG reads back", through(c, 32, data(PLAT + "/RESCUE.IMG")))
 
 def shred(c):
     # Relink the file so that every cluster is its own extent

@@ -21,5 +21,7 @@ one commands ./commands.sh -n 3 library shell commands &
 one kernel-and-disk ./commands.sh -n 2 kernel swap disk &
 one psram sh psram/run.sh &
 one swap sh swap/run.sh &
+one vi vi/run.py &
+one less less/run.py &
 wait
 [ ! -e "$W/failed" ]

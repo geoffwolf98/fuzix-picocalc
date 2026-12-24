@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <sys/mount.h>
 #include <mntent.h>
+#include <errno.h>
 
 #define MAXFS	16
 
@@ -54,6 +55,9 @@ static int rewrite_mtab(void)
 
 	inpf = setmntent("/etc/mtab", "r");
 	if (!inpf) {
+		/* No list, as on a read only root: nothing to take out */
+		if (errno == ENOENT)
+			return 0;
 		perror("Can't open /etc/mtab");
 		exit(1);
 	}
@@ -124,8 +128,9 @@ int main(int argc, char *argv[])
 		if (umount(dev) == 0) {
 			queue_rm_mtab(dev);
 			rewrite_mtab();
-		} else
-			perror("umount");
+			return 0;
+		}
+		perror("umount");
 		return 1;
 	}
 	return err;

@@ -104,6 +104,7 @@ void winsize(void)
     if (ioctl(0, TIOCGWINSZ, &w) == 0 && w.ws_row >= 5 && w.ws_col >= 20) {
 	LINES = min(w.ws_row, 100);
 	COLS = min(w.ws_col, 160);
+	LINES = min(LINES, 4000/COLS);	/* room for two copies of it */
     }
 }
 

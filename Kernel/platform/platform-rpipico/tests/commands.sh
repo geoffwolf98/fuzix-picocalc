@@ -43,6 +43,6 @@ done
 ln "$W/bin/cp" "$W/bin/mv" && ln "$W/bin/cp" "$W/bin/ln"
 [ -n "$missing" ] && echo "not built here, so this computer's own are used:$missing"
 [ -n "$KEEP" ] && cp -r "$W" "$KEEP"
-${CC:-cc} -w -O1 -g -fsanitize=address,undefined -DON_PC -DDIR_="\"$W/t\"" -o "$W/selftest" utils/selftest.c || exit 2
+${CC:-cc} -w -O1 -g -fsanitize=address,undefined -DON_PC -DDIR_="\"$W/t\"" -DVAR_="\"$W/v\"" -o "$W/selftest" utils/selftest.c || exit 2
 export ASAN_OPTIONS=detect_leaks=0
 PATH="$W/bin:$PATH" "$W/selftest" "$@"

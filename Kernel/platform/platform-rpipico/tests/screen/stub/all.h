@@ -17,6 +17,7 @@ static inline irqflags_t di(void){int o=irqoff;irqoff=1;return o;}
 static inline void irqrestore(irqflags_t f){irqoff=f;}
 #define panic(x) (puts(x),abort())
 #define tight_loop_contents()
+#define busy_wait_at_least_cycles(n)
 #define spi_is_writable(s) 1
 #define spi_is_readable(s) 0
 #define spi_get_hw(s) (&H)

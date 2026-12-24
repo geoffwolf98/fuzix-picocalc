@@ -189,8 +189,8 @@ extern int LINES, COLS;
 #define canUPSCROLL !(MSDOS|FLEXOS)
 #endif
 
-/* WINSIZE: ask the terminal for its size, understand its cursor keys, and slide
-   lines that are too long for the screen sideways */
+/* WINSIZE: ask the terminal for its size, understand its cursor keys, and wrap
+   lines that are too long for the screen onto more rows */
 /* nospecific stuff */
 #define MAGICNUMBER  42
 #define hell_freezes_over  FALSE

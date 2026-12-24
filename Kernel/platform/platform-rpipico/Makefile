@@ -17,8 +17,15 @@ endif
 ifeq ($(SUBTARGET),pico2)
 TOTALMEM=320
 endif
+# The kernel leaves room for this, see ld/
 ifeq ($(SUBTARGET),pico2_w)
-TOTALMEM=320
+TOTALMEM=360
+endif
+
+# The Pico 2 has a better processor. No floating point registers: a switch from
+# one program to another does not save them.
+ifneq (,$(filter pico2 pico2_w,$(SUBTARGET)))
+export ARMM0_CPU = -mcpu=cortex-m33 -mfloat-abi=soft -mword-relocations
 endif
 
 PICOTOOLFLAGS= --family rp2040
