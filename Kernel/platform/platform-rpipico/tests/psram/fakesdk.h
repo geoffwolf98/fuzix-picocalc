@@ -28,6 +28,7 @@ void shift(int what, bool right, bool automatic, uint bits);
 #define sm_config_set_in_shift(c, r, a, b) shift(1, r, a, b)
 #define sm_config_set_clkdiv_int_frac(c, d, f) ((c)->divider = (d))
 void pio_add_program_at_offset(PIO p, const pio_program_t *g, uint o);
+#define pio_sm_claim(p, s)
 void pio_sm_init(PIO p, uint sm, uint pc, const pio_sm_config *c);
 void pio_sm_set_enabled(PIO p, uint sm, bool on);
 #define pio_gpio_init(p, n)

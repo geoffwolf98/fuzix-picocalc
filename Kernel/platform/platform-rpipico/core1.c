@@ -9,6 +9,9 @@
 #include "picosdk.h"
 #include "config.h"
 #include "core1.h"
+#ifdef CONFIG_WIFI
+#include "wifi.h"
+#endif
 
 #define ssize_t __ssize_t
 #define time_t __time_t
@@ -135,6 +138,9 @@ static void core1_main(void)
 	for (;;)
 	{
 		tud_task();
+#ifdef CONFIG_WIFI
+		wifi_poll();
+#endif
 
 		/*
 		We ignore tud_cdc_n_connected because if DTR is not set by the host
@@ -171,6 +177,9 @@ void core1_init(void)
 {
 	//multicore_reset_core1();
 	critical_section_init(&critical_section);
+#ifdef CONFIG_WIFI
+	wifi_paint_stack();
+#endif
 #if NUM_DEV_TTY_USB > 0
 	multicore_launch_core1(core1_main);
 #endif

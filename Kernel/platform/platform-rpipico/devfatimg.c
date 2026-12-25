@@ -23,6 +23,9 @@
 #include "devfatimg.h"
 #include "klog.h"
 #include "devsd.h"
+#ifdef CONFIG_WIFI
+#include "wificonf.h"
+#endif
 
 #ifdef CONFIG_SD_FATIMG
 
@@ -204,5 +207,27 @@ bool fatimg_attach(blkdev_t *blk)
 	tmpfree(buf);
 	return r;
 }
+
+#ifdef CONFIG_WIFI
+int fatimg_wifi_settings(struct wifi_settings *s)
+{
+	uint8_t *buf = tmpbuf();
+	struct fatimg_vol vol;
+	uint32_t len;
+	int err = fatimg_mount(&vol, card_read, buf, card.drive_lba_count);
+
+	if (err == FATIMG_OK)
+		err = fatimg_load_long(&vol, WIFICONF_FILE, &len);
+	if (err == FATIMG_OK)
+		err = wificonf_parse((char *)buf, len, s) ? EINVAL : 0;
+	else
+		err = err == FATIMG_ENOENT || err == FATIMG_ENOFAT ? ENOENT : EIO;
+	/* The password goes no further than it has to */
+	memset(buf, 0, FATIMG_SECTOR);
+	tmpfree(buf);
+	udata.u_error = 0;
+	return err;
+}
+#endif
 
 #endif

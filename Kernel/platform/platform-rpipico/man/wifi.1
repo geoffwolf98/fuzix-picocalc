@@ -1,0 +1,31 @@
+.TH WIFI 1 "PicoCalc" "FUZIX"
+.SH NAME
+wifi \- join a Wi-Fi network and set the clock
+.SH SYNOPSIS
+.B wifi
+[on|time]
+.SH DESCRIPTION
+Without an argument it shows if there is a connection, the address and the
+strength of the signal.
+.TP
+.B on
+Join the network, then set the clock from the internet. Only for root.
+.TP
+.B time
+Set the clock again. Only for root.
+.PP
+The network is named in config_ftp.conf, in the root of the SD card (not in
+FUZIX). It is a text file, and only its first 512 bytes are read:
+.PP
+.nf
+ssid=the name of the network
+password=its password
+country=GB
+.fi
+.PP
+The country may be left out, and is then GB. Leave out the password if the
+network has none.
+.SH NOTES
+The time from the internet is UTC.
+Programs can not use the network yet.
+Only in kernels built with Wi-Fi.

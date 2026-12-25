@@ -11,6 +11,10 @@
 #include "klog.h"
 #include "lcdspi.h"
 #include "i2ckbd.h"
+#ifdef CONFIG_WIFI
+#include "wificonf.h"
+#include "devfatimg.h"
+#endif
 
 uint8_t sys_cpu = A_ARM;
 uint8_t sys_cpu_feat = AF_CORTEX_M0;
@@ -82,6 +86,35 @@ void plt_monitor(void)
     for(;;) { sleep_until(at_the_end_of_time); }
 }
 
+#ifdef CONFIG_WIFI
+static int wifi_on(void)
+{
+    struct wifi_settings s;
+    int err;
+
+    if (esuper())
+        return -1;
+    err = fatimg_wifi_settings(&s);
+    if (err == 0 && wifi_start(&s))
+        err = EBUSY;
+    memset(&s, 0, sizeof(s));
+    if (err)
+    {
+        udata.u_error = err;
+        return -1;
+    }
+    return 0;
+}
+
+static int wifi_show(char *data)
+{
+    struct wifi_status s;
+
+    wifi_get_status(&s);
+    return uput(&s, data, sizeof(s));
+}
+#endif
+
 int plt_dev_ioctl(uarg_t request, char *data)
 {
     used(data);
@@ -98,6 +131,15 @@ int plt_dev_ioctl(uarg_t request, char *data)
         reboot_to_off = request == PICOIOC_OFF;
         return 0;
     }
+#ifdef CONFIG_WIFI
+    if (request == PICOIOC_WIFI_START)
+        return wifi_on();
+    if (request == PICOIOC_WIFI_STATUS)
+        return wifi_show(data);
+#else
+    if (request == PICOIOC_WIFI_START || request == PICOIOC_WIFI_STATUS)
+        udata.u_error = ENODEV;
+#endif
     return -1;
 }
 

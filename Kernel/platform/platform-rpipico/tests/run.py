@@ -121,9 +121,9 @@ def through(card, minor, want):
     r, out = run(H, card.p, "read", minor, W + "/dev.tmp", ok=False)
     return r == 0 and data(W + "/dev.tmp") == want
 
-run("cc", "-std=gnu11", "-Wall", "-Wextra", "-g", "-fsanitize=address,undefined",
+run("cc", "-std=gnu11", "-Wall", "-Wextra", "-g", "-fsanitize=address,undefined", "-DCONFIG_WIFI",
     "-I" + HERE + "/stub", "-I" + PLAT, "-I" + PLAT + "/../../dev", "-I" + PLAT + "/../../include", "-o", H,
-    HERE + "/harness.c", PLAT + "/fatimg.c", PLAT + "/devfatimg.c", PLAT + "/klog.c",
+    HERE + "/harness.c", PLAT + "/fatimg.c", PLAT + "/devfatimg.c", PLAT + "/klog.c", PLAT + "/wificonf.c",
     PLAT + "/../../dev/blkdev.c")
 random.seed(1)
 fs = data(FS); n = len(fs) // 512
@@ -261,6 +261,34 @@ check("log: wraps inside its slot", len(log) == 65536 and b"boot 00006" in log[1
 d = out[out.index("DMESG") + 5:]
 check("log: dmesg keeps the last 4K", len(d) == 4096 and d.endswith("x\n"), len(d))
 check("log: nothing else on the card changed", digest_outside(c, ls) == before)
+
+# Wi-Fi settings: a long name in the root directory
+c = Card("wifi", 64, 1); c.put(FS, "FUZIX/FUZIX.IMG")
+def wifi(): return run(H, c.p, "wifi").strip().splitlines()[-1]
+def conf(text, name="config_ftp.conf"):
+    open(W + "/conf", "wb").write(text); c.put(W + "/conf", name)
+check("wifi: no file", wifi() == "error 2", wifi())
+for k in ("config_ftp.con", "config_ftp.conf2", "config_ftp", "config_ftq.conf", "xconfig_ftp.conf"):
+    conf(b"ssid=wrong\npassword=wrongwrong\n", k)
+check("wifi: names that are only alike", wifi() == "error 2", wifi())
+for k in range(40): conf(b"x", "Some other long file name, number %d.text" % k)
+conf(b"# mine\r\nSSID = My Net\r\nftp=1\r\npassword=a=b c#12\r\ncountry=de\r\n", "Config_FTP.conf")
+check("wifi: found among many, any case", wifi() == "[My Net][a=b c#12][DE]", wifi())
+c.rm("Config_FTP.conf"); check("wifi: deleted", wifi() == "error 2", wifi())
+for what, text, want in (
+    ("no newline at the end", b"ssid=n\npassword=12345678", "[n][12345678][GB]"),
+    ("Windows mark", b"\xef\xbb\xbfssid=n\npassword=12345678\n", "[n][12345678][GB]"),
+    ("open network", b"ssid=n\n", "[n][][GB]"),
+    ("longest", b"ssid=" + b"s" * 32 + b"\npassword=" + b"p" * 63, "[%s][%s][GB]" % ("s" * 32, "p" * 63)),
+    ("name too long", b"ssid=" + b"s" * 33, "error 22"),
+    ("password too long", b"ssid=n\npassword=" + b"p" * 64, "error 22"),
+    ("password too short", b"ssid=n\npassword=1234567", "error 22"),
+    ("no name", b"password=12345678\n", "error 22"),
+    ("bad country", b"ssid=n\ncountry=GBR\n", "error 22"),
+    ("exactly a sector", b"ssid=n\n#" + b"x" * 504, "[n][][GB]"),
+    ("longer than a sector", b"ssid=n\n#" + b"x" * 5000, "[n][][GB]"),
+    ("noise", random.randbytes(512), "error 22")):
+    conf(text); check("wifi: " + what, wifi() == want, wifi())
 
 # Full size: 32MB root on a 32GB card with 32KB clusters
 big = PLAT + "/filesystem-32m.img"

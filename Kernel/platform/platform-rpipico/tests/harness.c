@@ -6,6 +6,7 @@
  *	harness CARD read MINOR OUT	copy a device to OUT through blkdev_read
  *	harness CARD write MINOR IN	copy IN to a device through blkdev_write
  *	harness CARD log TEXT COUNT	boot, log TEXT COUNT times, flushing as we go
+ *	harness CARD wifi		show the Wi-Fi settings on the card
  *	harness CARD attack		try hard to write outside the devices
  */
 #include <stdlib.h>
@@ -17,6 +18,7 @@
 #include "blkdev.h"
 #include "devfatimg.h"
 #include "klog.h"
+#include "wificonf.h"
 
 struct stub_udata udata;
 extern uint16_t fatimg_root_dev;
@@ -162,6 +164,18 @@ int main(int argc, char *argv[])
 			got += n;
 		} while (n > 0);
 		printf("DMESG%.*s", got, out);
+		return 0;
+	}
+	if (!strcmp(argv[2], "wifi")) {
+		struct wifi_settings s;
+		int e = fatimg_wifi_settings(&s);
+		for (i = 0; i < 512; i++)
+			if (tmp[i])
+				return 7;	/* the password was left behind */
+		if (e)
+			printf("error %d\n", e);
+		else
+			printf("[%s][%s][%s]\n", s.ssid, s.password, s.country);
 		return 0;
 	}
 	if (!strcmp(argv[2], "attack"))

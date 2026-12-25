@@ -4,7 +4,7 @@ USERCPU=armm0
 VERBOSE=1
 include $(FUZIX_ROOT)/Target/rules.$(USERCPU)
 
-UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c battery.c bench.c bigtest.c less.c selftest.c
+UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c battery.c wifi.c bench.c bigtest.c less.c selftest.c
 UTILSBIN = $(UTILS:.c=)
 
 .PHONY: all clean

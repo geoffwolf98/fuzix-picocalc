@@ -9,9 +9,11 @@
 #include "globals.h"
 #include "printf.h"
 
+#ifdef PICO_DEFAULT_LED_PIN
 //the led that indicates power
-//The on board one is pin 25
-const uint POWER_LED = 25;
+//Not on a board with Wi-Fi: there pin 25 selects the Wi-Fi chip
+const uint POWER_LED = PICO_DEFAULT_LED_PIN;
+#endif
 
 uint_fast8_t plt_param(char* p)
 {
@@ -109,10 +111,12 @@ int main(void)
     }
     ramsize = (SRAM_END - SRAM_BASE) / 1024;
     procmem = USERMEM / 1024;
+#ifdef PICO_DEFAULT_LED_PIN
     //turn on power led
     gpio_init(POWER_LED);
     gpio_set_dir(POWER_LED, GPIO_OUT);
     gpio_put(POWER_LED, 1);
+#endif
 
     di();
     fuzix_main();

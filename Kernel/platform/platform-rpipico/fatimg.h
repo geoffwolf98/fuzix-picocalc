@@ -66,6 +66,10 @@ int fatimg_mount(struct fatimg_vol *vol, fatimg_read_t read, uint8_t *buf,
    11 characters, upper case, space padded. */
 int fatimg_find_dir(struct fatimg_vol *vol, const char *name, uint32_t *dir);
 
+/* Find a file in the root directory by its long name (ASCII, any case) and load
+   its first sector into the volume's buf. len is how much of that is the file. */
+int fatimg_load_long(struct fatimg_vol *vol, const char *name, uint32_t *len);
+
 /* Find a file in directory dir and build its map. On any error the map is left
    empty, so that every translation through it fails. */
 int fatimg_map(struct fatimg_vol *vol, uint32_t dir, const char *name,

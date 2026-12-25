@@ -8,4 +8,10 @@
    no longer reachable. Returns false, with blk untouched, if it is not. */
 extern bool fatimg_attach(blkdev_t *blk);
 
+#ifdef CONFIG_WIFI
+struct wifi_settings;
+/* Reads them from the card. Returns 0 or an error number. Not from interrupts. */
+extern int fatimg_wifi_settings(struct wifi_settings *s);
+#endif
+
 #endif

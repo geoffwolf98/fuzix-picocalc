@@ -17,6 +17,7 @@
 #define DIRENT_SIZE	32
 #define ATTR_VOLUME	0x08		/* also set in long name entries */
 #define ATTR_DIR	0x10
+#define ATTR_LONG	0x0F
 #define DIR_MAX_SECTORS	4096		/* FAT limits a directory to 2MB */
 
 #define FUZIX_SMOUNTED	12742		/* SMOUNTED in blk512.h */
@@ -153,12 +154,65 @@ int fatimg_mount(struct fatimg_vol *vol, fatimg_read_t read, uint8_t *buf,
 	return parse_bpb(vol, 0, card_sectors);
 }
 
-/* Look up name in a directory and copy its entry to ent. */
+static uint8_t lower(uint8_t c)
+{
+	return c >= 'A' && c <= 'Z' ? c + 32 : c;
+}
+
+/* A long name is in the entries before the short one, last part first, with a
+   checksum of the short name. */
+struct long_name {
+	const char *name;
+	uint8_t len;
+	uint8_t left;		/* parts still to come, 0xFF if it is another name */
+	uint8_t sum;
+};
+
+static void long_part(struct long_name *l, const uint8_t *p)
+{
+	static const uint8_t at[13] = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
+	uint8_t parts = (l->len + 12) / 13;
+	uint8_t n = p[0] & 0x3F, i;
+
+	if (p[0] == (parts | 0x40)) {
+		l->left = parts;
+		l->sum = p[13];
+	}
+	if (p[0] == 0xE5 || n != l->left || !n || p[13] != l->sum) {
+		l->left = 0xFF;
+		return;
+	}
+	for (i = 0; i < 13; i++) {
+		uint32_t pos = (n - 1) * 13 + i;
+		uint16_t c = get16(p + at[i]);
+
+		if (pos > l->len)
+			break;
+		if (c > 127 || lower(c) != lower(pos < l->len ? l->name[pos] : 0)) {
+			l->left = 0xFF;
+			return;
+		}
+	}
+	l->left--;
+}
+
+static int long_done(struct long_name *l, const uint8_t *p)
+{
+	uint8_t sum = 0, i, left = l->left;
+
+	l->left = 0xFF;
+	for (i = 0; i < 11; i++)
+		sum = (sum << 7 | sum >> 1) + p[i];
+	return left == 0 && sum == l->sum;
+}
+
+/* Look up name in a directory and copy its entry to ent. Without a name, look
+   for the long name. */
 static int find(struct fatimg_vol *vol, uint32_t cluster, const char *name,
-		uint8_t want_dir, uint8_t *ent)
+		struct long_name *l, uint8_t want_dir, uint8_t *ent)
 {
 	uint32_t seen = 0;
-	int err;
+	int err, is_it;
 
 	while (seen < DIR_MAX_SECTORS) {
 		uint32_t s;
@@ -176,11 +230,16 @@ static int find(struct fatimg_vol *vol, uint32_t cluster, const char *name,
 				if (p[0] == 0)
 					return FATIMG_ENOENT;
 				/* Deleted entries start 0xE5, so never match */
+				if (l && (p[11] & 0x3F) == ATTR_LONG) {
+					long_part(l, p);
+					continue;
+				}
+				is_it = l && long_done(l, p);
 				if (p[11] & ATTR_VOLUME)
 					continue;
 				if (!(p[11] & ATTR_DIR) != !want_dir)
 					continue;
-				if (memcmp(p, name, 11) == 0) {
+				if (l ? is_it : memcmp(p, name, 11) == 0) {
 					memcpy(ent, p, DIRENT_SIZE);
 					return FATIMG_OK;
 				}
@@ -203,11 +262,31 @@ static uint32_t first_cluster(const uint8_t *ent)
 int fatimg_find_dir(struct fatimg_vol *vol, const char *name, uint32_t *dir)
 {
 	uint8_t ent[DIRENT_SIZE];
-	int err = find(vol, vol->root, name, 1, ent);
+	int err = find(vol, vol->root, name, NULL, 1, ent);
 
 	if (err == FATIMG_OK)
 		*dir = first_cluster(ent);
 	return err;
+}
+
+int fatimg_load_long(struct fatimg_vol *vol, const char *name, uint32_t *len)
+{
+	uint8_t ent[DIRENT_SIZE];
+	struct long_name l = { name, strlen(name), 0xFF, 0 };
+	uint32_t cluster;
+	int err = find(vol, vol->root, NULL, &l, 0, ent);
+
+	if (err)
+		return err;
+	*len = get32(ent + 28);
+	if (!*len)
+		return FATIMG_ESIZE;
+	if (*len > FATIMG_SECTOR)
+		*len = FATIMG_SECTOR;
+	cluster = first_cluster(ent);
+	if (!valid_cluster(vol, cluster))
+		return FATIMG_ECHAIN;
+	return load(vol, cluster_lba(vol->data_lba, vol->spc_shift, cluster));
 }
 
 int fatimg_map(struct fatimg_vol *vol, uint32_t dir, const char *name,
@@ -218,7 +297,7 @@ int fatimg_map(struct fatimg_vol *vol, uint32_t dir, const char *name,
 	int err;
 
 	memset(f, 0, sizeof(*f));
-	err = find(vol, dir, name, 0, ent);
+	err = find(vol, dir, name, NULL, 0, ent);
 	if (err)
 		return err;
 

@@ -1,11 +1,35 @@
 #ifndef PICO_IOCTL_H
 #define PICO_IOCTL_H
 
+#include <stdint.h>
+
 /* Reboot PI Pico into flash mode */
 #define PICOIOC_FLASH 0x0001
 /* Make the next reboot stop at the menu of the multi-boot loader */
 #define PICOIOC_LOADER 0x0002
 #define PICOIOC_OFF 0x0003 /* the next reboot switches off instead */
+/* Join the network in config_ftp.conf. ENOENT: no such file, EINVAL: no network
+   in it, EBUSY: already on, ENODEV: a kernel without Wi-Fi */
+#define PICOIOC_WIFI_START 0x0004
+#define PICOIOC_WIFI_STATUS 0x0005 /* fills a struct wifi_status */
+#define WIFI_OFF 0
+#define WIFI_STARTING 1		/* loading the chip's firmware */
+#define WIFI_JOINING 2
+#define WIFI_NO_ADDRESS 3	/* joined, waiting for DHCP */
+#define WIFI_UP 4
+#define WIFI_FAILED 5		/* the chip does not answer */
+#define WIFI_NOT_FOUND 6	/* no such network */
+#define WIFI_BAD_PASSWORD 7
+#define WIFI_LOST 8
+
+struct wifi_status {
+	uint32_t state;
+	uint32_t address;	/* in network order */
+	int32_t signal;		/* dBm */
+	uint32_t time;		/* seconds since 1970, 0 if not known */
+	uint32_t stack_free;	/* bytes of the second core's never used */
+};
+
 /* On a tty: change the text size of the LCD to this many columns */
 #define PICOIOC_COLUMNS 0x0F40
 /* On a tty: the speaker, with one of these */

@@ -231,6 +231,7 @@ bget utils/font
 bget utils/beep
 #bget utils/sdspeed
 bget utils/battery
+#bget utils/wifi
 #bget utils/bench
 bget utils/selftest
 bget utils/vi
@@ -355,6 +356,7 @@ chmod 0755 font
 chmod 0755 beep
 #chmod 0755 sdspeed
 chmod 0755 battery
+#chmod 0755 wifi
 #chmod 0755 bench
 chmod 0755 selftest
 chmod 0755 picoctl
@@ -516,9 +518,11 @@ chmod 0644 levee.1
 #bget man/sdspeed.1
 #chmod 0644 sdspeed.1
 #bget man/battery.1
+#bget man/wifi.1
 #bget man/bench.1
 #bget man/less.1
 #chmod 0644 battery.1
+#chmod 0644 wifi.1
 #chmod 0644 bench.1
 #chmod 0644 less.1
 #bget man/selftest.1

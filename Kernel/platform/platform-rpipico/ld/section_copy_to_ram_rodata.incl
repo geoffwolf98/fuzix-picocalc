@@ -23,8 +23,8 @@ SECTIONS
         *start.c.o(.text.* .rodata.*)
         *main.c.o(.text.main .text.startup.* .text.plt_param)
         *devices.c.o(.text.device_init .text.flash_speed*)
-        *devfatimg.c.o(.text.fatimg_attach* .text.card_read .rodata.*)
-        *fatimg.c.o(.text.parse_bpb* .text.find* .text.fatimg_map* .text.fatimg_mount* .text.fatimg_check_super* .text.next_cluster* .text.fatimg_find_dir*)
+        *devfatimg.c.o(.text.fatimg_attach* .text.card_read .text.fatimg_wifi* .rodata.*)
+        *fatimg.c.o(.text.parse_bpb* .text.find* .text.fatimg_map* .text.fatimg_mount* .text.fatimg_check_super* .text.next_cluster* .text.fatimg_find_dir* .text.long_* .text.fatimg_load_long*)
         *mbr.c.o(.text.*)
         *devsd_discard.c.o(.text.sd_init_drive* .text.sd_spi_init* .text.devsd_init*)
         *devsdspi.c.o(.text.sdspeed_ioctl* .text.sd_rawinit* .text.sd_spi_error*)
@@ -67,6 +67,15 @@ SECTIONS
         *claim.c.o(.text.*)
         *multicore.c.o(.text.multicore_launch* .text.multicore_reset* .text.multicore_lockout*)
         *watchdog.c.o(.text.*)
+
+        /* Wi-Fi (only with -DWIFI=ON): all of it, with the chip's firmware */
+        *wifi.c.o(.text.* .rodata .rodata.*)
+        *wificonf.c.o(.text.* .rodata .rodata.*)
+        *misc.c.o(.text.wifi_*)
+        *cyw43*.c.o(.text.* .rodata .rodata.*)
+        */lwip/src/*.c.o(.text.* .rodata .rodata.*)
+        *pico_lwip/*.c.o(.text.* .rodata .rodata.*)
+        *pico_async_context/*.c.o(.text.* .rodata .rodata.*)
 
         /* USB: only when something is plugged in */
         *usbdescriptors.c.o(.text.* .rodata.*)

@@ -18,6 +18,8 @@
 /RESCUE.IMG
 /RESCUE.tmp
 /utils/battery
+/utils/wifi
+/build-*/
 /utils/bench
 /utils/bigtest
 /utils/less

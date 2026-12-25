@@ -192,6 +192,7 @@ uint32_t psram_init(uint32_t *buf)
 	uint32_t t, w, r;
 	int i, j;
 
+	pio_sm_claim(PSRAM_PIO, SM);	/* or the Wi-Fi driver may take it */
 	pio_add_program_at_offset(PSRAM_PIO, &psram_program, 0);
 	for (i = PIN_SIO0; i < PIN_SIO0 + 4; i++) {
 		pio_gpio_init(PSRAM_PIO, i);

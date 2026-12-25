@@ -106,6 +106,17 @@ target_link_libraries(fuzix
 	tinyusb_device
 )
 
+# cmake -DWIFI=ON: the Wi-Fi chip of the Pico 2 W, on the second core
+# In a folder of its own, beside the usual build:
+#   PICO_SDK_FETCH_FROM_GIT= PICO_SDK_PATH=../build/_deps/pico_sdk-src \
+#   cmake -DPICO_BOARD=pico2_w -DTOTALMEM=360 -DWIFI=ON ..
+option(WIFI "Wi-Fi" OFF)
+if (WIFI)
+	target_sources(fuzix PRIVATE wifi.c wificonf.c)
+	target_compile_definitions(fuzix PRIVATE CONFIG_WIFI PICO_CORE1_STACK_SIZE=0x1000)
+	target_link_libraries(fuzix pico_cyw43_arch_lwip_poll pico_lwip_sntp)
+endif()
+
 pico_set_float_implementation(fuzix none)
 pico_set_double_implementation(fuzix none)
 pico_add_extra_outputs(fuzix)
