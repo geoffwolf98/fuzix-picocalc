@@ -20,7 +20,9 @@ device, and your other files and programs stay where they are.
 > Always type `off` when you have finished. It shuts everything down cleanly and
 > switches the PicoCalc off too. (With keyboard firmware older than 1.4 it says
 > when it is safe to use the power button.) `halt` shuts down but leaves the
-> power on. Do one or the other before you switch off or take the card out.
+> power on. If you use a multi-boot loader, as most people will, type `loader`
+> to shut down and go straight to its menu, ready to pick another program.
+> Do one of these before you switch off or take the card out.
 >
 > **Updating?** A new `FUZIX.IMG` replaces every file you made in FUZIX.
 > Rename the old one to `FUZIX.OLD` first.
@@ -111,8 +113,9 @@ Copy the new `fuzix.uf2`, `FUZIX.IMG`, or both over the old ones. **Replacing
 `FUZIX.IMG` replaces every file you made in FUZIX**, so keep the old one under
 another name if you want anything from it.
 
-Type `off` to shut down and switch the PicoCalc off, or `shutdown` to shut down
-and leave the power on, before you take the card out. If you forget, the
+Type `off` to shut down and switch the PicoCalc off, `loader` to shut down and
+go to the multi-boot loader's menu, or `shutdown` to shut down and leave the power
+on. Do this before you take the card out. If you forget, the
 filesystem inside the image is checked at the next start. The rest of the card
 is not affected.
 
