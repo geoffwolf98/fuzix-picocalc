@@ -86,7 +86,7 @@ static void next_crash(void)
 		asm volatile("mov sp, %0\nbx %1" :: "r"(__StackTop), "r"(begin));
 	}
 	udata.u_insys = 0;
-	asm volatile("mov sp, %0\nbx %1" :: "r"(PROGTOP - 4096), "r"(crasher));
+	asm volatile("mov sp, %0\nbx %1" :: "r"(PROGLOAD + PROGSIZE - 4096), "r"(crasher));
 }
 void fatal_exception_handler(struct extended_exception_frame *eh) { if (expect_panic) { if (eh->pc == (expect_panic & ~1) && eh->r4 == 0x4444) { put("kernel fault still reported\n"); quit(0); } put("bad report\n"); } num("FAULT ", eh->cause); num("pc ", eh->pc); num("sp ", eh->sp); quit(1); }
 
@@ -204,7 +204,7 @@ static void begin(void)
 		*(uint32_t *)(UBASE + 0x6000) = i;
 		*(uint32_t *)(UBASE + 0x6004) = work(i * 7919 + 1, (uint32_t *)(UBASE + 0x7000), 3000);
 		/* A first frame for switchin: pid, r8-r11, r4-r7, pc */
-		uint32_t *sp = (uint32_t *)(PROGTOP - 4096 - 40);
+		uint32_t *sp = (uint32_t *)(PROGLOAD + PROGSIZE - 4096 - 40);
 		memset(sp, 0, 40); sp[9] = (uint32_t)program;
 		udata.u_sp = (uaddr_t)sp;
 		udata.u_insys = 0;
@@ -213,7 +213,7 @@ static void begin(void)
 	memcpy(progbase, image[0], 65536);
 	ptab[0].p_status = P_RUNNING;
 	SYST(4) = 5000; SYST(8) = 0; SYST(0) = 7;
-	asm volatile("mov sp, %0\ncpsie i\nbx %1" :: "r"(PROGTOP - 4096), "r"(program));
+	asm volatile("mov sp, %0\ncpsie i\nbx %1" :: "r"(PROGLOAD + PROGSIZE - 4096), "r"(program));
 	for (;;);
 }
 __attribute__((section(".vectors"), used)) static void *const vectors[16] = {

@@ -1,0 +1,25 @@
+.TH WATCH 1 "PicoCalc" "FUZIX"
+.SH NAME
+watch \- run a command again and again
+.SH SYNOPSIS
+.B watch
+[
+.B \-n
+seconds ] [
+.B \-t
+] command [argument...]
+.SH DESCRIPTION
+Runs the command every two seconds and shows as much of what it prints as fits
+on the screen.
+Press q or Ctrl-C to quit, or any other key to run it now.
+.SH OPTIONS
+.TP
+.B \-n seconds
+Wait this long, 1 to 3600.
+.TP
+.B \-t
+No title.
+.SH EXAMPLES
+watch free
+.br
+watch \-n 5 "ps | sort"

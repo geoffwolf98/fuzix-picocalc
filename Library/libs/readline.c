@@ -26,6 +26,15 @@
 #define MAX_HIST	8
 #endif
 
+#ifdef __arm__
+#define WITH_TAB
+#endif
+
+#ifdef WITH_TAB
+/* What Tab does, see readline.h */
+int (*rl_tab)(const char *line, size_t before, int again, char *add, size_t len);
+#endif
+
 static char *rl_end;
 static char *rl_bufend;
 static int rl_fd;
@@ -145,7 +154,7 @@ static void reprint_start(void)
 {
     register char *p = rl_base;
     /* Reprint up to cursor, leave cursor there */
-    while(p <= rl_cursor)
+    while(p < rl_cursor)
         quoted_putchar(*p++);
 }
 
@@ -229,6 +238,9 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
     uint_fast8_t quote = 0;
     uint_fast8_t esc = 0;
     register uint_fast8_t r;
+#ifdef WITH_TAB
+    uint_fast8_t tabs = 0;
+#endif
 
     rl_base = input;
     rl_end = input;
@@ -284,7 +296,34 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
             else if (c == '\n')
                 break;
         }
+#ifdef WITH_TAB
+        if (c != '\t')
+            tabs = 0;
+#endif
         switch(c) {
+#ifdef WITH_TAB
+            case '\t':
+                if (rl_tab) {
+                    static char add[64];
+                    register char *p = add;
+                    int did = rl_tab(rl_base, rl_cursor - rl_base, tabs, add, sizeof(add));
+                    tabs = 1;
+                    if (did == RL_TAB_SHOWN)
+                        goto redraw;
+                    if (did == RL_TAB_NONE)
+                        write(ofd, "\a", 1);
+                    else {
+                        tabs = 0;
+                        while (*p) {
+                            /* Do not double the space that is already there */
+                            if (*p == ' ' && !p[1] && rl_cursor < rl_end && *rl_cursor == ' ')
+                                break;
+                            insert(*p++);
+                        }
+                    }
+                }
+                break;
+#endif
             case '\033':
                 esc = 1;
                 break;

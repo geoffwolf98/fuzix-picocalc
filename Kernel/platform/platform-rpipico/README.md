@@ -148,8 +148,8 @@ not save its registers. Such programs do not run on the first Pico.
 
 For the Pico, Fuzix runs generic Cortex M0 ELF pie binaries, which are
 theoretically portable to other ARM or Cortex devices, but this hasn't been
-tried yet. There's 64kB available for both code and data; the system call
-interface uses `svc`.
+tried yet. There's 64kB available for both code and data, or 320kB with swap
+in the PSRAM; the system call interface uses `svc`.
 
 The Pico's mask ROM contains many useful routines which can be used instead of
 libgcc, which would reduce the binary size. This hasn't been done yet because it

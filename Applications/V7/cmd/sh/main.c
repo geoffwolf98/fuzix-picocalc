@@ -42,6 +42,22 @@ static unsigned int inleft;
 static char *inptr;
 static char ineof;
 
+#ifdef __arm__
+extern SYSTAB commands;
+extern int complete(const char *line, size_t len, int again, char *add, size_t max);
+
+/* For complete.c, which does not know the shell */
+const char *complete_path(void)
+{
+	return pathnod.namval ? pathnod.namval : defpath;
+}
+
+const char *complete_builtin(int n)
+{
+	return commands[n].sysnam;
+}
+#endif
+
 static int line_input(const char *prmpt)
 {
 	register int l;
@@ -108,6 +124,9 @@ int main(int c, const char *v[])
 	addblok((POS) 0);
 
 	rl_hinit(history, sizeof(history));
+#if defined(BUILD_FSH) && defined(__arm__)
+	rl_tab = complete;
+#endif
 
 	/* set names from userenv */
 	/* sh_getenv can call error handlers so initialize the

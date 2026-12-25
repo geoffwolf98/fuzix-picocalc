@@ -221,10 +221,12 @@ bget ../../../Applications/MWC/cmd/find
 bget utils/picoctl
 bget utils/dmesg
 bget utils/loader
+bget utils/off
 bget utils/clear
 bget utils/file
 bget utils/awk/awk
 bget utils/top
+bget utils/watch
 bget utils/font
 bget utils/beep
 #bget utils/sdspeed
@@ -348,6 +350,7 @@ chmod 0755 find
 chmod 0755 file
 chmod 0755 awk
 chmod 0755 top
+chmod 0755 watch
 chmod 0755 font
 chmod 0755 beep
 #chmod 0755 sdspeed
@@ -357,6 +360,7 @@ chmod 0755 selftest
 chmod 0755 picoctl
 chmod 0755 dmesg
 chmod 0755 loader
+chmod 0755 off
 chmod 0755 clear
 chmod 0755 vi
 #chmod 0755 vile
@@ -534,6 +538,10 @@ chmod 0644 levee.1
 #chmod 0644 font.1
 #bget man/loader.1
 #chmod 0644 loader.1
+#bget man/off.1
+#chmod 0644 off.1
+#bget man/watch.1
+#chmod 0644 watch.1
 #bget man/picocalc.1
 #chmod 0644 picocalc.1
 #bget man/top.1
@@ -840,8 +848,10 @@ chmod 0644 levee.1
 cd /usr/lib
 bget ../../../Library/libs/liberror.txt
 bget ../../../Applications/util/tchelp
+#bget utils/bigtest
 chmod 0644 liberror.txt
 chmod 0755 tchelp
+#chmod 0755 bigtest
 
 cd /usr
 mkdir games

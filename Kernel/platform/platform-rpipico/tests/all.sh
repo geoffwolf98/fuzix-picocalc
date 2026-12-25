@@ -23,5 +23,7 @@ one psram sh psram/run.sh &
 one swap sh swap/run.sh &
 one vi vi/run.py &
 one less less/run.py &
+one tab tab/run.py 24 &
+one watch watch/run.py &
 wait
 [ ! -e "$W/failed" ]

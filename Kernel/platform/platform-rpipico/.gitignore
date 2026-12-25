@@ -10,6 +10,8 @@
 /utils/file
 /utils/font
 /utils/loader
+/utils/off
+/utils/watch
 /utils/selftest
 /utils/top
 /utils/vi
@@ -17,6 +19,7 @@
 /RESCUE.tmp
 /utils/battery
 /utils/bench
+/utils/bigtest
 /utils/less
 /utils/sdspeed
 /utils/awk/awk

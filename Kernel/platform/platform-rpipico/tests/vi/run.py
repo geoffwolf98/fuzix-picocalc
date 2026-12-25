@@ -46,6 +46,7 @@ class Term:
                 k = m.group(2)
                 if k == 'H': n = [max(v, 1) for v in n] + [1]; s.y, s.x = min(n[0], s.R) - 1, min(n[1], s.C) - 1
                 elif k == 'K': s.g[s.y][s.x:] = [' '] * (s.C - s.x)      # nothing, past the end
+                elif k == 'J': s.g[s.y][s.x:] = [' '] * (s.C - s.x); s.g[s.y + 1:] = [[' '] * s.C for _ in range(s.R - s.y - 1)]
                 elif k == 'L': s.g.insert(s.y, [' '] * s.C); s.g.pop()
                 elif k == 'M': s.g.pop(s.y); s.g.append([' '] * s.C)
                 else: raise Exception('escape %s' % k)

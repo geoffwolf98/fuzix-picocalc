@@ -488,6 +488,30 @@ static void kernel(void)
 	}
 	result("30000 bytes through a pipe", ok);
 
+	/* This one used to sleep for ever */
+	signal(SIGALRM, too_long);
+	alarm(3);
+	ok = usleep(20000L) == 0;
+	alarm(0);
+	result("a short sleep", ok);
+
+#ifndef ON_PC
+	/* Together these are bigger than the memory. Only on the large image. */
+	if (access("/usr/lib/bigtest", 1) == 0) {
+		for (i = 0; i < 3; i++) {
+			kid[i] = fork();
+			if (kid[i] == 0) {
+				execl("/usr/lib/bigtest", "bigtest", NULL);
+				_exit(99);
+			}
+		}
+		for (ok = 1, i = 0; i < 3; i++)
+			if (kid[i] == -1 || child_status(kid[i]) != 0)
+				ok = 0;
+		result("3 programs of 200 kB", ok);
+	}
+#endif
+
 	signal(SIGUSR1, catch);
 	caught = 0;
 	kill(getpid(), SIGUSR1);

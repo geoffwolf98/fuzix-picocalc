@@ -12,7 +12,7 @@ OBJS = $(SRCS:.c=.o)
 all: fsh sh
 
 $(OBJS): $(INCS)
-FOBJS = $(patsubst %.c,fshbuild/%.o, $(SRCS))
+FOBJS = $(patsubst %.c,fshbuild/%.o, $(SRCS) complete.c)
 
 OBJS = $(SRCS:.c=.o)
 

@@ -1,0 +1,10 @@
+.TH OFF 1 "PicoCalc" "FUZIX"
+.SH NAME
+off \- switch the PicoCalc off
+.SH SYNOPSIS
+.B off
+.SH DESCRIPTION
+Shuts down cleanly, then asks the keyboard chip to cut the power.
+This needs version 1.4 or later of the keyboard firmware. With an older one it
+says when it is safe to use the power button.
+Only root can do this.

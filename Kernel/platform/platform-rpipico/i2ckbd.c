@@ -28,6 +28,15 @@ int i2c_kbd_battery(void) {
     return battery_reply;
 }
 
+// Cut the power after some seconds. Only for keyboard firmware 1.4 or later. Not
+// while the timer interrupt can use the link. 0 if the chip took it.
+#define REG_OFF 0x0E
+#define REG_WRITE 0x80
+int i2c_kbd_power_off(uint8_t seconds) {
+    uint8_t msg[2] = { REG_OFF | REG_WRITE, seconds };
+    return i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, msg, 2, false, 50000) == 2 ? 0 : -1;
+}
+
 // These run in the timer interrupt, so no printf and no long waits
 #define I2C_KBD_TIMEOUT 10000 // us
 

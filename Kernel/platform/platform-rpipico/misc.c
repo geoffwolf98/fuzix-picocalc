@@ -10,6 +10,7 @@
 #include <hardware/sync.h>
 #include "klog.h"
 #include "lcdspi.h"
+#include "i2ckbd.h"
 
 uint8_t sys_cpu = A_ARM;
 uint8_t sys_cpu_feat = AF_CORTEX_M0;
@@ -37,9 +38,34 @@ void plt_idle(void)
 #define LOADER_MAGIC 0xe98cc638u
 #define LOADER_MENU 1
 static bool reboot_to_loader;
+static bool reboot_to_off;
+
+/* The disks are unmounted. The keyboard chip has the power switch. */
+static void power_off(void)
+{
+    lcd_show(1);
+    kputs("Switching off.\n");
+    klog_flush();
+    for (int i=0; i<3; i++)
+    {
+        /* The timer interrupt uses the same link */
+        uint32_t s = save_and_disable_interrupts();
+        busy_wait_us(I2C_KBD_GAP);
+        int r = i2c_kbd_power_off(1);
+        restore_interrupts(s);
+        if (r == 0)
+            break;
+    }
+    busy_wait_ms(5000);
+    kputs("Still on: this needs version 1.4 of the keyboard firmware.\n"
+        "It is safe to switch off now, with the power button.\n");
+    plt_monitor();
+}
 
 void plt_reboot(void)
 {
+    if (reboot_to_off)
+        power_off();
     klog_flush();
     watchdog_hw->scratch[0] = reboot_to_loader ? LOADER_MAGIC : 0;
     watchdog_hw->scratch[1] = reboot_to_loader ? LOADER_MENU : 0;
@@ -64,11 +90,12 @@ int plt_dev_ioctl(uarg_t request, char *data)
         reset_usb_boot(0, 0);
         return 0;
     }
-    if (request == PICOIOC_LOADER)
+    if (request == PICOIOC_LOADER || request == PICOIOC_OFF)
     {
         if (esuper())
             return -1;
-        reboot_to_loader = true;
+        reboot_to_loader = request == PICOIOC_LOADER;
+        reboot_to_off = request == PICOIOC_OFF;
         return 0;
     }
     return -1;

@@ -7,5 +7,12 @@
 
 int usleep(useconds_t us)
 {
-	return _pause(us/100000UL);
+	unsigned long t = us / 100000UL;
+
+	if (us == 0)
+		return 0;
+	/* Not less than was asked for. And 0 would sleep until a signal comes */
+	if (us % 100000UL)
+		t++;
+	return _pause(t);
 }

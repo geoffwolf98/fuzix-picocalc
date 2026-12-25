@@ -31,7 +31,7 @@ int clock_nanosleep(clockid_t clock, int flags, const struct timespec *reqp, str
   }
   /* Convert duration into 16bit 10ths of a second */
   t = ((uint16_t)req.tv_sec) * 10;
-  while(req.tv_nsec > 100000000UL) {
+  while(req.tv_nsec >= 100000000UL) {
     req.tv_nsec -= 100000000UL;
     t++;
   }

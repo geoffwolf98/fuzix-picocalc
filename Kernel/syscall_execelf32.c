@@ -381,6 +381,8 @@ error:
 	return -1;
 
 enomem:
+	/* The program that asked goes on */
+	udata.u_ptab->p_status = P_RUNNING;
 	udata.u_error = ENOMEM;
 	goto error;
 

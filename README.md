@@ -134,14 +134,17 @@ is not affected.
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
 | `top`, `file`, `dmesg`, `clear` | written for this version |
 | `loader` | shut down and go to the multi-boot loader's menu |
+| `off` | shut down and switch the PicoCalc off |
+| `watch` | run a command every two seconds: `watch free` |
 | `setdate` | set the clock, which stops while the power is off |
 | `selftest` | check the commands, library, kernel and disk, and show the disk speed |
 
-There are games in `/usr/games`.
+Tab completes the names of commands and files: press it twice to see the choices. Log in as `top` to see what is running. There are games in `/usr/games`.
 
 ## Limits
 
-- Each program gets 64 KB for its code and data together.
+- A program can use up to 320 KB when swap is in the PSRAM, but only 4 KB of it is
+  stack. With swap on a disk it is 64 KB.
 - A program that crashes is stopped, and the rest carries on. There is no memory
   protection though, so a faulty program can still damage others first.
 - There is no networking yet, and no job control.

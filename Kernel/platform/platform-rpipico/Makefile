@@ -41,11 +41,14 @@ endif
 
 include ../../../version.mk
 
-build/fuzix.elf: ../../version.c build/Makefile
+build/fuzix.elf: ../../version.c build/Makefile FORCE
 	$(MAKE) -C build
 
 ../../version.c:
 	$(MAKE) -C ../.. TARGET=rpipico version.c
+
+# Its own make knows which files have changed
+FORCE:
 
 build/Makefile: CMakeLists.txt $(wildcard ../../*.[chS]) $(wildcard ../../*/*.[chS])
 	mkdir -p build
