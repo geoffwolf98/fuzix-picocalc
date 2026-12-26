@@ -232,14 +232,14 @@ For a Pico 2 W with Wi-Fi (`TOTALMEM=336`). The sizes change a little with each 
 |---|---|---|
 | **RAM, 520 KB** | | |
 | `0x20000000` | 53 KB | the kernel's code that has to be fast, or runs while the flash is written |
-| `0x2000D270` | 13 KB | the kernel's data with a value at the start |
-| `0x200107E0` | 336 KB | programs. The one that runs is always at the bottom |
-| `0x200647E0` | 109 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
-| `0x2007FBE0` | 1 KB | free |
+| `0x2000D280` | 9 KB | the kernel's data with a value at the start |
+| `0x2000F680` | 336 KB | programs. The one that runs is always at the bottom |
+| `0x20063680` | 111 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
+| `0x2007F4A8` | 3 KB | free |
 | `0x20080000` | 8 KB | the stacks of the two cores |
 | **Flash, 4 MB** | | |
 | `0x10000000` | 395 KB | the kernel |
-| `0x10062C00` | 53 KB | room for it to grow |
+| `0x10062DB0` | 53 KB | room for it to grow |
 | `0x10070000` | 924 KB | programs in flash |
 | `0x10157000` | 2.6 MB | not used by FUZIX. A loader has its place here |
 | **PSRAM of the PicoCalc, 8 MB** | | |

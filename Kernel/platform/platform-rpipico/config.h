@@ -138,8 +138,8 @@ extern uint8_t progbase[USERMEM];
 /* The usual 10 for a program, 15 for everything and 20 inodes are too few for ssh next
    to a few shells and ftpd. A program can not have more than 16 (u_cloexec) */
 #define UFTSIZE 16
-#define OFTSIZE 56	/* 12 bytes each. An ssh login keeps about 9 */
-#define ITABSIZE 40	/* 80 bytes each. An ssh login keeps about 5 */
+#define OFTSIZE 96	/* 12 bytes each. An ssh login keeps about 9 */
+#define ITABSIZE 60	/* 80 bytes each. An ssh login keeps about 5 */
 /* Say so in the log when one of these is full, see misc.c */
 #define CONFIG_REPORT_FILES
 extern void no_file(int inodes);

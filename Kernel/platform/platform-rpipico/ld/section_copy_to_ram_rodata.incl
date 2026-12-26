@@ -32,6 +32,8 @@ SECTIONS
         *ramdisk.c.o(.text.ramdisk_init*)
         *swapper.c.o(.text.psram_swap_init* .text.pagemap_init* .text.plt_canswapon*)
         *lcdspi.c.o(.text.pico_lcd_init* .text.lcd_init* .text.lcd_spi_init* .text.lcd_set_columns* .text.ResetController* .text.lcd_clear* .text.PinSetBit*)
+        /* Only for 32 columns */
+        *lcdspi.c.o(.rodata.Fnt_10x16*)
         *i2ckbd.c.o(.text.init_i2c_kbd* .text.kbd_log* .text.kbd_failed* .text.recover_i2c_kbd* .text.I2C_Send_RegData*)
         *klog.c.o(.text.klog_start* .text.klog_sys_read* .text.blank* .text.slot_number*)
         *devtty.c.o(.text.devtty_init* .text.devtty_early_init* .text.devtty_defconfig* .text.plt_tty_ioctl* .text.tty_setup*)
@@ -46,7 +48,7 @@ SECTIONS
         *devio.c.o(.text.kputunum* .text.kprintf* .text.kputhex* .text.kputs* .text.kputchar*)
         *main.c.o(.text.fatal_exception_handler*)
         *preempt.c.o(.text.kill_foreground* .text.fault_in_program* .text.fault_handler* .text.reset_tty* .text.preempt_init*)
-        *misc.c.o(.text.no_process* .text.log_text* .text.log_num* .text.plt_reboot* .text.plt_monitor* .text.plt_dev_ioctl*)
+        *misc.c.o(.text.no_process* .text.no_file* .text.log_text* .text.log_num* .text.plt_reboot* .text.plt_monitor* .text.plt_dev_ioctl*)
         *sysrq.c.o(.text.say* .text.sysrq_report* .text.sysrq_frozen* .text.sysrq_init* .text.restart_now* .text.in_ram* .text.is_code* .text.stack_never* .rodata.*)
         *process.c.o(.text.fpanic* .text.exec_or_die*)
 
