@@ -5,4 +5,11 @@
 FLASH_PROGRAMS = \
 	../../../Applications/V7/cmd/sh/fsh \
 	../../../Applications/util/ls \
-	utils/sshd
+	utils/sshd \
+	utils/ssh \
+	utils/bbcbasic \
+	utils/lua \
+	utils/awk/awk \
+	utils/vi \
+	utils/less \
+	utils/top
