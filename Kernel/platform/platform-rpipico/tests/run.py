@@ -123,7 +123,7 @@ def through(card, minor, want):
 
 run("cc", "-std=gnu11", "-Wall", "-Wextra", "-g", "-fsanitize=address,undefined", "-DCONFIG_WIFI",
     "-I" + HERE + "/stub", "-I" + PLAT, "-I" + PLAT + "/../../dev", "-I" + PLAT + "/../../include", "-o", H,
-    HERE + "/harness.c", PLAT + "/fatimg.c", PLAT + "/devfatimg.c", PLAT + "/klog.c", PLAT + "/wificonf.c",
+    HERE + "/harness.c", PLAT + "/fatimg.c", PLAT + "/klog.c", PLAT + "/wificonf.c",
     PLAT + "/../../dev/blkdev.c")
 random.seed(1)
 fs = data(FS); n = len(fs) // 512
@@ -182,6 +182,78 @@ check("attack: only in range writes accepted", r == 0 and "%d writes" % (n + 512
 check("attack: card intact outside the images", digest_outside(c, both) == before)
 check("attack: all %d neighbours intact" % len(files),
       all(c.get(k) == v for k, v in files.items()))
+
+# A program has written over the map: whatever changed, only the image is written to
+used = c.sectors(b"FUZIX   IMG")[:n]; before = digest_outside(c, used)
+r, out = run(H, c.p, "damage", ok=False); last = out.strip().splitlines()[-1].split()
+check("damaged map: stopped (%s)" % " ".join(last), r == 0 and last[0] == "damage:" and int(last[1]) > 800, out[-300:])
+check("damaged map: nothing else on the card changed", digest_outside(c, used) == before)
+
+# Cards with faults that still work, or partly
+def faulty(name, breaker, says, want, files=()):
+    c = Card("faulty", 64, 1); c.put(FS, "FUZIX/FUZIX.IMG")
+    for src, dst in files: c.put(src, dst)
+    breaker(c); s, out = c.probe()
+    check("faulty: " + name, s == "mode=image root=0 hda=%d" % n + want and (says in out if says else "CARD" not in out), out)
+def one_fat(c):     # the second copy says something else
+    ch = c.chain(b"FUZIX   IMG"); c.wr(c.entry(ch[7], 1), struct.pack("<I", ch[20]))
+def other(c):       # the same, about a cluster that is not ours
+    c.wr(c.entry(max(c.chain(b"FUZIX   IMG")) + 50, 1), struct.pack("<I", 9))
+def share(a, b):    # b begins with a cluster of a
+    def f(c): c.wr(c.dirent(b) + 26, struct.pack("<H", c.chain(a)[-512]))
+    return f
+half = W + "/half"; open(half, "wb").write(b" " * 512 * 512)
+faulty("none", lambda c: None, "", "")
+faulty("not removed cleanly (Linux)", lambda c: c.wr(c.off + 65, b"\x01"), "not removed cleanly", "")
+faulty("not removed cleanly (Windows)", lambda c: c.next(1, 0x07FFFFFF), "not removed cleanly", "")
+faulty("errors (Windows)", lambda c: c.next(1, 0x0BFFFFFF), "not removed cleanly", "")
+faulty("file tables differ", one_fat, "do not agree", "")
+faulty("file tables differ elsewhere", other, "", "")
+faulty("swap shares space", share(b"FUZIX   IMG", b"SWAP    IMG"), "SWAP.IMG: has the same space", "", ((half, "FUZIX/SWAP.IMG"),))
+faulty("log shares space", share(b"FUZIX   IMG", b"LOG     TXT"), "LOG.TXT: has the same space", "", ((half, "FUZIX/LOG.TXT"),))
+
+# cardcheck, also with so little memory that it needs many passes
+CC = W + "/cardcheck"
+run("cc", "-std=gnu11", "-Wall", "-g", "-fsanitize=address,undefined", "-DHOST", "-o", CC, PLAT + "/utils/cardcheck.c", PLAT + "/fatimg.c")
+def cardcheck(name, breaker, code, says, spc=1):
+    c = Card("cc", 64 if spc == 1 else 600, spc)
+    c.put(FS, "FUZIX/FUZIX.IMG"); c.put(half, "FUZIX/SWAP.IMG")
+    run("mmd", "-i", c.d, "::music", "::music/An album with a long name", "::empty")
+    for k in range(40): c.put(W + "/half", "music/A long file name, number %d.mp3" % k) if k < 6 else c.put(W + "/conf0", "music/An album with a long name/%d.txt" % k)
+    breaker(c); before = digest_outside(c, ()); whole = None
+    for part in (0, 4096, 1000):
+        r, out = run(CC, c.p, part, ok=False)
+        check("cardcheck: %s (%d)" % (name, part), r == code and all(x in out for x in says) and "Sanitizer" not in out, (r, out[-700:]))
+        whole = whole or sorted(set(out.splitlines())); check("cardcheck: %s, the same in parts (%d)" % (name, part), sorted(set(out.splitlines())) == whole, out[-700:])
+    check("cardcheck: %s, nothing changed" % name, digest_outside(c, ()) == before)
+open(W + "/conf0", "wb").write(b"hello")
+def at(c, *names):  # card offset of the entry of a short name
+    d = 2
+    for nm in names:
+        o = None; k = d
+        while o is None and 2 <= k < 0x0FFFFFF8:
+            b = c.data + (k - 2) * c.spc * 512
+            for i in range(0, c.spc * 512, 32):
+                if c.rd(b + i, 11) == nm: o = b + i; break
+            k = c.next(k)
+        d = c.clus(o)
+    return o
+def first(c, *names): return c.clus(at(c, *names))
+def setfirst(c, o, v): c.wr(o + 26, struct.pack("<H", v & 0xFFFF)); c.wr(o + 20, struct.pack("<H", v >> 16))
+MUS, SONG, SONG2 = b"MUSIC      ", b"ALONGF~1MP3", b"ALONGF~2MP3"
+cardcheck("good", lambda c: None, 0, ("files in 4 folders", "are fine"))
+cardcheck("good, large clusters", lambda c: None, 0, ("are fine",), 8)
+cardcheck("a file in our space", lambda c: setfirst(c, at(c, MUS, SONG), c.chain(b"FUZIX   IMG")[-512]), 1,
+          ("/MUSIC/A long file name, number 0.mp3: HAS SPACE", "DANGER", "belong to no file"))
+cardcheck("two files the same", lambda c: setfirst(c, at(c, MUS, SONG2), first(c, MUS, SONG)), 1, ("shares space with another", "own space is not shared"))
+cardcheck("our two files the same", share(b"FUZIX   IMG", b"SWAP    IMG"), 1, ("DANGER",))
+cardcheck("cut short", lambda c: c.next(first(c, MUS, SONG), 0x0FFFFFFF), 1, ("cut short",))
+cardcheck("free cluster", lambda c: c.next(first(c, MUS, SONG), 0), 1, ("list of clusters is damaged",))
+cardcheck("goes in circles", lambda c: c.next(first(c, MUS, SONG), first(c, MUS, SONG)), 1, ("0.mp3: ",))
+cardcheck("folder in itself", lambda c: setfirst(c, at(c, MUS, b"ANALBU~1   "), first(c, MUS)), 1, ("inside itself",))
+cardcheck("lost clusters", lambda c: c.next(100000, 0x0FFFFFFF), 0, ("belong to no file",))
+cardcheck("tables differ", other, 1, ("differ in 1 places",))
+cardcheck("marked", lambda c: c.wr(c.off + 65, b"\x01"), 0, ("not removed cleanly",))
 
 # Things that are not image cards fall back to partitions
 c = Card("nofile", 64, 1)

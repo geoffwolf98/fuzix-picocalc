@@ -46,7 +46,7 @@ static const char *const img_error[] = {
 	"ok", "no FAT32 volume", "not found", "read error", "bad FAT32 volume",
 	"size is not a multiple of 512", "damaged cluster chain",
 	"too fragmented, copy it again to a freshly formatted card",
-	"not a FUZIX filesystem"
+	"not a FUZIX filesystem", "has the same space on the card as another file, not used"
 };
 
 /* The card. Deliberately private, see above. */
@@ -56,13 +56,35 @@ static struct fatimg_file logfile;
 
 uint16_t fatimg_root_dev = FATIMG_DEFAULT_ROOT;
 
+/* What says where on the card we write has to be as it was at the start. If not
+   then a program has written over the kernel, and to stop is all that is left:
+   anything else could damage the other files on the card. */
+static uint32_t card_sum;
+
+static uint32_t sum_of_card(void)
+{
+	uintptr_t w[3] = { (uintptr_t)card.transfer, card.driver_data,
+		card.drive_lba_count };
+
+	return fatimg_sum(1, w, sizeof(w));
+}
+
+static bool safe(const struct fatimg_file *f)
+{
+	return fatimg_intact(f) && card_sum == sum_of_card();
+}
+
 /* driver_data of an image device is its index in image[] */
 static uint_fast8_t fatimg_transfer(void)
 {
 	blkdev_t *blk = blk_op.blkdev;
 	uint32_t lba = blk_op.lba;
-	uint32_t card_lba = fatimg_translate(&image[blk->driver_data], lba);
+	uint32_t card_lba;
 	uint_fast8_t n;
+
+	if (blk->driver_data >= NUM_IMG || !safe(&image[blk->driver_data]))
+		panic("a program damaged the map of the card.\nNothing more is written, so the card is safe");
+	card_lba = fatimg_translate(&image[blk->driver_data], lba);
 
 	if (!card_lba || (blk->driver_data == IMG_RESCUE && !blk_op.is_read)) {
 		udata.u_error = EIO;
@@ -81,7 +103,7 @@ static uint_fast8_t fatimg_transfer(void)
    happened in the middle of a disk transfer. */
 bool fatimg_log_io(uint32_t sector, uint8_t *buf, bool is_read)
 {
-	uint32_t card_lba = fatimg_translate(&logfile, sector);
+	uint32_t card_lba = safe(&logfile) ? fatimg_translate(&logfile, sector) : 0;
 	int error = udata.u_error;
 	bool r;
 
@@ -112,6 +134,24 @@ static int card_read(uint32_t lba, uint8_t *buf)
 	return card.transfer() == 0;
 }
 
+/* Has one of the first n images some of the space of this one? */
+static bool taken(const struct fatimg_file *f, uint_fast8_t n)
+{
+	uint_fast8_t i;
+
+	for (i = 0; i < n; i++)
+		if (fatimg_shared(f, &image[i]))
+			return true;
+	return false;
+}
+
+static void check_fats(struct fatimg_vol *vol, struct fatimg_file *f)
+{
+	if (fatimg_same_fats(vol, f) != FATIMG_OK)
+		kputs("CARD: its two file tables do not agree about this file. Copy your files\n"
+		      "off the card and check it on a computer (chkdsk) before you go on.\n");
+}
+
 static bool attach(blkdev_t *blk, uint8_t *buf)
 {
 	struct fatimg_vol vol;
@@ -121,6 +161,7 @@ static bool attach(blkdev_t *blk, uint8_t *buf)
 	int vol_err, err;
 
 	card = *blk;
+	card_sum = sum_of_card();
 
 	vol_err = fatimg_mount(&vol, card_read, buf, card.drive_lba_count);
 	if (vol_err == FATIMG_OK)
@@ -145,6 +186,9 @@ static bool attach(blkdev_t *blk, uint8_t *buf)
 	else
 		kprintf("FAT32 volume %lx\n",
 			(unsigned long)vol.serial);
+	if (!vol_err && vol.unclean)
+		kputs("CARD: not removed cleanly the last time, or it has errors.\n"
+		      "Check it on a computer (chkdsk) when you can.\n");
 
 	for (i = 0; i < NUM_IMG; i++) {
 		struct fatimg_file *f = &image[i];
@@ -165,6 +209,10 @@ static bool attach(blkdev_t *blk, uint8_t *buf)
 		err = fatimg_map(&vol, dir, img_name[i], f);
 		if (err == FATIMG_ENOENT && i != IMG_ROOT)
 			continue;
+		if (err == FATIMG_OK && taken(f, i)) {
+			f->sectors = 0;
+			err = FATIMG_ESHARED;
+		}
 
 		minor = blkdev_minor(blk);
 		kprintf("hd%c: %s: ", 'a' + (minor >> 4), img_title[i]);
@@ -183,6 +231,7 @@ static bool attach(blkdev_t *blk, uint8_t *buf)
 			}
 		}
 		kprintf("%s\n", img_error[err]);
+		check_fats(&vol, f);
 	}
 	if (!have_root) {
 		/* BAD_ROOT_DEV in start.c: stop with "no root" */
@@ -191,6 +240,10 @@ static bool attach(blkdev_t *blk, uint8_t *buf)
 	}
 	if (vol_err == FATIMG_OK) {
 		err = fatimg_map(&vol, dir, "LOG     TXT", &logfile);
+		if (err == FATIMG_OK && taken(&logfile, NUM_IMG)) {
+			logfile.sectors = 0;
+			err = FATIMG_ESHARED;
+		}
 		if (err == FATIMG_OK)
 			klog_start(logfile.sectors);
 		else if (err != FATIMG_ENOENT)
@@ -206,6 +259,14 @@ bool fatimg_attach(blkdev_t *blk)
 
 	tmpfree(buf);
 	return r;
+}
+
+bool fatimg_card_sector(uint32_t lba, uint8_t *buf)
+{
+	bool ok = card.transfer && card_sum == sum_of_card() && !card_read(lba, buf);
+
+	udata.u_error = 0;
+	return ok;
 }
 
 #ifdef CONFIG_WIFI

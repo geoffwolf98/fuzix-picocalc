@@ -125,7 +125,7 @@ target_link_libraries(fuzix
 #   cmake -DPICO_BOARD=pico2_w -DTOTALMEM=336 -DWIFI=ON ..
 option(WIFI "Wi-Fi" OFF)
 if (WIFI)
-	target_sources(fuzix PRIVATE wifi.c wificonf.c netcore.c devnet.c devpty.c)
+	target_sources(fuzix PRIVATE wifi.c wifilog.c wificonf.c netcore.c devnet.c devpty.c)
 	target_compile_definitions(fuzix PRIVATE CONFIG_WIFI PICO_CORE1_STACK_SIZE=0x1000)
 	target_link_libraries(fuzix pico_cyw43_arch_lwip_poll pico_lwip_sntp)
 endif()

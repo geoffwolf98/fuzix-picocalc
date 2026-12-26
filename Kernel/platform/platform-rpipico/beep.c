@@ -17,6 +17,9 @@
 #define BEEP_LEVEL	(BEEP_STEPS / 8) /* half would be the loudest */
 #define KEY_TICKS	(TICKSPERSEC / 50)
 #define LONG_TICKS	(TICKSPERSEC / 8)
+#define LOW_HZ		300
+#define LOW_STEPS	(BEEP_STEPS * 4) /* the divider only goes up to 255 */
+#define LOW_TICKS	(TICKSPERSEC / 2)
 
 static uint8_t key_beep;
 static uint8_t ready;
@@ -42,10 +45,17 @@ static void beep_setup(void)
 	ready = 1;
 }
 
+static void set_steps(uint_fast16_t hz, uint_fast16_t steps)
+{
+	uint_fast8_t slice = pwm_gpio_to_slice_num(AUDIO_PIN_L);
+
+	pwm_set_wrap(slice, steps - 1);
+	pwm_set_clkdiv_int_frac(slice, clock_get_hz(clk_sys) / (hz * steps), 0);
+}
+
 static void set_tone(uint_fast16_t hz)
 {
-	pwm_set_clkdiv_int_frac(pwm_gpio_to_slice_num(AUDIO_PIN_L),
-		clock_get_hz(clk_sys) / (hz * BEEP_STEPS), 0);
+	set_steps(hz, BEEP_STEPS);
 }
 
 static void beep_start(uint_fast8_t ticks)
@@ -60,6 +70,15 @@ static void beep_start(uint_fast8_t ticks)
 	irqrestore(irq);
 }
 
+static void beep_low(void)
+{
+	irqflags_t irq = di();
+	beep_start(LOW_TICKS);
+	set_steps(LOW_HZ, LOW_STEPS);
+	pwm_set_both_levels(pwm_gpio_to_slice_num(AUDIO_PIN_L), LOW_STEPS / 8, LOW_STEPS / 8);
+	irqrestore(irq);
+}
+
 int beep_ioctl(int what)
 {
 	switch (what) {
@@ -69,6 +88,9 @@ int beep_ioctl(int what)
 		return 0;
 	case BEEP_ONCE:
 		beep_start(LONG_TICKS);
+		return 0;
+	case BEEP_LOW:
+		beep_low();
 		return 0;
 	case BEEP_STATE:
 		return key_beep;

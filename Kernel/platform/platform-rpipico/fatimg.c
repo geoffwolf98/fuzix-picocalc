@@ -117,6 +117,16 @@ static int parse_bpb(struct fatimg_vol *vol, uint32_t start, uint32_t size)
 	vol->serial = get32(b + 67);
 	if (!valid_cluster(vol, vol->root))
 		return FATIMG_EVOLUME;
+	if (fats == 2 && !(flags & 0x80))
+		vol->fat2_lba = vol->fat_lba + fatsz;
+	/* Who writes to the card says so first: Linux in the boot sector, Windows
+	   in the FAT. It is taken back when the card is removed properly. */
+	vol->unclean = b[65] & 3;
+	err = load(vol, vol->fat_lba);
+	if (err)
+		return err;
+	if ((get32(b + 4) & 0x0C000000UL) != 0x0C000000UL)
+		vol->unclean |= 1;
 	return FATIMG_OK;
 }
 
@@ -289,6 +299,25 @@ int fatimg_load_long(struct fatimg_vol *vol, const char *name, uint32_t *len)
 	return load(vol, cluster_lba(vol->data_lba, vol->spc_shift, cluster));
 }
 
+uint32_t fatimg_sum(uint32_t sum, const void *p, uint32_t bytes)
+{
+	const uint32_t *w = p;
+
+	for (; bytes >= 4; bytes -= 4)
+		sum = (sum ^ *w++) * 16777619UL;
+	return sum;
+}
+
+static uint32_t map_sum(const struct fatimg_file *f)
+{
+	uint32_t sum = fatimg_sum(2166136261UL, f->extent,
+		f->extents * sizeof(struct fatimg_extent));
+
+	sum = fatimg_sum(sum, &f->sectors, 4);
+	sum = fatimg_sum(sum, &f->data_lba, 4);
+	return (sum ^ (f->spc_shift << 8 | f->extents)) * 16777619UL;
+}
+
 int fatimg_map(struct fatimg_vol *vol, uint32_t dir, const char *name,
 	       struct fatimg_file *f)
 {
@@ -333,7 +362,62 @@ int fatimg_map(struct fatimg_vol *vol, uint32_t dir, const char *name,
 
 	/* Only now does the map become usable */
 	f->sectors = size;
+	f->sum = map_sum(f);
 	return FATIMG_OK;
+}
+
+int fatimg_intact(const struct fatimg_file *f)
+{
+	return f->extents <= FATIMG_MAX_EXTENTS && f->sum == map_sum(f);
+}
+
+/* The clusters of extent i */
+static uint32_t extent_size(const struct fatimg_file *f, uint8_t i)
+{
+	uint32_t end = i + 1 < f->extents ? f->extent[i + 1].index :
+		((f->sectors - 1) >> f->spc_shift) + 1;
+
+	return end - f->extent[i].index;
+}
+
+int fatimg_shared(const struct fatimg_file *a, const struct fatimg_file *b)
+{
+	uint8_t i, j;
+
+	if (!a->sectors || !b->sectors)
+		return 0;
+	for (i = 0; i < a->extents; i++)
+		for (j = 0; j < b->extents; j++) {
+			uint32_t x = a->extent[i].cluster, y = b->extent[j].cluster;
+
+			if (x < y + extent_size(b, j) && y < x + extent_size(a, i))
+				return 1;
+		}
+	return 0;
+}
+
+int fatimg_same_fats(struct fatimg_vol *vol, struct fatimg_file *f)
+{
+	uint32_t first = vol->fat_lba, next, n, want;
+	uint8_t i;
+	int err = FATIMG_OK;
+
+	if (!vol->fat2_lba || !f->sectors)
+		return FATIMG_OK;
+	vol->fat_lba = vol->fat2_lba;
+	for (i = 0; i < f->extents && !err; i++) {
+		uint32_t size = extent_size(f, i), c = f->extent[i].cluster;
+
+		for (n = 1; n <= size && !err; n++, c++) {
+			err = next_cluster(vol, c, &next);
+			want = n < size ? c + 1 : i + 1 < f->extents ?
+				f->extent[i + 1].cluster : FAT_EOC;
+			if (!err && (want == FAT_EOC ? next < FAT_EOC : next != want))
+				err = FATIMG_ECHAIN;
+		}
+	}
+	vol->fat_lba = first;
+	return err;
 }
 
 uint32_t fatimg_translate(struct fatimg_file *f, uint32_t lba)
@@ -346,7 +430,7 @@ uint32_t fatimg_translate(struct fatimg_file *f, uint32_t lba)
 
 	index = lba >> f->spc_shift;
 	i = f->last;
-	if (index < f->extent[i].index)
+	if (i >= f->extents || index < f->extent[i].index)
 		i = 0;
 	while (i + 1 < f->extents && index >= f->extent[i + 1].index)
 		i++;

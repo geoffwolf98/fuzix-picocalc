@@ -18,6 +18,8 @@
 /RESCUE.IMG
 /RESCUE.tmp
 /utils/battery
+/utils/lowbat
+/utils/cardcheck
 /utils/wifi
 /utils/ftpd
 /utils/netstat

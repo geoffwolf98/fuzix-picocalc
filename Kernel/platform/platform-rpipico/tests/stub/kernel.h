@@ -37,6 +37,7 @@ typedef int irqflags_t;
 int uput(const void *from, void *to, size_t n);
 uint16_t umove(uint16_t n);
 uint16_t ugetw(const void *p);
+void panic(const char *why);
 void *tmpbuf(void);
 void tmpfree(void *p);
 #endif

@@ -50,6 +50,13 @@ struct flash_line {
 	uint32_t memory;	/* bytes of memory that it starts with */
 	uint32_t starts;	/* how often it ran, up to 65535 */
 };
+/* Only for root: reads one sector of the SD card itself, not of an image. There
+   is no way to write one. EIO: outside the card, or a read error */
+#define PICOIOC_CARD_SECTOR 0x000B
+struct card_sector {
+	uint32_t lba;
+	uint8_t data[512];
+};
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2
@@ -80,6 +87,7 @@ struct wifi_status {
 #define BEEP_ON 1	/* beep for each key */
 #define BEEP_ONCE 2	/* now */
 #define BEEP_STATE 3	/* returns BEEP_OFF or BEEP_ON */
+#define BEEP_LOW 4	/* now, low and longer */
 /* On a tty: the clock of the SD card, 1 to 25 MHz, or one of these */
 #define PICOIOC_SDSPEED 0x0F42
 #define SDSPEED_GET 0		/* returns MHz */

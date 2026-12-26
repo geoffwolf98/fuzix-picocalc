@@ -51,6 +51,7 @@ int wifi_start(const struct wifi_settings *s)
 void wifi_get_link(struct wifi_status *s)
 {
 	s->state = state;
+	s->signal = signal_dbm;
 	s->address = address;
 	s->netmask = netmask;
 	s->gateway = gateway;
@@ -68,7 +69,6 @@ void wifi_get_status(struct wifi_status *s)
 	while (p < __StackOneTop && *p == PAINT)
 		p++;
 	wifi_get_link(s);
-	s->signal = signal_dbm;
 	s->time = t ? t + (time_us_32() - net_time_at) / SECOND : 0;
 	s->stack_free = (p - __StackLimit) * 4;
 }

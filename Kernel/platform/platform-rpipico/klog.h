@@ -23,6 +23,7 @@ extern void klog_flush(void);
 
 /* Only to the log: up to max characters of a text */
 extern void log_text(const char *p, int max);
+extern void log_num(unsigned n);
 
 /* Provided by devfatimg.c. Return true on success. */
 extern bool fatimg_log_io(uint32_t sector, uint8_t *buf, bool is_read);

@@ -17,11 +17,15 @@ int cyw43_wifi_get_rssi(struct cyw *c, int32_t *r) { *r = -80; return 0; }
 void cyw43_cb_tcpip_set_link_down(struct cyw *c, int i) { if (link > 0) link = CYW43_LINK_JOIN; }
 void net_service(int up) {}
 static struct wifi_status s;
-static int run(int seconds) { int j = joins, i; for (i = 0; i < seconds * 10; i++) { now += 100001; wifi_poll(); } wifi_get_link(&s); return joins - j; }
+#include "wifilog.h"
+static char text[2000]; static uint32_t secs;
+void log_text(const char *p, int max) { strncat(text, p, max); }
+void log_num(unsigned n) { sprintf(text + strlen(text), "%u", n); }
+static int run(int seconds) { int j = joins, i; for (i = 0; i < seconds * 10; i++) { now += 100001; wifi_poll(); wifi_get_link(&s); wifi_log(&s, secs + i / 10); } secs += seconds; wifi_get_link(&s); return joins - j; }
 #define OK(c) do { if (!(c)) { bad++; printf("FAIL  line %d: %s, state %d, joins %d\n", __LINE__, #c, (int)s.state, joins); } } while (0)
 int main(void) {
 	struct wifi_settings w = { "home", "12345678", "GB" };
-	int n;
+	int n, i;
 	OK(run(5) == 0 && s.state == WIFI_OFF);
 	OK(wifi_start(&w) == 0 && wifi_start(&w) == -1);
 	link = CYW43_LINK_NONET; n = run(10); OK(n == 1 && s.state == WIFI_NOT_FOUND);
@@ -35,4 +39,9 @@ int main(void) {
 	link = CYW43_LINK_DOWN; run(3); OK(s.state == WIFI_LOST); refuse = 1; n = run(60); OK(n >= 3); refuse = 0;
 	link = CYW43_LINK_BADAUTH; n = run(40); OK(n >= 1); OK(wifi_start(&w) == 0); OK(run(1) == 1);
 	link = CYW43_LINK_UP; run(2); OK(s.state == WIFI_UP && wifi_start(&w) == -1);
+	OK(!strncmp(text, "Wi-Fi: joined, 0:", 17) && strstr(text, "signal -80 dBm\nWi-Fi: lost, 0:"));
+	OK(strstr(text, " dBm, was away for "));
+	for (n = 0, i = 0; text[i]; i++) n += text[i] == '\n';
+	OK(n == 5);	/* joined, lost, back, lost, back */
+	if (bad) puts(text);
 	printf("wifi: %d bad\n", bad); return bad != 0; }

@@ -1,0 +1,23 @@
+.TH LOWBAT 1 "PicoCalc" "FUZIX"
+.SH NAME
+lowbat \- say when the battery is low, and switch off in time
+.SH SYNOPSIS
+.B lowbat
+[beep [message [off]]]
+.SH DESCRIPTION
+Looks at the battery once a minute. At the first level there is a low beep, and
+again every ten minutes. At the second a message comes on both screens, and
+again for each percent less. At the third, if it is still that low after three
+looks, there is a last warning, and a minute later the PicoCalc shuts down
+cleanly and switches off, as with
+.BR off .
+Plug in the charger in that minute and it stays on.
+.PP
+The levels are in percent: 20, 10 and 5 if not given. 0 is for never. Nothing
+happens while it is charging.
+.PP
+/etc/rc has a line that starts it. Change the levels there, or put a # in front
+of the line to go without it. It needs version 1.4 of the keyboard firmware to
+switch off by itself; with an older one it says when it is safe to do so.
+.SH SEE ALSO
+battery, off, beep

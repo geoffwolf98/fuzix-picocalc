@@ -35,6 +35,7 @@
 #include <pwd.h>
 #include <fcntl.h>
 #include <time.h>
+#include <syscalls.h>
 
 #define TTY_MAJOR	2		/* Be nice if we didn't have to
 					   just know this */
@@ -69,6 +70,7 @@ static uint16_t outflags;
 static const char *month = "JanFebMarAprMayJunJulAugSepOctNovDec";
 
 static unsigned nodesize;		/* From the kernel */
+static struct { struct _uzisysinfoblk i; char pad[128]; } uts;
 
 static char mapstat(char s)
 {
@@ -398,8 +400,9 @@ void display_process(struct p_tab *pp, int i)
 			printf("%7s ", ttyshortname(pp->p_tty));
 	}
 	if (outflags & OF_TIME) {
-		/* cstime/cutime or ctime/utime ? */ 
-		uint32_t c = pp->p_cstime + pp->p_cutime;
+		/* In clock ticks. Its own: that of its children comes on top
+		   only once they have ended */
+		uint32_t c = (pp->p_utime + pp->p_stime) / uts.i.ticks;
 		uint8_t secs = c % 60;
 		uint8_t mins;
 		c -= secs;
@@ -409,7 +412,7 @@ void display_process(struct p_tab *pp, int i)
 		c /= 60;
 		/* What to do if we exceed 99 hours ? */
 		printf("%02d:%02d:%02d ",
-			c, mins, secs);
+			(int)c, mins, secs);
 	}
 	if (outflags & OF_CMD) {
 		char name[9];
@@ -574,5 +577,8 @@ int main(int argc, char *argv[])
 	if (optind != argc)
 		usage();
 
+	_uname(&uts.i, sizeof(uts));
+	if (!uts.i.ticks)
+		uts.i.ticks = 1;
 	return do_ps();
 }

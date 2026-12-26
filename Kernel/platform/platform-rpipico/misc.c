@@ -52,7 +52,7 @@ void log_text(const char *p, int max)
         klog_putc(*p++);
 }
 
-static void log_num(unsigned n)
+void log_num(unsigned n)
 {
     if (n > 9)
         log_num(n / 10);
@@ -227,6 +227,25 @@ static int noise(char *data)
 }
 #endif
 
+#ifdef CONFIG_SD_FATIMG
+static int card_sector(char *data)
+{
+    uint32_t lba;
+    uint8_t *buf;
+    int r = -1;
+
+    if (esuper() || uget(data, &lba, sizeof(lba)))
+        return -1;
+    buf = tmpbuf();
+    if (!fatimg_card_sector(lba, buf))
+        udata.u_error = EIO;
+    else
+        r = uput(buf, data + offsetof(struct card_sector, data), 512);
+    tmpfree(buf);
+    return r;
+}
+#endif
+
 int plt_dev_ioctl(uarg_t request, char *data)
 {
     used(data);
@@ -245,6 +264,10 @@ int plt_dev_ioctl(uarg_t request, char *data)
     }
     if (request == PICOIOC_NOISE)
         return noise(data);
+#ifdef CONFIG_SD_FATIMG
+    if (request == PICOIOC_CARD_SECTOR)
+        return card_sector(data);
+#endif
 #ifdef CONFIG_FLASH_PROGRAMS
     if (request == PICOIOC_FLASH_LINE)
         return flashprog_line(data);

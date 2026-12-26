@@ -27,6 +27,10 @@ fi
 font 64
 battery
 beep on
+# Watch the battery: a low beep at 20%, messages at 10%, and at 5% a clean shutdown,
+# unless it is charging. 0 for never (see man lowbat). It takes some memory: put a #
+# in front of the line to go without it
+lowbat 20 10 5 </dev/null >/dev/null 2>/dev/null &
 # Join the network in config_ftp.conf and set the clock, while you log in. Two high
 # notes say that it is there. Then start the SSH server (see man sshd), which lets in
 # only those who have a password. To go without it, put a # in front of the first

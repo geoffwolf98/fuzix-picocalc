@@ -8,6 +8,7 @@
  *	harness CARD log TEXT COUNT	boot, log TEXT COUNT times, flushing as we go
  *	harness CARD wifi		show the Wi-Fi settings on the card
  *	harness CARD attack		try hard to write outside the devices
+ *	harness CARD damage		write with each bit of the map changed in turn
  */
 #include <stdlib.h>
 #include <fcntl.h>
@@ -16,12 +17,19 @@
 #include "kernel.h"
 #include "printf.h"
 #include "blkdev.h"
-#include "devfatimg.h"
+/* With its private map, to damage that */
+#include "devfatimg.c"
+#include <setjmp.h>
 #include "klog.h"
 #include "wificonf.h"
 
 struct stub_udata udata;
-extern uint16_t fatimg_root_dev;
+static jmp_buf stopped;
+void panic(const char *why)
+{
+	printf("PANIC %s\n", why);
+	longjmp(stopped, 1);
+}
 static int fd;
 static uint8_t tmp[512];
 static int partitions;
@@ -117,6 +125,36 @@ static int attack(void)
 	return bad != 0;
 }
 
+/* A program that writes over the kernel: nothing may reach the card then */
+static int damage(void)
+{
+	static uint8_t junk[512];
+	uint8_t *where[] = { (uint8_t *)&image[0], (uint8_t *)&card };
+	size_t size[] = { offsetof(struct fatimg_file, extent) +
+		image[0].extents * sizeof(struct fatimg_extent), sizeof(card) };
+	volatile uint32_t passed = 0, caught = 0;
+	volatile size_t k, i;
+	volatile int bit;
+
+	memset(junk, 0xA5, sizeof(junk));
+	if (blkdev_open(0, 0))
+		return 3;
+	for (k = 0; k < 2; k++)
+		for (i = 0; i < size[k]; i++)
+			for (bit = 0; bit < 8; bit++) {
+				uint8_t old = where[k][i];
+
+				where[k][i] ^= 1 << bit;
+				if (setjmp(stopped))
+					caught++;
+				else if (xfer(0, 1, 5, 1, junk) == 512)
+					passed++;
+				where[k][i] = old;
+			}
+	printf("damage: %u stopped, %u went on\n", caught, passed);
+	return 0;
+}
+
 int main(int argc, char *argv[])
 {
 	struct stat st;
@@ -189,5 +227,7 @@ int main(int argc, char *argv[])
 	}
 	if (!strcmp(argv[2], "attack"))
 		return attack();
+	if (!strcmp(argv[2], "damage"))
+		return damage();
 	return copy(atoi(argv[3]), argv[2][0] == 'w', argv[4]);
 }

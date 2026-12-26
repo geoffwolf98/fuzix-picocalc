@@ -21,6 +21,7 @@ FLASH_PROGRAMS = \
 	utils/vi \
 	utils/less \
 	utils/top \
+	utils/lowbat \
 	../../../Applications/MWC/cmd/find \
 	../../../Applications/util/init \
 	../../../Applications/util/cat \

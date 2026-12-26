@@ -29,6 +29,7 @@ enum {
 	FATIMG_ECHAIN,		/* cluster chain is damaged */
 	FATIMG_EFRAG,		/* file has too many fragments */
 	FATIMG_ESUPER,		/* not a FUZIX filesystem */
+	FATIMG_ESHARED,		/* two of our files have the same space */
 };
 
 struct fatimg_vol {
@@ -40,7 +41,9 @@ struct fatimg_vol {
 	uint32_t clusters;	/* valid clusters are 2 .. clusters + 1 */
 	uint32_t root;		/* first cluster of the root directory */
 	uint32_t serial;	/* volume serial number */
+	uint32_t fat2_lba;	/* the other copy of the FAT, 0 if there is none */
 	uint8_t spc_shift;	/* log2 of sectors per cluster */
+	uint8_t unclean;	/* not removed cleanly, or known to have errors */
 };
 
 struct fatimg_extent {
@@ -54,6 +57,7 @@ struct fatimg_file {
 	uint8_t spc_shift;
 	uint8_t extents;
 	uint8_t last;		/* extent used by the last translation */
+	uint32_t sum;		/* of all of this but last, see fatimg_intact */
 	struct fatimg_extent extent[FATIMG_MAX_EXTENTS];
 };
 
@@ -82,5 +86,18 @@ int fatimg_check_super(struct fatimg_vol *vol, struct fatimg_file *f);
    card sector 0 is never part of a file. This is the one choke point through
    which every image access goes. */
 uint32_t fatimg_translate(struct fatimg_file *f, uint32_t lba);
+
+/* There is no memory protection, so a program can write over a map. Is it still
+   as fatimg_map made it? To be asked before each transfer. */
+int fatimg_intact(const struct fatimg_file *f);
+
+/* Do two mapped files have a cluster in common? */
+int fatimg_shared(const struct fatimg_file *a, const struct fatimg_file *b);
+
+/* Does the other copy of the FAT say the same about this file? */
+int fatimg_same_fats(struct fatimg_vol *vol, struct fatimg_file *f);
+
+/* FNV-1a, on words */
+uint32_t fatimg_sum(uint32_t sum, const void *p, uint32_t bytes);
 
 #endif

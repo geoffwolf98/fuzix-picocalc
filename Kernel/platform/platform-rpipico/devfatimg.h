@@ -8,6 +8,9 @@
    no longer reachable. Returns false, with blk untouched, if it is not. */
 extern bool fatimg_attach(blkdev_t *blk);
 
+/* A sector of the card itself. Not from interrupts. False: not there */
+extern bool fatimg_card_sector(uint32_t lba, uint8_t *buf);
+
 #ifdef CONFIG_WIFI
 struct wifi_settings;
 /* Reads them from the card. Returns 0 or an error number. Not from interrupts. */

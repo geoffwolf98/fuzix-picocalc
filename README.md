@@ -121,6 +121,13 @@ make a blank 64 KB file on your computer and copy it to the card:
 $ head -c 65536 /dev/zero > LOG.TXT
 ```
 
+FUZIX checks its own files at each start, and says so if two of them share space on
+the card, or if the card was not removed cleanly from a computer the last time. If
+your card may have errors, check it on the computer first (`chkdsk` on Windows): a file
+that shares space with `FUZIX.IMG` would be damaged, and damage FUZIX. `cardcheck`
+looks for that on the PicoCalc. If a faulty program writes over what FUZIX knows about
+the card, then FUZIX stops instead of writing in the wrong place.
+
 ### Updating
 
 Copy the new `fuzix.uf2`, `FUZIX.IMG`, or both over the old ones. **Replacing
@@ -166,6 +173,8 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `picokeys` | list the special keys |
 | `memhog` | take all the memory, to test that FUZIX survives it |
 | `battery` | show how much of the battery is left and used |
+| `lowbat` | started by `/etc/rc`: a low beep at 20%, messages at 10%, and a clean shutdown at 5%, unless it is charging. Change the levels there |
+| `cardcheck` | look for damage on the SD card. It only reads |
 | `beep on`, `beep off` | beep for each key, or not. `/etc/rc` has `beep on`. `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
 | `top`, `file`, `dmesg`, `clear` | written for this version |

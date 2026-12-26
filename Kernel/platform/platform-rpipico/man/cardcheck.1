@@ -1,0 +1,24 @@
+.TH CARDCHECK 1 "PicoCalc" "FUZIX"
+.SH NAME
+cardcheck \- look for damage on the SD card
+.SH SYNOPSIS
+.B cardcheck
+.SH DESCRIPTION
+Checks the FAT32 file system of the card, where FUZIX and its disk are files
+next to your own. It looks for files that share space with FUZIX or with each
+other, files that are cut short, folders that go in circles, and for the two
+file tables of the card not being the same. It only reads: nothing is changed or
+repaired. Only root can use it.
+.PP
+If it says DANGER then a file has some of FUZIX's space, and writing to one
+damages the other. Copy what you need off the card, format it and copy it back.
+For anything else use chkdsk on Windows, or fsck.vfat on Linux.
+.PP
+At each start FUZIX itself checks its own files. If two of them share space the
+second is not used, and it says so if the card was not removed cleanly the last
+time. See
+.BR dmesg .
+.SH DIAGNOSTICS
+0 if all is well, 1 if there is a fault, 2 if it cannot check.
+.SH SEE ALSO
+fsck, dmesg

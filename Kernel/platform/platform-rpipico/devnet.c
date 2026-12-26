@@ -9,6 +9,7 @@
 #include "netcore.h"
 #include "devnet.h"
 #include "beep.h"
+#include "wifilog.h"
 #ifndef NET_TEST
 #include "picosdk.h"
 #endif
@@ -190,6 +191,7 @@ void devnet_tick(void)
 	if (w.state != old_state) {
 		if (w.state == WIFI_UP)
 			beep_network();
+		wifi_log(&w, to_ms_since_boot(get_absolute_time()) / 1000);
 		old_state = w.state;
 	}
 }
