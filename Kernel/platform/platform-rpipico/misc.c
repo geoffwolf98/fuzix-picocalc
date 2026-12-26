@@ -128,6 +128,7 @@ static void power_off(void)
         restore_interrupts(s);
         if (r == 0)
             break;
+        i2c_kbd_rest();
     }
     busy_wait_ms(5000);
     kputs("Still on: this needs version 1.4 of the keyboard firmware.\n"

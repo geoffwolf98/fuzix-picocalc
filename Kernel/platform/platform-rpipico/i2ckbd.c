@@ -80,6 +80,19 @@ static void kbd_log(const char *what, uint16_t reply) {
     klog_putc('\n');
 }
 
+// The keyboard chip starts its side of the link again when nobody has reached it for
+// 2.5 s (ResetI2CBus() in its firmware). That can fail if there is traffic just then, so
+// after some resets of our side leave it alone for longer than that, again and again.
+#define KBD_QUIET 4000000 // us
+static uint8_t resets = 0, quiet = 0, lost = 0;
+static uint32_t quiet_since;
+
+static void be_quiet(void) {
+    resets = 0;
+    quiet = lost = 1;
+    quiet_since = time_us_32();
+}
+
 // Try the question again after a failure, and reset the bus if it keeps failing
 static int kbd_failed(void) {
     keycheck = 0;
@@ -88,8 +101,24 @@ static int kbd_failed(void) {
         failures = 0;
         kbd_log("no answer, bus reset, lines ", gpio_get(I2C_KBD_SDA) | gpio_get(I2C_KBD_SCL) << 4);
         recover_i2c_kbd();
+        if (++resets >= 3)
+            be_quiet();
     }
     return -1;
+}
+
+static void kbd_answered(void) {
+    failures = resets = keycheck = 0;
+    if (lost) {
+        lost = 0;
+        for (const char *p = "keyboard: answers again\n"; *p; p++) klog_putc(*p);
+    }
+}
+
+// It did not take the order to switch off: give it the time to start its link again
+void i2c_kbd_rest(void) {
+    be_quiet();
+    busy_wait_us(KBD_QUIET - 200000);
 }
 
 static int write_i2c_kbd(uint8_t reg){
@@ -113,6 +142,10 @@ int read_i2c_kbd(){
     int c  = -1;
 
     if(i2c_inited == 0) return -1;
+    if (quiet) {
+        if (time_us_32() - quiet_since < KBD_QUIET) return -1;
+        quiet = 0;
+    }
     if (time_us_32() - last < I2C_KBD_GAP) return -1;
     last = time_us_32();
 
@@ -136,8 +169,7 @@ int read_i2c_kbd(){
                 return kbd_failed();
             }
             battery_reply = buff >> 8;
-            failures = 0;
-            keycheck = 0;
+            kbd_answered();
             return -1;
         }
         // The low byte is 1 to 4 with a key. Anything else means that we are out of step
@@ -145,8 +177,7 @@ int read_i2c_kbd(){
             kbd_log("strange reply ", buff);
             return kbd_failed();
         }
-        failures = 0;
-        keycheck = 0;
+        kbd_answered();
     }
     if(buff!=0) {
         int state = buff & 0xff, key = buff >> 8; // 1 pressed, 2 held, 3 released
