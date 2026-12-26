@@ -32,5 +32,6 @@ one ptys sh pty/run.sh &
 one ssh-login sh ssh/run.sh &
 one rejoin sh wifi/run.sh &
 one c-library sh libc/run.sh &
+one basic sh basic/run.sh &
 wait
 [ ! -e "$W/failed" ]

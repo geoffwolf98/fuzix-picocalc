@@ -33,3 +33,7 @@
 /utils/sshd
 /utils/ssh-build/
 /utils/sshd-build/
+/utils/bbcbasic
+/utils/bbcbasic-build/
+/utils/lua
+/utils/lua-build/

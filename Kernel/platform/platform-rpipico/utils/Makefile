@@ -18,7 +18,7 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd
+all: $(UTILSBIN) vi awk/awk ssh sshd bbcbasic lua
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -33,6 +33,20 @@ sshd: $(SSHSRC)
 	rm -rf sshd-build
 	bash $(SSH)/build.sh server $(CURDIR)/sshd-build
 	cp sshd-build/sshd $@
+
+# BBC BASIC and Lua
+BBC = $(ROOT)/Applications/bbcbasic
+LUA = $(ROOT)/Applications/lua
+
+bbcbasic: $(BBC)/build.sh $(wildcard $(BBC)/src/* $(BBC)/port/*) $(LUA)/port/format.c
+	rm -rf bbcbasic-build
+	sh $(BBC)/build.sh $(CURDIR)/bbcbasic-build
+	cp bbcbasic-build/bbcbasic $@
+
+lua: $(LUA)/build.sh $(wildcard $(LUA)/src/* $(LUA)/port/*)
+	rm -rf lua-build
+	sh $(LUA)/build.sh $(CURDIR)/lua-build
+	cp lua-build/lua $@
 
 $(AWKOBJ): %.o: %.c awk/libbb.h awk/xregex.h
 	$(CC) $(CFLAGS) $(CCOPTS) -w -Iawk -c -o $@ $<
@@ -52,8 +66,8 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd
-	rm -rf ssh-build sshd-build
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd bbcbasic lua
+	rm -rf ssh-build sshd-build bbcbasic-build lua-build
 
 $(UTILSBIN): %: %.o
 	$(LINKER) $(CRT0) $^ -o $@ $(LINKER_OPT) $(LINKER_TAIL)

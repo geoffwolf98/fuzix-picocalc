@@ -1,0 +1,27 @@
+.TH LUA 1 "PicoCalc" "FUZIX"
+.SH NAME
+lua \- the Lua language
+.SH SYNOPSIS
+.B lua
+[\-i] [\-e text] [script [words ...]]
+.SH DESCRIPTION
+Without a script, type Lua. Ctrl+D leaves. This is Lua 5.4.9 with all its
+libraries, except that it can not load modules in C.
+.TP
+\-e text
+do this
+.TP
+\-i
+stay after the script
+.SH EXAMPLES
+.TP
+lua \-e 'print(2^0.5)'
+.TP
+lua prog.lua
+.SH LIMITS
+There is about 120 KB for the data of a script. string.format can not do more
+than 99 digits.
+.PP
+Lua is by PUC-Rio, Brazil. The manual is at www.lua.org/manual/5.4
+.SH SEE ALSO
+bbcbasic(1), awk(1)

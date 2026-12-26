@@ -1,0 +1,51 @@
+.TH BBCBASIC 1 "PicoCalc" "FUZIX"
+.SH NAME
+bbcbasic \- BBC BASIC
+.SH SYNOPSIS
+.B bbcbasic
+[\-load] [\-quit] [\-m kilobytes] [program [words ...]]
+.SH DESCRIPTION
+Without a program, type BASIC: a line with a number is kept, one without is done
+at once. With a program, runs it. That can be a file made by SAVE, or plain text
+from an editor, with or without line numbers.
+.TP
+\-load
+load the program but do not run it
+.TP
+\-quit
+leave when the program ends
+.TP
+\-m
+memory for the program and its data, 96 if not given. About 130 is the most
+.SH KEYS
+Esc stops a program. Up and down bring back earlier lines, left and right move
+in a line.
+.SH COMMANDS
+.TP
+RUN LIST NEW LOAD "name" SAVE "name"
+SAVE adds .bbc if the name has no dot
+.TP
+RENUMBER, DELETE 10,50, AUTO, EDIT 10
+.TP
+*DIR, *CD, *TYPE file, *DELETE file
+files
+.TP
+QUIT
+leave
+.SH EXAMPLES
+.TP
+bbcbasic /usr/lib/bbcbasic/guess.bas
+a small game
+.TP
+INSTALL @lib$+"datelib"
+use a library. There are also arraylib, stringlib and fnusing
+.SH LIMITS
+This is the version for a terminal: no graphics, sound or mouse, and no SYS.
+TIME goes up in steps of 10. A FN can call itself about 30 times deep, a PROC
+about 1000 times. [ and ] hold Thumb machine code.
+.PP
+The full manual is at www.bbcbasic.co.uk/bbcsdl/manual
+.PP
+BBC BASIC is by R. T. Russell.
+.SH SEE ALSO
+lua(1), awk(1), vi(1)

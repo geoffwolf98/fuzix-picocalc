@@ -245,6 +245,8 @@ bget utils/battery
 #bget utils/netstat
 #bget utils/ssh
 #bget utils/sshd
+#bget utils/bbcbasic
+#bget utils/lua
 #bget utils/bench
 bget utils/selftest
 bget utils/vi
@@ -380,6 +382,8 @@ chmod 0755 battery
 #chmod 0755 netstat
 #chmod 0755 ssh
 #chmod 0755 sshd
+#chmod 0755 bbcbasic
+#chmod 0755 lua
 #ln ifconfig ipconfig
 #chmod 0755 bench
 chmod 0755 selftest
@@ -548,6 +552,8 @@ chmod 0644 levee.1
 #bget man/ftpd.1
 #bget man/netstat.1
 #bget man/sshd.1
+#bget man/bbcbasic.1
+#bget man/lua.1
 #bget man/bench.1
 #bget man/less.1
 #chmod 0644 battery.1
@@ -557,6 +563,8 @@ chmod 0644 levee.1
 #chmod 0644 ftpd.1
 #chmod 0644 netstat.1
 #chmod 0644 sshd.1
+#chmod 0644 bbcbasic.1
+#chmod 0644 lua.1
 #chmod 0644 bench.1
 #chmod 0644 less.1
 #bget man/selftest.1
@@ -1009,6 +1017,21 @@ bget ../../../Applications/MWC/cmd/makemacros
 bget ../../../Applications/MWC/cmd/makeactions
 chmod 0644 makemacros
 chmod 0644 makeactions
+#mkdir bbcbasic
+#cd /usr/lib/bbcbasic
+#bget ../../../Applications/bbcbasic/lib/arraylib.bbc
+#chmod 0644 arraylib.bbc
+#bget ../../../Applications/bbcbasic/lib/datelib.bbc
+#chmod 0644 datelib.bbc
+#bget ../../../Applications/bbcbasic/lib/stringlib.bbc
+#chmod 0644 stringlib.bbc
+#bget ../../../Applications/bbcbasic/lib/fnusing.bbc
+#chmod 0644 fnusing.bbc
+#bget ../../../Applications/bbcbasic/examples/guess.bas
+#chmod 0644 guess.bas
+#bget ../../../Applications/bbcbasic/examples/sieve.bas
+#chmod 0644 sieve.bas
+#cd /usr/lib
 #cd /usr/lib/trek
 #bget ../../../Applications/games/startrek.doc
 #bget ../../../Applications/games/startrek.fatal

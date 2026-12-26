@@ -1,0 +1,12 @@
+BBC BASIC for FUZIX
+
+src/        BBC BASIC by R. T. Russell, from https://github.com/rtrussell/BBCSDL
+            (commit 88e0126). What was altered is between #ifdef FUZIX and #endif.
+port/       bbcfuzix.c is bbccon.c from there, altered: no threads or signals,
+            memory from brk(), and programs can be plain text.
+lib/        some of its libraries, not altered
+examples/   new
+build.sh    build.sh FOLDER makes FOLDER/bbcbasic
+Tests: Kernel/platform/platform-rpipico/tests/basic/run.sh
+
+See LICENSE.

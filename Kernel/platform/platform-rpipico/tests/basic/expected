@@ -1,0 +1,93 @@
+--- files
+[0
+size 11293 at 11293
+read all, sum 45075 then 65 eof -1
+first again 1
+updated 42
+       300
+         0
+File or path not found (214)
+--- words
+[0
+        205.47722558
+         7       1.5struct
+        65B               12.53.25      FF        he                14
+hullo              3
+         3        15         5        -1        16        -8        15
+         3        -1         0         4       1803.141592651.570796331.570796330.785398163                 -1
+     0.33     0.67
+time runs
+one/2/three, 3
+one
+in gosub
+on goto
+1 1.25 1.5 1.75 2 
+         6
+seed -5         -1
+Jullo               tab   spc
+      1024       0.5      1000     0.0011.23456789      1E11       0.3
+--- errors
+[0
+Division by zero 18
+Number too big 20
+Logarithm range 22
+Negative root 21
+no more trapping        -1
+No such variable 26
+DIM space 11
+        30
+procedures 1000 deep
+Type mismatch 6
+
+Recursion too deep!
+--- code
+[0
+        42
+Sat 26 Dec 2026
+HELLO WORLD          12,345.68
+       0.5      0.25
+more memory
+--- keys1
+[0
+|BBC BASIC for FUZIX Console v0.51
+|(C) Copyright R. T. Russell, 2026
+|>PRINT 1+1
+|         2
+|>PRINT 1+1
+|         2
+|>PRINT "a very long line that goes past
+|the edge of the screen";1
+|a very long line that goes past the edge
+| of the screen1
+|>PRINT 79
+|        79
+|>10 PRINT "a"
+|>20 REM
+|>15 PRINT "b"
+|>RENUMBER 100
+|>DELETE 120
+|>LIST
+|  100 PRINT "a"
+|  110 PRINT "b"
+|>RUN
+|a
+|b
+|>QUIT
+cursor 24 0 other codes ['\x1b[0m', '\x1b[?25h', '\x1b[?25l']
+--- keys2
+[0
+|aaa...
+|Escape at line 10
+|>PRINT "stopped"
+|stopped
+|>PRINT GET$
+|q
+|>QUIT
+cursor 25 0 other codes ['\x1b[0m']
+--- keys3
+[0
+|>PRINT TAB(5,10)"here"
+|
+|     here
+|>QUIT
+cursor 12 0 other codes ['\x1b[0m']
