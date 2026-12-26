@@ -6,6 +6,15 @@ set -e
 
 IMG=filesystem.img
 
+# /etc/release says what this image is
+RELEASE=1.1
+cat > etc/release <<END
+FUZIX for the PicoCalc $RELEASE
+image:  $(date +%Y-%m-%d), from source $(git describe --always --dirty --exclude '*')
+kernel: goes with fuzix.uf2 of $RELEASE
+github.com/geoffwolf98/fuzix-picocalc
+END
+
 FSSIZE=2547
 
 rm -f ${IMG}
@@ -96,6 +105,7 @@ bget etc/inittab
 bget ../../../Standalone/filesystem-src/etc-files/motd
 bget ../../../Standalone/filesystem-src/etc-files/mtab
 bget etc/passwd
+bget etc/release
 bget etc/rc
 bget etc/rc.halt
 bget etc/rc.reboot
@@ -106,6 +116,7 @@ chmod 0644 inittab
 chmod 0644 motd
 chmod 0644 mtab
 chmod 0644 passwd
+chmod 0644 release
 chmod 0644 termcap
 chmod 0755 rc
 chmod 0755 rc.halt
