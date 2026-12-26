@@ -22,6 +22,7 @@ int main(int argc, char **argv)
 	int i, a, b;
 	short h;
 	long l;
+	volatile double x = 1.0 / 3;
 
 	/* characters above 127, as a signed and as an unsigned number */
 	is("strchr -15", strchr(s, -15) - s, 2);
@@ -145,6 +146,11 @@ int main(int argc, char **argv)
 		is("reads 2 before it", fgetc(f), in[4998]);
 		fclose(f);
 	}
+
+	/* A result that is no number was a large one */
+	is("root of -8", isnan(pow(-8.0, x)), 1);
+	is("NAN", isnan((double)NAN), 1);
+	is("atan2 of it", isnan(atan2(NAN, x)), 1);
 
 	/* What does not fit gives NULL, and the old block is still good */
 	p = malloc(100);

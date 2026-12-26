@@ -157,6 +157,11 @@ arg_t _time(void)
 			t.low = ticks.full;
 			t.high = 0;
 			break;
+#ifdef CONFIG_TIME_US
+		case 2:	/* microseconds since the start */
+			plt_time_us(&t);
+			break;
+#endif
 		default:
 			udata.u_error = EINVAL;
 			return -1;

@@ -18,7 +18,7 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd bbcbasic lua
+all: $(UTILSBIN) vi awk/awk ssh sshd bbcbasic lua python
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -52,6 +52,15 @@ lua: $(LUA)/build.sh $(wildcard $(LUA)/src/* $(LUA)/port/*)
 	cp lua-build/lua $@
 	cp lua-build/lua.relocs .
 
+# MicroPython
+PY = $(ROOT)/Applications/micropython
+
+python: $(PY)/build.sh $(wildcard $(PY)/ports/fuzix/* $(PY)/ports/fuzix/port/*)
+	rm -rf python-build
+	sh $(PY)/build.sh $(CURDIR)/python-build
+	cp python-build/python $@
+	cp python-build/python.relocs .
+
 $(AWKOBJ): %.o: %.c awk/libbb.h awk/xregex.h
 	$(CC) $(CFLAGS) $(CCOPTS) -w -Iawk -c -o $@ $<
 
@@ -70,8 +79,8 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o *.relocs awk/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd bbcbasic lua
-	rm -rf ssh-build sshd-build bbcbasic-build lua-build
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd bbcbasic lua python
+	rm -rf ssh-build sshd-build bbcbasic-build lua-build python-build
 
 $(UTILSBIN): %: %.o
 	$(LINKER) $(CRT0) $^ -o $@ $(LINKER_OPT) $(LINKER_TAIL)

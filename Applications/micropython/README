@@ -1,0 +1,13 @@
+MicroPython for FUZIX
+
+From https://github.com/micropython/micropython, v1.29.0 (0fd6c57), by Damien P. George
+and others. py, extmod, shared and lib hold only the files that this needs and are not
+altered. ports/fuzix is new.
+
+lib/libm_dbl            the mathematics, from musl and FreeBSD
+lib/re1.5               regular expressions, by Russ Cox and Paul Sokolovsky
+lib/crypto-algorithms   SHA-256, by Brad Conte
+build.sh                build.sh FOLDER makes FOLDER/python
+Tests: Kernel/platform/platform-rpipico/tests/python/run.sh
+
+See LICENSE.

@@ -37,4 +37,6 @@
 /utils/bbcbasic-build/
 /utils/lua
 /utils/lua-build/
+/utils/python
+/utils/python-build/
 /etc/release

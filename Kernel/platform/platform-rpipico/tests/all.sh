@@ -36,5 +36,7 @@ one ssh-login sh ssh/run.sh &
 one rejoin sh wifi/run.sh &
 one c-library sh libc/run.sh &
 one basic sh basic/run.sh &
+one python sh python/run.sh &
+one python-from-flash sh python/run.sh --flash &
 wait
 [ ! -e "$W/failed" ]

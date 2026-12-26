@@ -1,0 +1,120 @@
+--- words.py a b
+[1]
+hello 3.4.0; MicroPython v1.29.0 on 2026-08-24 fuzix ['words.py', 'a', 'b'] 2147483647
+1606938044258990275541962092341162602522202993782792835301376 0.3333333333333333 1.4142135623730952 1.00000000000000016e+301 2.68 3.142
+[1, 9, 25, 49, 81] {'a': 1, 'b': [1, 2]} {3, 1, 2}
+[<A     1>, <A     3>]
+{"x": [1, 2.5, null, true]} {'q': 'é'}
+abc 123
+[0, 1, 2] 3
+caught divide by zero
+['line1', 'line2']
+40
+RuntimeError maximum recursion depth exceeded
+MemoryError True
+(1970, 1, 1, 0, 0, 0, 3, 1) 1 2432902008176640000
+1e+300 nan True 1.7976931348623156e+308 1418774543.0
+part 9 /usr/lib/python
+True
+True
+b'2\n3' 13 None 5
+[Errno 2] ENOENT 2
+SyntaxError invalid syntax
+Traceback (most recent call last):
+  File "words.py", line 39, in <module>
+ValueError: end
+--- -c import sys; print(sys.argv); sys.exit(3) x -y
+[3]
+['-c', 'x', '-y']
+--- -m shape
+[0]
+--- none.py
+[2]
+python: none.py: Unknown error 2
+--- 
+[1]
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+EOFError: 
+--- -c print(input() * 2)
+[0]
+typedtyped
+--- -z
+[2]
+usage: python [-i] [-c command | -m module | file | -] [argument...]
+--- 
+[0]
+MicroPython v1.29.0 on 2026-08-24; FUZIX, PicoCalc
+Type "help()" for more information.
+>>> import sys
+>>> for i in range(3):
+...     print(i)
+...     
+...     
+... 
+0
+1
+2
+>>> 1/0
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ZeroDivisionError: divide by zero
+>>> x = input("name? ")
+name? Bob
+>>> x
+'Bob'
+>>> ab[Kc = 5
+>>> ac
+5
+>>> import math
+>>> math.
+pow             acos            acosh           asin
+asinh           atan            atan2           atanh
+ceil            copysign        cos             cosh
+degrees         e               erf             erfc
+exp             expm1           fabs            factorial
+floor           fmod            frexp           gamma
+inf             isclose         isfinite        isinf
+isnan           ldexp           lgamma          log
+log10           log2            modf            nan
+pi              radians         sin             sinh
+sqrt            tan             tanh            tau
+trunc
+>>> math.
+pow             acos            acosh           asin
+asinh           atan            atan2           atanh
+ceil            copysign        cos             cosh
+degrees         e               erf             erfc
+exp             expm1           fabs            factorial
+floor           fmod            frexp           gamma
+inf             isclose         isfinite        isinf
+isnan           ldexp           lgamma          log
+log10           log2            modf            nan
+pi              radians         sin             sinh
+sqrt            tan             tanh            tau
+trunc
+>>> math.
+Traceback (most recent call last):
+  File "<stdin>", line 1
+SyntaxError: invalid syntax
+>>> sum([1,
+... 2])
+3
+>>> 
+>>> help("modules")
+__main__          errno             math              struct
+array             gc                micropython       sys
+binascii          hashlib           os                time
+builtins          heapq             platform          vfs
+cmath             io                random
+collections       json              re
+Plus any modules on the filesystem
+>>> help("modules")
+__main__          errno             math              struct
+array             gc                micropython       sys
+binascii          hashlib           os                time
+builtins          heapq             platform          vfs
+cmath             io                random
+collections       json              re
+Plus any modules on the filesystem
+>>> 

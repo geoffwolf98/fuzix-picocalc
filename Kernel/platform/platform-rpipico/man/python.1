@@ -1,0 +1,35 @@
+.TH PYTHON 1 "PicoCalc" "FUZIX"
+.SH NAME
+python \- the Python language, as MicroPython
+.SH SYNOPSIS
+.B python
+[\-i] [\-c text | \-m module | script | \-] [words ...]
+.SH DESCRIPTION
+Without a script, type Python. Tab completes a name, Ctrl+C stops what runs
+and Ctrl+D leaves. This is MicroPython 1.29: Python 3 with fewer and smaller
+modules. help('modules') lists them.
+.TP
+\-c text
+do this
+.TP
+\-m module
+run this module
+.TP
+\-i
+stay after the script
+.PP
+import looks in the folder of the script, then in /usr/lib/python.
+os.system() runs a command, open() is for files.
+.SH EXAMPLES
+.TP
+python \-c 'print(2**200)'
+.TP
+python prog.py
+.SH LIMITS
+There is about 260 KB for the data of a script, or 100 KB if python does not
+run from the flash (see picoctl programs). time.sleep() is exact. There are no
+modules for sockets, threads or the pins.
+.PP
+MicroPython is by Damien P. George and others. See docs.micropython.org
+.SH SEE ALSO
+lua(1), bbcbasic(1), picoctl(1)

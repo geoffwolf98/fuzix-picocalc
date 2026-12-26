@@ -242,6 +242,9 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   [its licence](Applications/bbcbasic/LICENSE).
 - `lua` is [Lua](https://www.lua.org) by PUC-Rio. See
   [its licence](Applications/lua/LICENSE).
+- `python` is [MicroPython](https://github.com/micropython/micropython) by Damien P.
+  George and others. See [its licence](Applications/micropython/LICENSE) and
+  [what is in it](Applications/micropython/README).
 
 The kernel is under the GNU General Public License, version 2. The libraries
 are under the LGPL, and each application has its own terms. See

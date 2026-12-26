@@ -269,8 +269,14 @@ extern int __fpclassifyf(float);
 extern int __signbitf(float);
 
 /* FIXME: sort out the right NaN's */
+#ifdef __GNUC__
+/* As a double the number below is one like any other */
+#define __sNaN       __builtin_nansf("")
+#define __NaN        __builtin_nanf("")
+#else
 #define __sNaN       0x1.fffff0p128
 #define __NaN        0x1.fffff0p128
+#endif
 
 #define __FINFINITY 1e40f
 

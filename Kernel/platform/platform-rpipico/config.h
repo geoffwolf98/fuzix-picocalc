@@ -83,6 +83,11 @@
 #define CONFIG_FLASH_PROGRAMS
 #endif
 
+/* time() of type 2: microseconds since the start */
+#define CONFIG_TIME_US
+#define plt_time_us(t) do { uint64_t us = time_us_64(); (t)->low = us; (t)->high = us >> 32; } while (0)
+extern unsigned long long time_us_64(void);
+
 /* Program layout */
 
 #define UDATA_BLKS  3

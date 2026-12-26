@@ -9,6 +9,7 @@ FLASH_PROGRAMS = \
 	utils/ssh \
 	utils/bbcbasic \
 	utils/lua \
+	utils/python \
 	utils/awk/awk \
 	utils/vi \
 	utils/less \

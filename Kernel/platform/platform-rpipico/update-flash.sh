@@ -258,6 +258,7 @@ bget utils/battery
 #bget utils/sshd
 #bget utils/bbcbasic
 #bget utils/lua
+#bget utils/python
 #bget utils/bench
 bget utils/selftest
 bget utils/vi
@@ -395,6 +396,7 @@ chmod 0755 battery
 #chmod 0755 sshd
 #chmod 0755 bbcbasic
 #chmod 0755 lua
+#chmod 0755 python
 #ln ifconfig ipconfig
 #chmod 0755 bench
 chmod 0755 selftest
@@ -565,6 +567,7 @@ chmod 0644 levee.1
 #bget man/sshd.1
 #bget man/bbcbasic.1
 #bget man/lua.1
+#bget man/python.1
 #bget man/bench.1
 #bget man/less.1
 #chmod 0644 battery.1
@@ -576,6 +579,7 @@ chmod 0644 levee.1
 #chmod 0644 sshd.1
 #chmod 0644 bbcbasic.1
 #chmod 0644 lua.1
+#chmod 0644 python.1
 #chmod 0644 bench.1
 #chmod 0644 less.1
 #bget man/selftest.1

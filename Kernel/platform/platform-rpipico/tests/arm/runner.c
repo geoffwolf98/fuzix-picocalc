@@ -82,7 +82,8 @@ static uint32_t file_call(int call, uint32_t *f, uint32_t *r)
 		}
 		if (!file[i].h)
 			return 2;
-		file[i].pos = 0;
+		a[0] = file[i].h - 1;
+		file[i].pos = f[1] & 4 ? semi(0x0C, a) : 0;	/* O_APPEND */
 		*r = i + 3;
 		return 0;
 	}
@@ -111,6 +112,27 @@ static uint32_t file_call(int call, uint32_t *f, uint32_t *r)
 		*r = f[2] - semi(call == 7 ? 6 : 5, a);
 		file[fd].pos += *r;
 	}
+	return 0;
+}
+
+/* struct _uzistat. A folder has a length, but can not be read. */
+static uint32_t stat_call(char *name, uint8_t *to)
+{
+	uint32_t a[3] = { (uint32_t)name, 1, length(name) }, h, i, n;
+
+	h = semi(1, a);
+	if (h == -1)
+		return 2;
+	for (i = 0; i < 32; i++)
+		to[i] = 0;
+	n = semi(0x0C, &h);
+	a[0] = h;
+	a[1] = (uint32_t)to;
+	a[2] = 1;
+	i = n && semi(6, a);	/* can not be read */
+	*(uint16_t *)(to + 4) = i ? 040755 : 0100644;
+	*(uint32_t *)(to + 16) = n;
+	semi(2, &h);
 	return 0;
 }
 
@@ -191,8 +213,15 @@ void svc_c(uint32_t *f)
 	case 9: /* lseek */
 		e = file_call(call, f, &r);
 		break;
-	case 27: /* time: tenths of a second that this has been running */
-		((uint32_t *)f[0])[0] = semi(0x10, 0) / 10;
+	case 15: /* stat: a file with a size, or nothing */
+		e = stat_call((char *)f[0], (uint8_t *)f[1]);
+		r = e ? -1 : 0;
+		break;
+	case 18: /* getpid */
+		r = 5;
+		break;
+	case 27: /* time: tenths of a second or microseconds that this has been running */
+		((uint32_t *)f[0])[0] = f[1] == 2 ? semi(0x10, 0) * 10000 : semi(0x10, 0) / 10;
 		((uint32_t *)f[0])[1] = 0;
 		r = 0;
 		break;
