@@ -55,6 +55,9 @@ struct extended_exception_frame
 
 extern void psram_swap_init(void);
 
+/* protect.c */
+extern void protect_init(void);
+
 /* flashprog.c */
 #ifdef CONFIG_FLASH_PROGRAMS
 struct flash_prog;

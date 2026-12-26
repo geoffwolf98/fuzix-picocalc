@@ -17,9 +17,9 @@
 #include "sysrq.h"
 #include "lcdspi.h"
 #include "i2ckbd.h"
+#include "devfatimg.h"
 #ifdef CONFIG_WIFI
 #include "wificonf.h"
-#include "devfatimg.h"
 #include "devnet.h"
 #endif
 
@@ -307,7 +307,12 @@ usize_t valaddr(const uint8_t *base, usize_t size, uint_fast8_t is_write)
         if (room)
                 return size < room ? size : room;
 #endif
+#ifdef CONFIG_PROTECT
+        /* Below is the kernel's part of it */
+        if (base < (const uint8_t *)PROGLOAD)
+#else
         if (!base || base < (const uint8_t *)PROGBASE)
+#endif
                 size = 0;
         else if (base + size > (const uint8_t *)(size_t)udata.u_ptab->p_top)
                 size = (uint8_t *)(size_t)udata.u_ptab->p_top - base;

@@ -50,6 +50,10 @@ SECTIONS
         *sysrq.c.o(.text.say* .text.sysrq_report* .text.sysrq_frozen* .text.sysrq_init* .text.restart_now* .text.in_ram* .text.is_code* .text.stack_never* .rodata.*)
         *process.c.o(.text.fpanic* .text.exec_or_die*)
 
+        /* Programs run this */
+        *protect.S.o(.text.signal_return*)
+        *protect.c.o(.text.protect_init*)
+
         /* Rare system calls */
         *syscall_other.c.o(.text._umount* .text.do_umount* .text._mount* .text._uadmin* .text._nice* .text._mkdir* .text._rmdir* .text._rename* .text._profil* .text._acct* .text._setpgrp* .text._sched_yield*)
         *syscall_fs3.c.o(.text._flock* .text._uname* .text._ftruncate* .text._link*)

@@ -78,6 +78,11 @@
 /* Built in NAND flash. Warning, it's unstable. */
 //#define CONFIG_PICO_FLASH
 
+/* A program can only use its own memory, see protect.c */
+#if PICO_RP2350
+#define CONFIG_PROTECT
+#endif
+
 /* Programs with their code in the flash, behind the kernel: flash.mk */
 #if !PICO_RP2040
 #define CONFIG_FLASH_PROGRAMS

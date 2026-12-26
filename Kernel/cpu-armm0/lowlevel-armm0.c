@@ -3,6 +3,7 @@
 #include <printf.h>
 #include <stdarg.h>
 
+#ifndef CONFIG_PROTECT	/* or the platform has its own */
 /* Called on return from system calls while on the user stack, immediately
  * before returning into the user program. A signal may longjmp out, so this
  * may not return. */
@@ -32,6 +33,7 @@ void doexec(uaddr_t entrypoint)
 		:: "r" (udata.u_sp), "r" (entrypoint) : "memory");
     __builtin_unreachable();
 }
+#endif
 
 void swap_blocks(void* p1, void* p2, size_t len)
 {

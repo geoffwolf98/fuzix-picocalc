@@ -106,6 +106,9 @@ void device_init(void)
     /* Timer interrup must be initialized before blcok devices.
        set_boot_line uses pause syscall which will not be operational otherwise. */
     preempt_init();
+#ifdef CONFIG_PROTECT
+    protect_init();
+#endif
     sysrq_init();
     hardware_alarm_claim(0);
     update_us_since_boot(&now, time_us_64());

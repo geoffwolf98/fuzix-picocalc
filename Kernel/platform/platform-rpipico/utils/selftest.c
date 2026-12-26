@@ -694,6 +694,115 @@ static void crash(void)
 #endif
 }
 
+/* ---- Memory protection ---- */
+
+#ifndef ON_PC
+#define KERNEL_CODE	0x20000100UL
+#define KERNEL_DATA	0x20070000UL	/* the screens, the network */
+#define OTHERS		0x20060000UL	/* where other programs are, never this small one */
+#define FLASH		0x10000000UL
+#define DEVICE		0x40000000UL
+#define TIMER		0x400B0000UL
+#define MPU		0xE000ED94UL
+
+static const struct {
+	const char *name;
+	char how;
+	unsigned long where;
+} breaks[] = {
+	/* The reads come first: if one works the writes are not tried */
+	{"read the kernel's code", 'r', KERNEL_CODE},
+	{"read the kernel's data", 'r', KERNEL_DATA},
+	{"read another program", 'r', OTHERS},
+	{"read a device", 'r', TIMER},
+	{"write the kernel's code", 'w', KERNEL_CODE},
+	{"write the kernel's data", 'w', KERNEL_DATA},
+	{"write another program", 'w', OTHERS},
+	{"write half over its end", 'h', 0},
+	{"write the flash", 'w', FLASH},
+	{"write a device", 'w', DEVICE},
+	{"switch the protection off", 'w', MPU},
+	{"run the kernel's code", 'x', KERNEL_CODE + 1},
+	{"take the kernel's rights", 'c', KERNEL_DATA},
+	{"stack in the kernel", 's', KERNEL_DATA},
+	{"system call from there", 'v', KERNEL_DATA},
+	{"wait for the timer there", 't', KERNEL_DATA},
+	{"end a signal that never was", 'e', KERNEL_DATA},
+	{"use the FPU", 'f', 0},
+	{NULL, 0, 0}
+};
+
+static void break_out(char how, unsigned long where)
+{
+	volatile unsigned long *p = (unsigned long *)where;
+	static volatile unsigned long got;
+	char *top;
+
+	switch (how) {
+	case 'r':
+		got = *p;
+		_exit((int)(got & 1));
+	case 'w':
+		*p = *p;
+		*p = 0;
+		_exit(0);
+	case 'h':
+		/* Up from here, to the end of its memory */
+		for (top = (char *)&p + 2;; top += 4)
+			*(volatile unsigned long *)top = 0;
+	case 'x':
+		((void (*)(void))where)();
+		_exit(0);
+	case 'c':
+		asm volatile("msr control, %0\nisb" :: "r"(0));
+		*p = 0;
+		_exit(0);
+	case 's':
+		asm volatile("mov sp, %0\npush {r0-r7}" :: "r"(where));
+		break;
+	case 'v':
+		asm volatile("mov sp, %0\nsvc #18" :: "r"(where));
+		break;
+	case 't':
+		asm volatile("mov sp, %0\nb ." :: "r"(where));
+		break;
+	case 'e':
+		asm volatile("mov sp, %0\nsvc #0xfe" :: "r"(where));
+		break;
+	case 'f':
+		asm volatile(".inst.w 0xeef70a00");	/* vmov.f32 s1, #1 */
+		_exit(0);
+	}
+	for (;;);
+}
+#endif
+
+static void protect(void)
+{
+#ifndef ON_PC
+	int i, st, open_door = 0;
+	pid_t pid;
+
+	for (i = 0; breaks[i].name; i++) {
+		if (open_door && breaks[i].how != 'r') {
+			say("      this kernel does not protect itself: the rest is not tried\n");
+			return;
+		}
+		fflush(stdout);
+		pid = fork();
+		if (pid == 0) {
+			alarm(5);
+			break_out(breaks[i].how, breaks[i].where);
+		}
+		st = pid == -1 ? -1 : child_status(pid);
+		st = st != -1 && WIFSIGNALED(st) && WTERMSIG(st) == SIGSEGV;
+		if (!st)
+			open_door = 1;
+		result(breaks[i].name, st);
+	}
+#endif
+}
+
 /* ---- Disk ---- */
 
 #define BLOCKS 2048		/* of 512 bytes: more than the cache holds */
@@ -876,6 +985,7 @@ static const struct {
 } groups[] = {
 	{"library", library},
 	{"kernel", kernel},
+	{"protect", protect},
 	{"swap", swap},
 	{"disk", disk},
 	{"tmp", tmp},

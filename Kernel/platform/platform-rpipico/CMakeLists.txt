@@ -47,6 +47,8 @@ add_executable(fuzix
 	flashprog.c
 	klog.c
 	preempt.c
+	protect.c
+	protect.S
 	sysrq.c
 	beep.c
 	devflash.c

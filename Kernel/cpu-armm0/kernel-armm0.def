@@ -5,6 +5,7 @@
 #define P_TAB__P_PID_OFFSET 4
 #define P_TAB__P_STATUS_OFFSET 0
 #define P_TAB__P_PAGE_OFFSET 24
+#define P_TAB__P_TOP_OFFSET 84	/* rpipico, checked in main.c */
 
 #define P_RUNNING 1
 

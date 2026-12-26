@@ -219,8 +219,10 @@ Tab completes the names of commands and files: press it twice to see the choices
 
 - A program can use up to 320 KB when swap is in the PSRAM, but only 4 KB of it is
   stack. With swap on a disk it is 64 KB.
-- A program that crashes is stopped, and the rest carries on. There is no memory
-  protection though, so a faulty program can still damage others first.
+- A program that crashes is stopped, and the rest carries on: it can reach only its
+  own memory, and read the flash. The screen then says what it did, for example
+  `not its memory: 0x0`. One can still go wrong inside its own memory: 4 KB of stack is
+  soon full, and nothing stops it from growing into the program's data.
 - The network is new. FUZIX can not connect to its own address, and there is no
   `scp`, `sftp` or `telnet` yet.
 - There is no job control.
@@ -235,15 +237,18 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   `#` and a command are only for the full image made by `mkfatimg.sh`.
 - `tests/all.sh` runs every test that does not need a PicoCalc:
   - `tests/run.py`: the FAT32 code, with card images in ordinary files.
-  - `tests/qemu/run.sh`: program switching. Needs `qemu-system-arm`.
+  - `tests/qemu/run.sh`: memory protection and program switching. Needs
+    `qemu-system-arm`.
+  - `tests/arm/run.py`: the real programs, each with only its own memory.
   - `tests/filesys/run.sh`: the file system code of the kernel, with random
     work on an image, which `fsck` then checks. Needs `gcc -m32`.
   - `tests/screen/run.sh`: the LCD terminal, on a pretend display.
   - `tests/commands.sh`: about 100 checks of the commands, built for the PC.
     Needs a compiler that can do `-m32`.
 - `selftest` on the PicoCalc runs the same checks of commands with the real
-  library, kernel and card. `selftest crash` tests that a crash stops only one
-  program. To add a check, add a line to the tables in
+  library, kernel and card. `selftest protect` tries to get at the memory of the
+  kernel and of other programs, and `selftest crash` tests that a crash stops only
+  one program. To add a check, add a line to the tables in
   `utils/selftest.c`.
 - `RELEASE` is the version. The kernel shows it with `uname -v`, the image has it in
   `/etc/release`, and `/etc/rc` warns when the two are not the same.

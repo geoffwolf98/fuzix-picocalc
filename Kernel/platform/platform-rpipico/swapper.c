@@ -20,8 +20,9 @@
 #define BLOCKSIZE 4096
 #define NUM_ALLOCATION_BLOCKS (USERMEM / BLOCKSIZE)
 
-/* Block 0 starts with udata, which has 64 bit members */
-uint8_t progbase[USERMEM] __attribute__((aligned(8)));
+/* Block 0 starts with udata, which has 64 bit members. The memory protection counts
+ * in 32 bytes. */
+uint8_t progbase[USERMEM] __attribute__((aligned(32)));
 
 struct mapentry
 {

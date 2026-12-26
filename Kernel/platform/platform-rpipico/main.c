@@ -75,6 +75,7 @@ void fatal_exception_handler(struct extended_exception_frame* eh)
     panic("fatal exception");
 }
 
+#ifndef CONFIG_PROTECT
 void syscall_handler(struct svc_frame* eh)
 {
     udata.u_callno = *(uint8_t*)(eh->pc - 2);
@@ -91,6 +92,7 @@ void syscall_handler(struct svc_frame* eh)
     ei();
     udata.u_insys = 0;
 }
+#endif
 
 int main(void)
 {
@@ -101,6 +103,7 @@ int main(void)
         (U_DATA__U_PTAB_OFFSET != offsetof(struct u_data, u_ptab)) ||
         (P_TAB__P_PID_OFFSET != offsetof(struct p_tab, p_pid)) ||
         (P_TAB__P_STATUS_OFFSET != offsetof(struct p_tab, p_status)) ||
+        (P_TAB__P_TOP_OFFSET != offsetof(struct p_tab, p_top)) ||
         (UDATA_SIZE_ASM != UDATA_SIZE))
     {
         kprintf("U_DATA__U_SP = %d\n", offsetof(struct u_data, u_sp));

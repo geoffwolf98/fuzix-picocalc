@@ -12,6 +12,7 @@ struct job {
 	char in[];
 };
 #define JOB ((struct job *)0x38080000)
+#define BASE	0x38010000
 
 extern char __StackTop[];
 extern void start(void);
@@ -220,6 +221,9 @@ void svc_c(uint32_t *f)
 		n = call == 30 ? f[0] : JOB->brk + f[0];
 		if (n > JOB->limit) { e = 12; break; }
 		r = call == 30 ? 0 : JOB->brk;
+		/* The kernel gives it empty */
+		for (uint32_t z = JOB->brk; z < n; z++)
+			*(char *)z = 0;
 		JOB->brk = n;
 		break;
 	case 2: /* close */
@@ -265,27 +269,57 @@ void svc_c(uint32_t *f)
 
 void fault_c(uint32_t *f)
 {
-	quit('f', f[6]);
+	/* What it wanted to touch, if that is what was wrong */
+	uint32_t why = *(volatile uint32_t *)0xE000ED28;
+	if (why & 0x80) {
+		static const char at[] = "\n[not its memory: ";
+		char b[10]; int i;
+		uint32_t v = *(volatile uint32_t *)0xE000ED34;
+		for (i = 0; i < 8; i++) b[i] = "0123456789abcdef"[v >> (28 - 4 * i) & 15];
+		b[8] = ']';
+		out(at, sizeof(at) - 1); out(b, 9);
+	}
+	quit('f', (uint32_t)f >= BASE && (uint32_t)f < JOB->limit ? f[6] : 0);
 }
 
-/* Nothing may write to the flash behind the kernel */
+/* As protect.c in the kernel: a program has only its own memory, in blocks of 4 kB,
+   and can read the flash. */
+#define MPU(n)	(((volatile uint32_t *)0xE000ED90)[n])
+
+static void room(void)
+{
+	uint32_t from = BASE - 1536, top = from + ((JOB->brk - from + 4095) & ~4095);
+
+	if (top > JOB->limit)
+		top = JOB->limit;
+	MPU(4) = ((top - 1) & ~31) | 1;		/* RLAR */
+	asm volatile("dsb\nisb");
+}
+
+void svc_all(uint32_t *f)
+{
+	svc_c(f);
+	room();
+}
+
 void protect(void)
 {
-	volatile uint32_t *mpu = (uint32_t *)0xE000ED90;
-
-	mpu[2] = 0;				/* RNR */
-	mpu[3] = 0x10070000 | 3 << 1;		/* RBAR: read only */
-	mpu[4] = (0x103FFFE0 & ~31) | 1;	/* RLAR */
-	mpu[12] = 0xFF;				/* MAIR0 */
-	mpu[1] = 5;				/* on, and the rest as without */
+	MPU(12) = 0xFF;				/* MAIR0 */
+	MPU(2) = 1;				/* RNR */
+	MPU(3) = 0x10000000 | 3 << 1;		/* RBAR: read only */
+	MPU(4) = (0x103FFFE0 & ~31) | 1;
+	MPU(2) = 0;
+	MPU(3) = BASE | 1 << 1;
+	room();
+	MPU(1) = 5;				/* on, all else only with rights */
 	asm volatile("dsb\nisb");
 }
 
 asm(".thumb\n.syntax unified\n"
-".thumb_func\nsvc: mrs r0, psp\n push {r4, lr}\n bl svc_c\n pop {r4, pc}\n"
+".thumb_func\nsvc: mrs r0, psp\n push {r4, lr}\n bl svc_all\n pop {r4, pc}\n"
 ".thumb_func\nfault: mrs r0, psp\n b fault_c\n"
 ".thumb_func\n.globl start\nstart: ldr r0, =0x38080000\n ldr r1, [r0]\n ldr r2, [r0, #4]\n"
-" push {r0, r1}\n bl protect\n pop {r0, r1}\n ldr r2, [r0, #4]\n msr psp, r2\n movs r3, #2\n msr control, r3\n isb\n bx r1\n");
+" push {r0, r1}\n bl protect\n pop {r0, r1}\n ldr r2, [r0, #4]\n msr psp, r2\n movs r3, #3\n msr control, r3\n isb\n bx r1\n");
 
 __attribute__((section(".vectors"), used)) void *const vectors[16] = {
 	__StackTop, start, fault, fault, fault, fault, fault, fault, 0, 0, 0, svc
