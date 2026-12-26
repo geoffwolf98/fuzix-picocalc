@@ -321,7 +321,10 @@ out = run(H, c.p, "log", "first message", 3)
 log = c.get("FUZIX/LOG.TXT")
 check("log: written", log.startswith(b"== FUZIX boot 00001 ==\nfirst message\nfirst message\nfirst message\n "), log[:80])
 check("log: dmesg", out.endswith("DMESG" + "first message\n" * 3), out)
-for k in range(2, 6): run(H, c.p, "log", "boot %d" % k, 1)
+text = "from a program, longer than its buffer of 32 bytes"
+run(H, c.p, "tolog", text + "\x1b\xc3\r\n"); log = c.get("FUZIX/LOG.TXT")
+check("log: from a program", log[16384:].startswith(b"== FUZIX boot 00002 ==\n" + text.encode() + b"????\n "), log[16384:16500])
+for k in range(3, 6): run(H, c.p, "log", "boot %d" % k, 1)
 log = c.get("FUZIX/LOG.TXT")
 heads = [log[k * 16384:][:30] for k in range(4)]
 check("log: keeps the last four boots", [h[14:19] for h in heads] == [b"00005", b"00002", b"00003", b"00004"], heads)

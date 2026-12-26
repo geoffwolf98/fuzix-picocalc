@@ -15,6 +15,7 @@
 
 extern void klog_putc(uint8_t c);
 extern int klog_sys_read(uint_fast8_t minor, uint_fast8_t rawflag, uint_fast8_t flag);
+extern int klog_sys_write(uint_fast8_t minor, uint_fast8_t rawflag, uint_fast8_t flag);
 
 /* Start logging to a file of this many sectors */
 extern void klog_start(uint32_t sectors);

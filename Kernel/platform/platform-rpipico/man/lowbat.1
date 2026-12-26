@@ -7,7 +7,9 @@ lowbat \- say when the battery is low, and switch off in time
 .SH DESCRIPTION
 Looks at the battery once a minute. At the first level there is a low beep, and
 again every ten minutes. At the second a message comes on both screens, and
-again for each percent less. At the third, if it is still that low after three
+again for each percent less; it is in the log too (see
+.BR dmesg ).
+At the third, if it is still that low after three
 looks, there is a last warning, and a minute later the PicoCalc shuts down
 cleanly and switches off, as with
 .BR off .

@@ -35,6 +35,7 @@ typedef int irqflags_t;
 #define d_blkoff(shift) 0
 
 int uput(const void *from, void *to, size_t n);
+int uget(const void *from, void *to, size_t n);
 uint16_t umove(uint16_t n);
 uint16_t ugetw(const void *p);
 void panic(const char *why);

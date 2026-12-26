@@ -45,6 +45,27 @@ int klog_sys_read(uint_fast8_t minor, uint_fast8_t rawflag, uint_fast8_t flag)
 	return umove(n);	/* moves the file offset on */
 }
 
+/* A program has something to say: only text. The mode of /dev/klog lets only root */
+int klog_sys_write(uint_fast8_t minor, uint_fast8_t rawflag, uint_fast8_t flag)
+{
+	uint8_t part[32];
+	uint_fast16_t left, n, i;
+
+	if (minor != KLOG_MINOR)
+		return sys_write(minor, rawflag, flag);
+	left = udata.u_count;
+	while (left) {
+		n = left > sizeof(part) ? sizeof(part) : left;
+		if (uget(udata.u_base, part, n))
+			return -1;
+		for (i = 0; i < n; i++)
+			klog_putc((part[i] >= ' ' && part[i] < 127) || part[i] == '\n' ? part[i] : '?');
+		udata.u_base += n;
+		left -= n;
+	}
+	return udata.u_count;
+}
+
 #ifdef CONFIG_SD_FATIMG
 
 #define SLOT_BYTES	(KLOG_SLOT * 512UL)

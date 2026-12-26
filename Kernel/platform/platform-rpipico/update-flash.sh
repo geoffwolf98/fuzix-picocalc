@@ -92,7 +92,7 @@ mknod rtc   20600 1029
 mknod sys   20644 1030
 mknod i2c   20600 1031
 mknod gpio  20600 1032
-mknod klog  20444 1152
+mknod klog  20644 1152
 
 cd /
 bget ../../../Applications/util/init init

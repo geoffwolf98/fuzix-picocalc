@@ -38,6 +38,8 @@ uint_fast8_t sd_drive = 0xFF;
 int sys_read(uint_fast8_t a, uint_fast8_t b, uint_fast8_t c) { used(a + b + c); return -1; }
 /* BLKGETSIZE says sizeof(long), which is 4 bytes on the target */
 int uput(const void *from, void *to, size_t n) { memcpy(to, from, n == sizeof(long) ? 4 : n); return 0; }
+int uget(const void *from, void *to, size_t n) { memcpy(to, from, n); return 0; }
+int sys_write(uint_fast8_t a, uint_fast8_t b, uint_fast8_t c) { used(a + b + c); return -1; }
 uint16_t ugetw(const void *p) { uint16_t v; memcpy(&v, p, 2); return v; }
 uint16_t umove(uint16_t n)
 {
@@ -181,6 +183,14 @@ int main(int argc, char *argv[])
 			if (!blkdev_open(i << 4, 0))
 				printf(" hd%c=%u", 'a' + i, size_of(i << 4));
 		putchar('\n');
+		return 0;
+	}
+	if (!strcmp(argv[2], "tolog")) {	/* what a program writes */
+		udata.u_base = (uint8_t *)argv[3];
+		udata.u_count = strlen(argv[3]);
+		if (klog_sys_write(KLOG_MINOR, 0, 0) != (int)strlen(argv[3]) || klog_sys_write(1, 0, 0) != -1)
+			return 8;
+		klog_flush();
 		return 0;
 	}
 	if (!strcmp(argv[2], "log")) {

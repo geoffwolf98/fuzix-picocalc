@@ -58,6 +58,13 @@ static void tell(const char *a, int n, const char *b)
 	strcat(line, a);
 	strcat(line, p);
 	strcat(line, b);
+	/* The log is on the card too, and says later why it went off */
+	fd = open("/dev/klog", O_WRONLY);
+	if (fd != -1) {
+		write(fd, line + 6, strlen(line + 6));
+		write(fd, "\n", 1);
+		close(fd);
+	}
 	strcat(line, " ***\r\n");
 	for (tty[8] = '1'; tty[8] <= '2'; tty[8]++) {
 		/* A screen that was stopped with Ctrl+S must not stop us */

@@ -10,10 +10,11 @@
 #include <sys/ioctl.h>
 static int now, beeps, off, reading = -1, last_beep; static char text[20000]; static jmp_buf done;
 static int stop; static int (*battery)(int t);
-int t_open(const char *n, int f) { return n[8] - '0' + 10; }
+static char logged[5000];
+int t_open(const char *n, int f) { return !strcmp(n, "/dev/klog") ? 5 : n[8] - '0' + 10; }
 int t_close(int fd) { return 0; }
 int t_ioctl(int fd, int what, int arg);
-long t_write(int fd, const void *p, unsigned long n) { if (fd > 10) { char b[32]; sprintf(b, "%d@%d", fd - 10, now); strcat(text, b); } strncat(text, p, n); return n; }
+long t_write(int fd, const void *p, unsigned long n) { if (fd == 5) { strncat(logged, p, n); return n; } if (fd > 10) { char b[32]; sprintf(b, "%d@%d", fd - 10, now); strcat(text, b); } strncat(text, p, n); return n; }
 unsigned t_sleep(unsigned s) { now += s; if (now > stop) longjmp(done, 1); return 0; }
 int t_usleep(long s) { return 0; }
 void t_sync(void) {}
@@ -36,7 +37,7 @@ int t_ioctl(int fd, int what, int arg) {
 static int bad;
 #define OK(c) do { if (!(c)) { bad++; printf("FAIL  line %d: %s (beeps %d off %d)\n%s\n", __LINE__, #c, beeps, off, text); } } while (0)
 static int lines(void) { int n = 0; char *p = text; while ((p = strstr(p, "***\r\n"))) n++, p++; return n; }
-static void run(int (*b)(int), int seconds) { now = beeps = off = 0; text[0] = 0; battery = b; stop = seconds;
+static void run(int (*b)(int), int seconds) { now = beeps = off = 0; text[0] = logged[0] = 0; battery = b; stop = seconds;
 	if (!setjmp(done)) watch(); }
 /* one percent less every 5 minutes, and noise of one up and down */
 static int full(int t) { return 80; }
@@ -57,6 +58,7 @@ int main(void) {
 	run(drain, 5999); OK(beeps == 5 && !text[0]);		/* 11% */
 	run(drain, 6299); OK(lines() == 2 && strstr(text, "1@60") && strstr(text, "2@60") && strstr(text, "Battery low: 10% left"));
 	run(drain, 99999); OK(off > 7500 && off < 7800 && lines() == 14 && strstr(text, "BATTERY: 5%. Off in a minute"));
+	OK(!strncmp(logged, "Battery low: 10% left, please charge\nBattery low: 9% left", 57) && strstr(logged, "\nBATTERY: 5%. Off in a minute without the charger\n") && !strchr(logged, '*') && !strchr(logged, '\r'));
 	run(noisy, 99999); OK(off > 7500 && off < 8200 && lines() <= 14);
 	run(saved2, 99999); OK(!off && strstr(text, "Not switching off"));
 	run(blip, 5000); OK(!off);				/* one low reading is not enough */
