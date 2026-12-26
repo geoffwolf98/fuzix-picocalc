@@ -12,6 +12,9 @@ set(CMAKE_C_FLAGS_DEBUG "-O2 -g -fno-strict-aliasing -mgeneral-regs-only")
 set(PICO_COPY_TO_RAM 1)
 option(TOTALMEM "specify how much TOTALMEM is present" 0)
 
+# No folder names of the computer that builds it in the kernel
+add_compile_options(-ffile-prefix-map=${CMAKE_CURRENT_LIST_DIR}/=)
+
 add_compile_definitions(
 		PICO_HEAP_SIZE=0x0
 		PICO_NO_BINARY_INFO=1

@@ -22,9 +22,9 @@ font 64
 battery
 beep on
 # Join the network in config_ftp.conf and set the clock, while you log in. Two high
-# notes say that it is there. Then start the SSH server (see man sshd) and the FTP
-# server: whoever has its password can change every file (see man ftpd). To go without
-# one of them, take it out. To go without both, put a # in front of the first line and
-# take away the one in front of the second.
-(wifi on wait && { sshd; ftpd; }) >/dev/null 2>/dev/null &
-#wifi on wait >/dev/null 2>/dev/null &
+# notes say that it is there. Then start the SSH server (see man sshd), which lets in
+# only those who have a password. To go without it, put a # in front of the first
+# line. The second starts the FTP server too: whoever has its password can change
+# every file (see man ftpd), so set a good one in config_ftp.conf and take away the #.
+(wifi on wait && sshd) >/dev/null 2>/dev/null &
+#(wifi on wait && ftpd) >/dev/null 2>/dev/null &

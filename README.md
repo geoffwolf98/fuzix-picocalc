@@ -63,6 +63,13 @@ $ cd Kernel/platform/platform-rpipico
 $ ./mkfatimg.sh
 ```
 
+That kernel has no Wi-Fi. For the one in the releases, which has it:
+
+```console
+$ cmake -S . -B build-wifi -DPICO_BOARD=pico2_w -DWIFI=ON -DTOTALMEM=336
+$ make -C build-wifi
+```
+
 The first build downloads the Raspberry Pi Pico SDK. The last step makes the
 full 32 MB image. You need two files from `Kernel/platform/platform-rpipico`:
 
@@ -173,8 +180,10 @@ in it). FUZIX then joins your Wi-Fi at each start and sets the clock.
 | `ftpd` | copy files to and from FUZIX with any FTP program |
 | `netstat` | show the connections |
 
-`/etc/rc` starts `sshd` and `ftpd`. FTP is not encrypted, and both are meant for
-your home network: do not open them to the internet. The PicoCalc's own screens log
+`/etc/rc` starts `sshd`. It does not start `ftpd`: whoever has its password can change
+every file, and FTP is not encrypted. To have it at each start, set a good password in
+`config_ftp.conf` and take away the `#` in front of its line in `/etc/rc`. Both are
+meant for your home network: do not open them to the internet. The PicoCalc's own screens log
 in as root without a password. See `/etc/inittab` to change that.
 
 Tab completes the names of commands and files: press it twice to see the choices. Log in as `top` to see what is running. There are games in `/usr/games`.
@@ -227,6 +236,10 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `ssh` and `sshd` are [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html)
   by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and
   others. See [its licence](Applications/ssh/LICENSE).
+- `bbcbasic` is [BBC BASIC](https://github.com/rtrussell/BBCSDL) by R. T. Russell. See
+  [its licence](Applications/bbcbasic/LICENSE).
+- `lua` is [Lua](https://www.lua.org) by PUC-Rio. See
+  [its licence](Applications/lua/LICENSE).
 
 The kernel is under the GNU General Public License, version 2. The libraries
 are under the LGPL, and each application has its own terms. See

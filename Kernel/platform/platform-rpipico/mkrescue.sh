@@ -8,7 +8,8 @@ cd "$(dirname "$0")"
 sed -e 's/^FSSIZE=2547/FSSIZE=8191/' \
     -e 's/^IMG=filesystem.img/IMG=RESCUE.IMG/' \
     -e 's|^bget etc/rc$|bget etc/rescue/rc|' \
-    -e 's,^bget .*/etc-files/\(motd\|rc.halt\|rc.reboot\)$,bget etc/rescue/\1,' update-flash.sh > RESCUE.tmp
+    -e 's,^bget .*/etc-files/motd$,bget etc/rescue/motd,' \
+    -e 's,^bget etc/\(rc.halt\|rc.reboot\)$,bget etc/rescue/\1,' update-flash.sh > RESCUE.tmp
 trap 'rm -f RESCUE.tmp' EXIT
 [ "$(grep -c '^bget etc/rescue/' RESCUE.tmp)" = 4 ] || { echo "update-flash.sh has changed"; exit 1; }
 sh RESCUE.tmp
