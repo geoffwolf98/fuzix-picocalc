@@ -13,4 +13,29 @@ FLASH_PROGRAMS = \
 	utils/awk/awk \
 	utils/vi \
 	utils/less \
-	utils/top
+	utils/top \
+	../../../Applications/MWC/cmd/find \
+	../../../Applications/util/init \
+	../../../Applications/util/cat \
+	../../../Applications/util/cp \
+	../../../Applications/util/ps \
+	../../../Applications/util/grep \
+	../../../Applications/util/sort \
+	../../../Applications/util/head \
+	../../../Applications/util/tail \
+	../../../Applications/util/wc \
+	../../../Applications/util/rm \
+	../../../Applications/util/mkdir \
+	../../../Applications/util/df \
+	../../../Applications/util/date \
+	../../../Applications/util/kill \
+	../../../Applications/util/more \
+	../../../Applications/util/free \
+	../../../Applications/util/sed \
+	../../../Applications/util/tr \
+	../../../Applications/util/cut \
+	../../../Applications/util/uniq \
+	../../../Applications/util/echo \
+	../../../Applications/util/sleep \
+	../../../Applications/util/du \
+	../../../Applications/util/tee

@@ -9,7 +9,7 @@
 #define FLASH_PROGS	0x10070000
 #define FLASH_PROGS_END	0x10400000
 #define FLASH_DIR_MAGIC	0x31504c46	/* FLP1 */
-#define FLASH_PROGS_MAX	32
+#define FLASH_PROGS_MAX	64
 
 struct flash_dir {
 	uint32_t magic;

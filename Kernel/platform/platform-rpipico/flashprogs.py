@@ -11,7 +11,7 @@ kernel knows that it has the same (flashprog.c, and flashprog.h has the numbers)
 import hashlib, os, struct, sys
 
 FLASH, FLASH_END = 0x10070000, 0x10400000
-MAGIC, MOST = 0x31504C46, 32
+MAGIC, MOST = 0x31504C46, 64
 UDATA = 1536                # UDATA_SIZE in config.h
 STAMP, STAMP_SIZE = 9, 7
 HEAD, ENTRY = "<5I", "<8s16s7I"     # struct flash_dir and struct flash_prog
