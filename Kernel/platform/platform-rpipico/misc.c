@@ -85,6 +85,27 @@ void no_process(void)
     log_text(")\n", 99);
 }
 
+/* The same for the tables of open files. The one of inodes has a file once */
+void no_file(int inodes)
+{
+    static uint32_t last;
+    static bool before;
+    uint32_t now = time_us_32();
+
+    if (before && now - last < 5000000)
+        return;
+    before = true;
+    last = now;
+    log_text("too many open files: all ", 99);
+    log_num(inodes ? ITABSIZE : OFTSIZE);
+    log_text(inodes ? " inodes" : " places", 99);
+    log_text(" in use, asked by ", 99);
+    log_text(udata.u_name, sizeof(udata.u_name));
+    log_text(" (", 99);
+    log_num(udata.u_ptab->p_pid);
+    log_text(")\n", 99);
+}
+
 /* pelrun's uf2loader shows its menu if it finds these in the watchdog scratch
    registers, which survive a reboot */
 #define LOADER_MAGIC 0xe98cc638u

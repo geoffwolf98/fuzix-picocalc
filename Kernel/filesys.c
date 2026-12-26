@@ -301,6 +301,9 @@ inoptr i_open(register uint16_t dev, uint16_t ino)
     /* Not already in the table. */
 
     if(!nindex){      /* No unrefed slots in inode table */
+#ifdef CONFIG_REPORT_FILES
+        no_file(1);
+#endif
         udata.u_error = ENFILE;
         return(NULLINODE);
     }
@@ -783,6 +786,9 @@ int_fast8_t oft_alloc(void)
             return j;
         }
     }
+#ifdef CONFIG_REPORT_FILES
+    no_file(0);
+#endif
     udata.u_error = ENFILE;
     return -1;
 }

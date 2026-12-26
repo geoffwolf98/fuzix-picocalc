@@ -8,3 +8,4 @@ NONE(plt_reboot)
 NONE(ssig)
 NONE(swapmap_init)
 NONE(tty_post)
+void no_file(int inodes) { (void)inodes; }
