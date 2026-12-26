@@ -1,15 +1,16 @@
 /*
  *	Runs one FUZIX program, the file that goes in the image, on an emulated
  *	Cortex-M33. run.py puts the program and its input in memory. This is just
- *	enough of a kernel to read, write and get memory.
+ *	enough of a kernel to read, write and get memory, and to use the files of
+ *	the folder that run.py was started in.
  */
 #include <stdint.h>
 
 struct job {
-	uint32_t entry, sp, brk, limit, inlen, stack_low;
+	uint32_t entry, sp, brk, limit, inlen, stack_low, tty;
 	char in[];
 };
-#define JOB ((struct job *)0x38040000)
+#define JOB ((struct job *)0x38080000)
 
 extern char __StackTop[];
 extern void start(void);
@@ -45,6 +46,109 @@ static void quit(char kind, uint32_t v)
 	for (;;);
 }
 
+/* Files 3 to 10: the handle qemu gave plus 1, and the place in the file */
+static struct { uint32_t h, pos; } file[8];
+
+static uint32_t length(const char *s)
+{
+	uint32_t n = 0;
+	while (s[n])
+		n++;
+	return n;
+}
+
+/* Returns the error */
+static uint32_t file_call(int call, uint32_t *f, uint32_t *r)
+{
+	uint32_t a[3], i, fd = f[0] - 3;
+	int32_t *off;
+
+	if (call == 1 || call == 6) {
+		a[0] = f[0];
+		a[1] = length((char *)f[0]);
+		if (call == 6) {
+			*r = semi(0x0E, a) ? -1 : 0;
+			return *r ? 2 : 0;
+		}
+		for (i = 0; i < 8 && file[i].h; i++);
+		if (i == 8)
+			return 24;
+		a[2] = a[1];
+		a[1] = f[1] & 1024 ? 7 : f[1] & 3 ? 3 : 1;
+		file[i].h = semi(1, a) + 1;
+		if (!file[i].h && f[1] & 256) {
+			a[1] = 7;
+			file[i].h = semi(1, a) + 1;
+		}
+		if (!file[i].h)
+			return 2;
+		file[i].pos = 0;
+		*r = i + 3;
+		return 0;
+	}
+	if (fd >= 8 || !file[fd].h)
+		return 9;
+	a[0] = file[fd].h - 1;
+	if (call == 2) {
+		semi(2, a);
+		file[fd].h = 0;
+		*r = 0;
+	} else if (call == 9) {
+		off = (int32_t *)f[1];
+		if (f[2] == 1)
+			*off += file[fd].pos;
+		else if (f[2] == 2)
+			*off += semi(0x0C, a);
+		if (*off < 0)
+			return 22;
+		file[fd].pos = *off;
+		*r = 0;
+	} else {
+		a[1] = file[fd].pos;
+		semi(0x0A, a);
+		a[1] = f[1];
+		a[2] = f[2];
+		*r = f[2] - semi(call == 7 ? 6 : 5, a);
+		file[fd].pos += *r;
+	}
+	return 0;
+}
+
+/* With --tty: a screen of 40 by 26, and a keyboard read with VMIN 0 and VTIME 1.
+   A 0 in the input is half a second without a key. Two seconds after the last one
+   the program is stopped, if it did not end. */
+static uint32_t nowait, quiet;
+
+static int32_t keyboard(char *to, uint32_t size)
+{
+	uint32_t start = semi(0x10, 0), n = 0, now;
+
+	for (;;) {
+		now = semi(0x10, 0);
+		if (now >= quiet) {
+			if (inpos == JOB->inlen) {
+				if (quiet && now > quiet + 200)
+					quit('x', 99);
+				if (!quiet)
+					quiet = now;
+			} else if (!JOB->in[inpos]) {
+				inpos++;
+				quiet = now + 50;
+			} else {
+				while (n < size && inpos < JOB->inlen && JOB->in[inpos] && n < 3)
+					to[n++] = JOB->in[inpos++];
+				if (inpos == JOB->inlen)
+					quiet = now;
+				return n;
+			}
+		}
+		if (nowait)
+			return -1;
+		if (now - start >= 10)
+			return 0;
+	}
+}
+
 void svc_c(uint32_t *f)
 {
 	int call = *(uint8_t *)(f[6] - 2);
@@ -56,14 +160,20 @@ void svc_c(uint32_t *f)
 		for (n = JOB->stack_low; n < JOB->sp && *(uint8_t *)n == 0xA5; n++);
 		quit('x', (n - JOB->stack_low) << 8 | (f[0] & 255));
 	case 7:	/* read */
-		if (f[0] != 0) { e = 9; break; }
+		if (f[0] != 0) { e = file_call(call, f, &r); break; }
 		to = (char *)f[1];
-		for (n = 0; n < f[2] && inpos < JOB->inlen; n++)
+		if (JOB->tty) {
+			r = keyboard(to, f[2]);
+			e = r == -1 ? 11 : 0;
+			break;
+		}
+		/* Not more than 1000 at a time, as from a pipe */
+		for (n = 0; n < f[2] && n < 1000 && inpos < JOB->inlen; n++)
 			*to++ = JOB->in[inpos++];
 		r = n;
 		break;
 	case 8:	/* write */
-		if (f[0] != 1 && f[0] != 2) { e = 9; break; }
+		if (f[0] != 1 && f[0] != 2) { e = file_call(call, f, &r); break; }
 		out((char *)f[1], f[2]);
 		r = f[2];
 		break;
@@ -75,6 +185,30 @@ void svc_c(uint32_t *f)
 		JOB->brk = n;
 		break;
 	case 2: /* close */
+		if (f[0] < 3) { r = 0; break; }
+	case 1: /* open */
+	case 6: /* unlink */
+	case 9: /* lseek */
+		e = file_call(call, f, &r);
+		break;
+	case 27: /* time: tenths of a second that this has been running */
+		((uint32_t *)f[0])[0] = semi(0x10, 0) / 10;
+		((uint32_t *)f[0])[1] = 0;
+		r = 0;
+		break;
+	case 29: /* ioctl */
+		if (!JOB->tty || f[0] > 2) { e = 25; break; }
+		if (f[1] == 10) {
+			((uint16_t *)f[2])[0] = 26;
+			((uint16_t *)f[2])[1] = 40;
+		}
+		r = 0;
+		break;
+	case 47: /* fcntl */
+		if (f[0] == 0 && f[1] == 1)
+			nowait = f[2] & 16;
+	case 35: /* signal */
+	case 37: /* pause */
 		r = 0;
 		break;
 	default:
@@ -92,7 +226,7 @@ void fault_c(uint32_t *f)
 asm(".thumb\n.syntax unified\n"
 ".thumb_func\nsvc: mrs r0, psp\n push {r4, lr}\n bl svc_c\n pop {r4, pc}\n"
 ".thumb_func\nfault: mrs r0, psp\n b fault_c\n"
-".thumb_func\n.globl start\nstart: ldr r0, =0x38040000\n ldr r1, [r0]\n ldr r2, [r0, #4]\n"
+".thumb_func\n.globl start\nstart: ldr r0, =0x38080000\n ldr r1, [r0]\n ldr r2, [r0, #4]\n"
 " msr psp, r2\n movs r3, #2\n msr control, r3\n isb\n bx r1\n");
 
 __attribute__((section(".vectors"), used)) void *const vectors[16] = {

@@ -21,9 +21,12 @@ int fgetc(FILE * fp)
 	/* Nothing in the buffer - fill it up */
 	if (fp->bufpos >= fp->bufread) {
 		fp->bufpos = fp->bufread = fp->bufstart;
-		ch = fread(fp->bufpos, 1, fp->bufend - fp->bufstart, fp);
-		if (ch == 0)
+		/* Not fread(): what is there now will do, it may be a keyboard */
+		ch = read(fp->fd, fp->bufpos, fp->bufend - fp->bufstart);
+		if (ch <= 0) {
+			fp->mode |= ch ? __MODE_ERR : __MODE_EOF;
 			return EOF;
+		}
 		fp->bufread += ch;
 		fp->mode |= __MODE_READING;
 		fp->mode &= ~__MODE_UNGOT;

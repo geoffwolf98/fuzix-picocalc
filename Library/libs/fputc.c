@@ -8,8 +8,9 @@ int fputc(int ch, FILE * fp)
 	/* If last op was a read ... */
 	if ((v & __MODE_READING) && fflush(fp))
 		return EOF;
-	/* Can't write or there's been an EOF or error then return EOF */
-	if ((v & (__MODE_WRITE | __MODE_EOF | __MODE_ERR)) != __MODE_WRITE)
+	/* Can't write or there's been an error then return EOF. Writing after
+	   reading up to the end of the file is fine */
+	if ((v & (__MODE_WRITE | __MODE_ERR)) != __MODE_WRITE)
 		return EOF;
 	/* Buffer is full */
 	if (fp->bufpos >= fp->bufend && fflush(fp))

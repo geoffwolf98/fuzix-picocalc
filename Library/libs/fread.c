@@ -10,11 +10,7 @@
 
 /*
  * fread will often be used to read in large chunks of data calling read()
- * directly can be a big win in this case. Beware also fgetc calls this
- * function to fill the buffer.
- *
- * This ignores __MODE__IOTRAN; probably exactly what you want.
- * (It _is_ what fgetc wants)
+ * directly can be a big win in this case.
  */
 int fread(void *buf, size_t size, size_t nelm, FILE * fp)
 {
@@ -40,15 +36,23 @@ int fread(void *buf, size_t size, size_t nelm, FILE * fp)
 	} else if (len > 0) {	/* Some buffered */
 		memcpy(buf, fp->bufpos, len);
 		got = len;
-		fp->bufpos += bytes;
+		fp->bufpos += len;
 	}
-	/* Need more; do it with a direct read */
-	len = read(fp->fd, (char *) buf + got, bytes - got);
-	/* Possibly for now _or_ later */
-	if (len < 0) {
-		fp->mode |= __MODE_ERR;
-		len = 0;
-	} else if (len == 0)
-		fp->mode |= __MODE_EOF;
-	return (got + len) / size;
+	/* Need more; do it with a direct read. What is in the buffer is then no
+	   longer what is just before the place in the file, see fseek() */
+	fp->bufpos = fp->bufread = fp->bufstart;
+	/* A pipe gives less at a time than asked for, that is not the end of it */
+	do {
+		len = read(fp->fd, (char *) buf + got, bytes - got);
+		if (len < 0) {
+			fp->mode |= __MODE_ERR;
+			break;
+		}
+		if (len == 0) {
+			fp->mode |= __MODE_EOF;
+			break;
+		}
+		got += len;
+	} while (got < bytes);
+	return got / size;
 }

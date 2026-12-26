@@ -45,9 +45,10 @@ void *realloc(void *ptr, size_t size)
 	if (nblocks < mh->size)
 		return ptr;
 	np = malloc(size);
+	/* The old block stays as it was, and the caller must know */
 	if (np == NULL)
-		return ptr;
-	memcpy(np, ptr, mh->size * sizeof(struct memh));
+		return NULL;
+	memcpy(np, ptr, (mh->size - 1) * sizeof(struct memh));
 	free(ptr);
 	return np;
 }

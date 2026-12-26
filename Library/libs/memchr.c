@@ -9,10 +9,10 @@
 /********************** Function memchr ************************************/ 
 void *memchr(const void *str, int c, size_t l) 
 {
-	register const char *p = str;
+	register const unsigned char *p = str;
 
 	while (l-- != 0) {
-		if (*p == c)
+		if (*p == (unsigned char)c)
 			return (void*) p;
 		p++;
 	}

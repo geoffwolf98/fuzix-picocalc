@@ -31,6 +31,7 @@ int fseek(FILE * fp, long offset, int ref)
 			if (offset < fpos && /* ??? */
 				offset >= fpos + (fp->bufstart - fp->bufread)) {
 				fp->bufpos = (int) (offset - fpos) + fp->bufread;
+				fp->mode &= ~__MODE_EOF;
 				return 0;
 			}
 		}

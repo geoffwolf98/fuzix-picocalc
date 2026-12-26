@@ -4,24 +4,27 @@ memory that FUZIX would give them. Needs qemu-system-arm. Build first.
 
 run.py                     all the tests
 run.py PROGRAM [ARG...]    one program, with standard input
+run.py --tty PROGRAM ...   the same, as if that was typed on a keyboard
 """
 import concurrent.futures, os, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + "/../.."
-BASE, JOB = 0x38010000, 0x38040000
+BASE, JOB = 0x38010000, 0x38080000
 SPACE, STACK = 65536 - 1536, 4096       # PROGSIZE and USERSTACK in config.h
+BIG = 320 * 1024 - 1536                 # what a larger program can get
 W = tempfile.TemporaryDirectory()
 
 def build():
     subprocess.run(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=soft", "-Os", "-w", "-ffreestanding",
         "-nostdlib", "-T", P + "/tests/qemu/link.ld", HERE + "/runner.c", "-o", W.name + "/runner"], check=True)
 
-def load(path, args, inp):
+def load(path, args, inp, tty=False):
     """As in syscall_execelf32.c"""
     f = open(path, "rb").read()
     entry, phoff = struct.unpack_from("<II", f, 24)
     phsize, phnum = struct.unpack_from("<HH", f, 42)
-    m = bytearray(b"\xA5" * SPACE)
+    space = SPACE if len(f) < 60000 else BIG
+    m = bytearray(b"\xA5" * space)
     dyn = None
     for i in range(phnum):
         t, off, va, _, fsz, msz, flags, _ = struct.unpack_from("<8I", f, phoff + i * phsize)
@@ -29,7 +32,7 @@ def load(path, args, inp):
         if t == 1:
             m[va:va + msz] = f[off:off + fsz].ljust(msz, b"\0")
     top = (dyn + 3 & ~3) + STACK
-    assert top < SPACE, "too big"
+    assert top < space, "too big"
     tags = {}
     p = dyn
     while struct.unpack_from("<I", m, p)[0]:
@@ -57,13 +60,13 @@ def load(path, args, inp):
     p -= 8
     struct.pack_into("<II", m, p, len(args) + 1, BASE + argv)
     # A program can have its own room for more stack below that
-    head = struct.pack("<6I", BASE + entry | 1, BASE + p, BASE + top, BASE + SPACE, len(inp), BASE + dyn)
+    head = struct.pack("<7I", BASE + entry | 1, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, tty)
     return bytes(m), head + inp
 
-def run(path, args, inp=b"", limit=40):
+def run(path, args, inp=b"", limit=40, tty=False):
     """Returns the output, the exit code (or what went wrong), and how many
     bytes of the 4 kB of stack were never used"""
-    m, job = load(path, args, inp)
+    m, job = load(path, args, inp, tty)
     with tempfile.TemporaryDirectory(dir=W.name) as d:
         open(d + "/m", "wb").write(m); open(d + "/j", "wb").write(job)
         try:
@@ -91,8 +94,11 @@ def awk_tests():
 
 def main():
     build()
+    tty = sys.argv[1:2] == ["--tty"]
+    if tty:
+        del sys.argv[1]
     if len(sys.argv) > 1:
-        o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read())
+        o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read(), tty=tty)
         sys.stdout.buffer.write(o)
         print("[%s, %d of the 4096 bytes of stack never used]" % (code, left), file=sys.stderr)
         return code != 0

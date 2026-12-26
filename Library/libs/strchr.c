@@ -13,7 +13,7 @@ char *strchr(const char *s, int c)
 	register char ch;
 
 	for (;;) {
-		if ((ch = *s) == c)
+		if ((ch = *s) == (char)c)
 			return (char *)s;
 		if (ch == 0)
 			return 0;

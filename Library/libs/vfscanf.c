@@ -24,7 +24,9 @@
 
 /* #define	skip()	do{c=getc(fp); if (c<1) goto done;}while(isspace(c))*/
 
-#define	skip()	while(isspace(c)) { if ((c=fgetc(fp))<1) goto done; }
+/* c is always one character ahead of what has been used */
+#define next()	(used++, fgetc(fp))
+#define	skip()	while(isspace(c)) { if ((c=next())<1) goto done; }
 
 #ifdef BUILD_LIBM
 /* fp scan actions */
@@ -112,7 +114,7 @@ double fp_scan(int neg, int eneg, int n, int frac, int expo, int fraclen)
 int vfscanf(FILE *fp, const char *fmt, va_list ap)
 {
    long n;
-   int c, width, lval, cnt = 0;
+   int c, width, lval, cnt = 0, used = 0;
    int   store, neg, base, wide1, endnull, rngflag, c2;
    unsigned char *p;
    unsigned char delim[128], digits[17], *q;
@@ -125,7 +127,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
    if (!*fmt)
       return (0);
 
-   c = fgetc(fp);
+   c = next();
    while (c > 0)
    {
       store = 0;
@@ -171,6 +173,17 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    lval = 0;
 	    goto fmtnxt;
 
+	 case 'n':		/* how much was read so far */
+	    if (store) {
+	       if (lval)
+		  *va_arg(ap, long*) = used - 1;
+	       else if (fmt[-1] == 'h')
+		  *va_arg(ap, short*) = used - 1;
+	       else
+		  *va_arg(ap, int*) = used - 1;
+	    }
+	    break;
+
 	 case 'i':		/* any-base numeric */
 	    base = 0;
 	    goto numfmt;
@@ -208,7 +221,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	       }
 	       else if (c == '0')
 	       {
-		  c = fgetc(fp);
+		  c = next();
 		  if (c < 1)
 		     goto savnum;
 		  if ((c != 'x')
@@ -227,7 +240,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 		&& ((neg = (c == '-')) || (c == '+')))
 	    {
 	     skip1:
-	       c = getc(fp);
+	       c = next();
 	       if (c < 1)
 		  goto done;
 	    }
@@ -242,7 +255,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    while (p && width-- && c)
 	    {
 	       n = (n * base) + (p - digits);
-	       c = fgetc(fp);
+	       c = next();
 	     zeroin:
 	       p = ((unsigned char *)
 		    strchr((char *)digits, toupper(c)));
@@ -311,7 +324,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 		  goto fdone;
 	       }
 	       fstate = fp_ns[trans][fstate];
-	       c = fgetc(fp);
+	       c = next();
 	    }
 
 	  fdone:
@@ -391,7 +404,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    skip();
 	  strproc:
 	    /* process string */
-	    p = va_arg(ap, unsigned char *);
+	    p = store ? va_arg(ap, unsigned char *) : NULL;
 
 	    /* if the 1st char fails, match fails */
 	    if (width)
@@ -410,7 +423,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    {
 	       if (store)
 		  *p++ = c;
-	       if (((c = fgetc(fp)) < 1) ||
+	       if (((c = next()) < 1) ||
 		   (--width == 0))
 		  break;
 
@@ -438,22 +451,30 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
       }
       else if (isspace(*fmt))	/* skip whitespace */
       {
-	 skip();
+	 while (isspace(c))
+	    c = next();
       }
       else
       {				/* normal match char */
        cmatch:
 	 if (c != *fmt)
 	    break;
-	 c = fgetc(fp);
+	 c = next();
       }
 
       if (!*++fmt)
 	 break;
    }
+   /* A %n is also good at the end of the input */
+   if (c < 1) {
+      while (isspace(*fmt))
+	 fmt++;
+      if (fmt[0] == '%' && fmt[1] == 'n')
+	 *va_arg(ap, int*) = used - 1;
+   }
 
  done:				/* end of scan */
-   if ((c == EOF) && (cnt == 0))
+   if ((c < 1) && (cnt == 0))	/* a string ends with 0 */
       return (EOF);
 
    if( c != EOF )

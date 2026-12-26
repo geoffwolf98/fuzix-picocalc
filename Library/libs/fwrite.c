@@ -28,8 +28,9 @@ int fwrite(const void *buf, size_t size, size_t nelm, FILE * fp)
 	if ((v & __MODE_READING) && fflush(fp))
 		return 0;
 	
-	/* Can't write or there's been an EOF or error then return 0 */ 
-	if ((v & (__MODE_WRITE | __MODE_EOF | __MODE_ERR)) != __MODE_WRITE)
+	/* Can't write or there's been an error then return 0. Writing after
+	   reading up to the end of the file is fine */ 
+	if ((v & (__MODE_WRITE | __MODE_ERR)) != __MODE_WRITE)
 		return 0;
 	
 	/* This could be long, doesn't seem much point tho */ 

@@ -76,6 +76,7 @@ SRC_CURS = $(shell find curses -name '*.c')
 SRC_RL = readline.c readline_fn.c
 
 SRC_LM = vfscanf_m.c vfprintf_m.c fnum.c
+SRC_LM += tan.c trunc.c
 SRC_LM += acosf.c acoshf.c asinf.c asinhf.c atan2f.c atanf.c atanhf.c
 SRC_LM += cbrtf.c ceilf.c copysignf.c erff.c expf.c expm1f.c
 SRC_LM += fabsf.c fdimf.c floorf.c fmaxf.c fminf.c fmodf.c frexpf.c
@@ -176,6 +177,10 @@ $(OBJ_CT):%.o: %.c
 
 $(OBJ_CURS):%.o: %.c
 	$(CC) $(CC_OPT) $(@:.o=.c) -o $@
+
+# These two are made from the same source as those for programs without numbers
+vfscanf_m.o: vfscanf.c
+vfprintf_m.o: vfprintf.c
 
 $(OBJ_LM):%.o: %.c
 	$(CC) $(CC_OPT) $(@:.o=.c)

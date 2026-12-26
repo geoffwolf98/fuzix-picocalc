@@ -12,10 +12,10 @@ char *strrchr(const char *s, int c)
 	register const char *p = s + strlen(s);
 
 	/* For null it's just like strlen */
-	if (c == '\0')
+	if ((char)c == '\0')
 		return (char *)p;
 	while (p != s) {
-		if (*--p == c)
+		if (*--p == (char)c)
 			return (char *)p;
 	}
 	return NULL;
