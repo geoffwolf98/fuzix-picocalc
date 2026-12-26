@@ -42,6 +42,10 @@ bool esuper(void) { return 0; }
 volatile uint8_t pty_events;
 uint_fast8_t ptm_can(uint_fast8_t m) { return 0; }
 void beep_network(void) { beeps++; }
+/* The log of the Wi-Fi has its own test, tests/wifi */
+void wifi_log(const struct wifi_status *w, uint32_t now) {}
+unsigned long long get_absolute_time(void) { return 0; }
+uint32_t to_ms_since_boot(unsigned long long t) { return 0; }
 void kputs(const char *p) { printf("%s", p); }
 void wifi_get_link(struct wifi_status *s) { memset(s, 0, sizeof(*s)); s->state = link_state; s->address = 0x2B00A8C0; s->netmask = 0xFFFFFF; s->gateway = 0x0100A8C0; }
 static int sleeps;
