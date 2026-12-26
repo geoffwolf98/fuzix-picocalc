@@ -131,6 +131,11 @@ stand:
 ltools:
 	+(cd Library; $(MAKE) && $(MAKE) install)
 
+# The Pico 2 has a better processor, see the Makefile of the platform
+ifneq (,$(filter pico2 pico2_w,$(SUBTARGET)))
+export ARMM0_CPU ?= -mcpu=cortex-m33 -mfloat-abi=soft -mword-relocations
+endif
+
 libs: ltools
 	+(cd Library/libs; $(MAKE) -f Makefile.$(USERCPU) && \
 		$(MAKE) -f Makefile.$(USERCPU) install)

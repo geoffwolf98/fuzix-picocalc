@@ -2,6 +2,10 @@ ROOT=../../../..
 FUZIX_ROOT=$(ROOT)
 USERCPU=armm0
 VERBOSE=1
+# As in the Makefile above this. Give it SUBTARGET=pico2_w
+ifneq (,$(filter pico2 pico2_w,$(SUBTARGET)))
+ARMM0_CPU ?= -mcpu=cortex-m33 -mfloat-abi=soft -mword-relocations
+endif
 include $(FUZIX_ROOT)/Target/rules.$(USERCPU)
 
 UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c battery.c lowbat.c cardcheck.c wifi.c ftpd.c netstat.c bench.c bigtest.c picokeys.c memhog.c less.c selftest.c

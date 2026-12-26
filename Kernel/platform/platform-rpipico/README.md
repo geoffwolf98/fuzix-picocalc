@@ -216,13 +216,48 @@ On the PicoCalc the part of the PSRAM that swap leaves free is a disk of 3360 kB
 and mounts it as `/tmp`, so **what is in `/tmp` is gone when you switch off**. For
 temporary files that have to stay, there is `/var/tmp` on the card.
 
+## Memory protection
+
+On a Pico 2 a program can reach only its own memory, and read the flash
+(`protect.c`, `protect.S`). It runs without the processor's rights and on a stack
+pointer of its own. The kernel's memory, other programs, all devices and the settings
+of the protection are out of its reach: trying ends it with SIGSEGV and a message in
+`dmesg`. The original Pico does not have this.
+
+## Memory map
+
+For a Pico 2 W with Wi-Fi (`TOTALMEM=336`). The sizes change a little with each version.
+
+| Address | Size | What |
+|---|---|---|
+| **RAM, 520 KB** | | |
+| `0x20000000` | 53 KB | the kernel's code that has to be fast, or runs while the flash is written |
+| `0x2000D270` | 13 KB | the kernel's data with a value at the start |
+| `0x200107E0` | 336 KB | programs. The one that runs is always at the bottom |
+| `0x200647E0` | 109 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
+| `0x2007FBE0` | 1 KB | free |
+| `0x20080000` | 8 KB | the stacks of the two cores |
+| **Flash, 4 MB** | | |
+| `0x10000000` | 395 KB | the kernel |
+| `0x10062C00` | 53 KB | room for it to grow |
+| `0x10070000` | 924 KB | programs in flash |
+| `0x10157000` | 2.6 MB | not used by FUZIX. A loader has its place here |
+| **PSRAM of the PicoCalc, 8 MB** | | |
+| `0` | 4800 KB | swap |
+| `0x4B0000` | 3360 KB | `/tmp` |
+| `0x7F8000` | 32 KB | not used |
+| **Registers** | | |
+| `0x40000000` | | the devices of the chip, only for the kernel |
+| `0xE0000000` | | the processor's own, only for the kernel |
+
+In its part of the RAM a program has, from the bottom up: 1.5 KB that the kernel keeps
+about it (with the kernel's stack while it works for it), code, data, 4 KB of stack, and
+the memory it asked for with `malloc`. The code of a program in flash is not there.
+
 ## Issues
 
-There are many, the biggest of which are:
-
-- CPU exceptions should be mapped to signals.
-
-...and probably others.
+There are many. One of the larger ones: a stack that grows beyond its 4 KB runs into the
+program's own data, and nothing notices.
 
 ## Postscript
 
