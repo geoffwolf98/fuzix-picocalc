@@ -215,6 +215,13 @@ int execute(TREPTR argt, int execflg, int *pf1, int *pf2)
 						exitval = 0;
 						break;
 
+					case SYSUNSET:
+						if (a1) {
+							while (*++com)
+								unset(*com);
+						}
+						break;
+
 					case SYSEVAL:
 						if (a1)
 							execexp(a1, (UFD)&com[2]);	/* FIXME */

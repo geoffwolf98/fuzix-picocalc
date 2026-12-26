@@ -237,6 +237,7 @@ static void comsubst(void)
 		close(pv[OTPIPE]);
 	}
 	tdystak(savptr);
+	needstak(stakbot, length(savptr));
 	staktop = movstr(savptr, stakbot);
 
 	while ( (d = readc()) )

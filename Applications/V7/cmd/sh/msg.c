@@ -117,5 +117,6 @@ SYSTAB commands = {
 	{"exec", SYSEXEC},
 	{"times", SYSTIMES},
 	{"umask", SYSUMASK},
+	{"unset", SYSUNSET},
 	{0, 0},
 };

@@ -9,6 +9,7 @@
  * changelog:
  *  2016-08-31 DF: added -R (recursive), now working -r (reverse order), cleanup
  *  2026-12-24: columns when writing to a terminal, -C and -1
+ *  2026-12-26: -t and -s
  *
  */
 #include <stdio.h>
@@ -49,6 +50,11 @@
 #define LSF_OCT		0x080
 #define LSF_DOWN	0x100
 #define LSF_UNSORT	0x200
+#define LSF_TIME	0x400
+#define LSF_SIZE	0x800
+
+/* As st_blocks would be: 512 bytes each, without the ones that say where they are */
+#define BLOCKS(st)	((st)->st_size / 512 + ((st)->st_size % 512 != 0))
 
 typedef unsigned char BOOL;
 
@@ -76,6 +82,50 @@ static int namesort(const void *p1, const void *p2)
 static int revnamesort(const void *p1, const void *p2)
 {
 	return -strcmp(* (char * const *)p1, * (char * const *) p2);
+}
+
+/*
+ * For -t each name has its time in front of it.
+ */
+#define TIMEOF(name)	(((uint32_t *)(name))[-1])
+
+static char *newname(const char *name)
+{
+	struct stat st;
+	char *p = malloc(strlen(name) + 1 + sizeof(uint32_t));
+
+	if (p == NULL)
+		return NULL;
+	p = strcpy(p + sizeof(uint32_t), name);
+	TIMEOF(p) = (flags & LSF_TIME) && LSTAT(name, &st) == 0 ? st.st_mtime : 0;
+	return p;
+}
+
+static void freename(char *name)
+{
+	free(name - sizeof(uint32_t));
+}
+
+/* The newest first */
+static int timesort(const void *p1, const void *p2)
+{
+	uint32_t a = TIMEOF(*(char * const *)p1), b = TIMEOF(*(char * const *)p2);
+
+	return a == b ? namesort(p1, p2) : a < b ? 1 : -1;
+}
+static int revtimesort(const void *p1, const void *p2)
+{
+	return -timesort(p1, p2);
+}
+
+static void sortnames(char **list, int n)
+{
+	if (flags & LSF_UNSORT)
+		return;
+	if (flags & LSF_TIME)
+		qsort((char *) list, n, sizeof(char *), flags & LSF_DOWN ? revtimesort : timesort);
+	else
+		qsort((char *) list, n, sizeof(char *), flags & LSF_DOWN ? revnamesort : namesort);
 }
 
 /*
@@ -193,6 +243,10 @@ static void lsfile(char *name, struct stat *statbuf, int flags)
 	*cp = '\0';
 	if (flags & LSF_INODE) {
 		sprintf(cp, "%5d ", statbuf->st_ino);
+		cp += strlen(cp);
+	}
+	if (flags & LSF_SIZE) {
+		sprintf(cp, "%5ld ", (long) BLOCKS(statbuf));
 		cp += strlen(cp);
 	}
 	if (flags & LSF_LONG) {
@@ -351,7 +405,7 @@ static void listfiles(char *name)
 			list = newlist;
 			listsize += LISTSIZE;
 		}
-		if ((list[listused] = strdup(fullname)) == NULL) {
+		if ((list[listused] = newname(fullname)) == NULL) {
 			fprintf(stderr, "No memory for filenames\n");
 			bad |= 2;
 			break;
@@ -360,18 +414,17 @@ static void listfiles(char *name)
 	}
 	closedir(dirp);
 	/* Sort the files. */
-	if (!(flags & LSF_UNSORT))
-		qsort((char *) list, listused, sizeof(char *), flags & LSF_DOWN ? revnamesort : namesort);
+	sortnames(list, listused);
 	/* Now finally list the filenames. */
 	if (columns)
 		listcolumns(list, listused, 0);
 	for (i = 0; i < listused; i++) {
 		n = list[i];
 		/* Only do expensive stat calls if we actually need the data ! */
-		if ((flags & (LSF_DIR|LSF_FILE|LSF_INODE|LSF_LONG|LSF_RECUR)) && LSTAT(n, &statbuf) < 0) {
+		if ((flags & (LSF_DIR|LSF_FILE|LSF_INODE|LSF_LONG|LSF_SIZE|LSF_RECUR)) && LSTAT(n, &statbuf) < 0) {
 			perror(n);
 			bad |= 1;
-			goto freename;
+			goto done;
 		}
 		cp = leaf(n);
 		/* Apply filters. */
@@ -382,8 +435,8 @@ static void listfiles(char *name)
 			((flags & LSF_FILE) && !S_ISDIR(statbuf.st_mode)))
 			lsfile(cp, &statbuf, flags);
 		if (!(flags & LSF_RECUR) || !S_ISDIR(statbuf.st_mode) || !strcmp(cp, ".") || !strcmp(cp, ".."))
-freename:
-			{ free(n); list[i] = NULL; }
+done:
+			{ freename(n); list[i] = NULL; }
 	}
 	/* Recursively list directories found. */
 	if (flags & LSF_RECUR) {
@@ -392,7 +445,7 @@ freename:
 			n = list[i];
 			if (n) {
 				listfiles(n);
-				free(n);
+				freename(n);
 			}
 		}
 	}
@@ -401,7 +454,7 @@ freename:
 
 static void printusage(FILE *out)
 {
-	fprintf(out, "Usage: ls [-1CRadfiloru] [file...]\n");
+	fprintf(out, "Usage: ls [-1CRadfilorstu] [file...]\n");
 }
 
 int main(int argc, char *argv[])
@@ -445,6 +498,12 @@ int main(int argc, char *argv[])
 			case 'r': /* POSIX reverse sorting order */
 				flags |= LSF_DOWN;
 				break;
+			case 't': /* POSIX newest first */
+				flags |= LSF_TIME;
+				break;
+			case 's': /* POSIX size in blocks */
+				flags |= LSF_SIZE;
+				break;
 			case 'R': /* POSIX recursive directory listing */
 				flags |= LSF_RECUR;
 				break;
@@ -456,7 +515,7 @@ int main(int argc, char *argv[])
 		}
 	}
 	if (style != '1' && (style == 'C' || isatty(1)) &&
-	    !(flags & (LSF_LONG | LSF_INODE | LSF_DIR | LSF_FILE))) {
+	    !(flags & (LSF_LONG | LSF_INODE | LSF_SIZE | LSF_DIR | LSF_FILE))) {
 		columns = 80;
 		if (ioctl(1, TIOCGWINSZ, &w) == 0 && w.ws_col)
 			columns = w.ws_col;
@@ -467,6 +526,21 @@ int main(int argc, char *argv[])
 	}
 	if (argc > 1)
 		flags |= LSF_MULT;
+	if ((flags & LSF_TIME) && argc > 1) {
+		char **list = malloc(argc * sizeof(char *));
+		int i;
+
+		for (i = 0; list && i < argc; i++) {
+			if ((list[i] = newname(argv[i])) == NULL)
+				list = NULL;
+		}
+		if (list == NULL) {
+			fprintf(stderr, "No memory for ls buffer\n");
+			return 2;
+		}
+		sortnames(list, argc);
+		argv = list;
+	}
 	/* Columns need all the plain files together, so they go first */
 	if (columns) {
 		static struct stat st;
@@ -484,8 +558,8 @@ int main(int argc, char *argv[])
 				argv[dirs++] = argv[i];
 		}
 		if (files) {
-			if (!(flags & LSF_UNSORT))
-				qsort((char *) list, files, sizeof(char *), flags & LSF_DOWN ? revnamesort : namesort);
+			if (!(flags & LSF_TIME))
+				sortnames(list, files);
 			printsep(NULL);
 			listcolumns(list, files, 1);
 		}

@@ -98,8 +98,10 @@ static void blkfit(BLKPTR p)
 
 void addblok(POS reqd)
 {
+	BOOL full = stakbas != staktop;
+
         /* Expanding with a local stack in the way ? */
-	if (stakbas != staktop) {
+	if (full) {
 		register STKPTR rndstak;
 		register BLKPTR blokstak;
 
@@ -123,7 +125,14 @@ void addblok(POS reqd)
 	bloktop->word = BLK(ADR(end) + 1);
 	{
 		register STKPTR stakadr = STK(bloktop + 2);
-		staktop = movstr(stakbot, stakadr);
+		/* Without a stack what is at stakbot is left over from before */
+		if (full) {
+			needstak(stakadr, length(stakbot));
+			staktop = movstr(stakbot, stakadr);
+		} else {
+			needstak(stakadr, 1);
+			*(staktop = stakadr) = 0;
+		}
 		stakbas = stakbot = stakadr;
 	}
 }

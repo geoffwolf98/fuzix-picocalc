@@ -19,8 +19,15 @@
 #define		relstak()	(staktop-stakbot)
 #define		absstak(x)	(stakbot+((intptr_t)(x)))
 #define		setstak(x)	(staktop=absstak(x))
-#define		pushstak(c)	(*staktop++=(c))
-#define		zerostak()	(*staktop=0)
+#define		pushstak(c)	(chkstak(staktop), *staktop++=(c))
+#define		zerostak()	(chkstak(staktop), *staktop=0)
+
+/* Memory that the program has not asked for yet is cleared when it does,
+ * so nothing may be written there: before writing at p use chkstak(p), which
+ * leaves room for that and a little more, or needstak(p, n) for n bytes.
+ * The stack does not move.
+ */
+#define		chkstak(p)	((void)((p) + 16 > brkend ? needstak((p), 16) : 0))
 
 /* Used to address an item left on the top of
  * the stack (very temporary)

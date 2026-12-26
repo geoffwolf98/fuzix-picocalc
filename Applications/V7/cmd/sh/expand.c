@@ -233,6 +233,7 @@ static void addg(const char *as1, char *as2, const char *as3)
 	register int c;
 
 	s2 = locstak() + BYTESPERWORD;
+	needstak(s2, length(as1) + length(as2) + (as3 ? length(as3) : 0));
 
 	s1 = as1;
 	while ( (c = *s1++) ) {

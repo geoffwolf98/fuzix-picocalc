@@ -132,6 +132,7 @@ void copy(IOPTR ioparg)
 			clinep = cline;
 			chkpr(NL);
 			while ((c = (nosubst ? readc() : nextc(*ends)),!eolchar(c))) {
+				chkstak(clinep);
 				*clinep++ = c;
 			}
 			*clinep = 0;

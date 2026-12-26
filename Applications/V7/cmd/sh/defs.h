@@ -71,6 +71,7 @@
 #define SYSREAD 17
 #define SYSTST	18
 #define	SYSUMASK	19
+#define	SYSUNSET	20
 
 /* used for input and output of shell */
 #if 0 /* V7 */
@@ -353,6 +354,7 @@ extern NAMPTR lookup(register char *nam);
 extern void namscan(void (*fn)(NAMPTR));
 extern void printnam(NAMPTR n);
 extern void exname(register NAMPTR n);
+extern void unset(char *nam);
 extern void printflg(register NAMPTR n);
 extern void sh_getenv(void);
 extern void countnam(NAMPTR n);
@@ -384,6 +386,7 @@ extern int getarg(COMPTR ac);
 /* stak.c */
 extern char * getstak(int asize);
 extern char * locstak(void);
+extern int needstak(char *p, int n);
 extern char * savstak(void);
 extern char * endstak(register char * argp);
 extern void tdystak(register char * x);

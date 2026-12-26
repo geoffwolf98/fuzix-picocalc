@@ -18,12 +18,20 @@ STKPTR stakbot = (void *)nullstr;
 
 /* ========	storage allocation	======== */
 
+int needstak(STKPTR p, int n)
+{				/* see stak.h */
+	if (p + n > brkend)
+		setbrk(round(p + n - brkend + BRKINCR, BRKINCR));
+	return 0;
+}
+
 STKPTR getstak(int asize)
 {				/* allocate requested stack */
 	register STKPTR oldstak;
 	register int size;
 
 	size = round(asize, BYTESPERWORD);
+	needstak(stakbot, size);
 	oldstak = stakbot;
 	staktop = stakbot += size;
 	return oldstak;
@@ -50,6 +58,7 @@ STKPTR savstak(void)
 STKPTR endstak(register char *argp)
 {				/* tidy up after `locstak' */
 	register char *oldstak;
+	chkstak(argp);
 	*argp++ = 0;
 	oldstak = stakbot;
 	stakbot = staktop = (char *) round(argp, BYTESPERWORD);
@@ -75,5 +84,6 @@ void stakchk(void)
 
 char *cpystak(const char *x)
 {
-	return endstak(movstr(x, locstak()));
+	needstak(locstak(), length(x));
+	return endstak(movstr(x, stakbot));
 }

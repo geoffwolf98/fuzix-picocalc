@@ -78,6 +78,25 @@ def case(a):
     got = s.line(); s.close()
     return None if want is None or got == want else '%r gave %r, not %r' % (keys, got, want)
 
+R = '\x12'
+SEARCH = [  # after ls one, cat two, ls three, ls three, echo four: the keys, then the line
+    (R + 'ls\n', 'ls three'), (R + 'ls' + R + '\n', 'ls one'), (R + 'ls' + R + R + '\n', 'ls one'),
+    (R + 't' + '\n', 'ls three'), (R + 'two\n', 'cat two'), (R + 'lsx\n', 'ls three'), (R + 'zz\n', None),
+    (R + 'two\x7f\x7f\x7fls\n', 'ls three'), (R + 'two\x1b[D3\n', 'cat tw3o'), (R + 'two\x013\n', '3cat two'),
+    ('new' + R + 'two\x03!\n', 'new!'), ('new' + R + 'two\x07!\n', 'new!'), ('new\x02' + R + 'two\n', 'cat two'),
+    ('new' + R + '\n', 'new'), ('new\x10\x10' + R + 'one\n', 'ls one'), (R + 'one' + '\x10\n', 'echo four'),
+    (R + 'x' * 50 + '\x03ok\n', 'ok'), (R + '\x7f\x7fls\n', 'ls three'), (R + 'ls ' + R + ' ' + R + '\x15ok\n', 'ok'),
+]
+def search(a):
+    exe, cwd, (keys, want) = a
+    s = Shell(exe, cwd)
+    for l in ('ls one', 'cat two', 'ls three', 'ls three', 'echo four'): s.key(l + '\n')
+    for k in keys[:-1]: s.key(k)
+    shown = s.t.rows()[s.t.y].rstrip()
+    if R not in keys[-2:] and '(search' in shown and keys.count('x') == 0 and want and want not in shown: return '%r shows %r' % (keys, shown)
+    got = s.line(); s.close() if want else s.close()
+    return None if want is None or got == want else '%r gave %r, not %r' % (keys, got, want)
+
 def listing(exe, cwd):
     s = Shell(exe, cwd); s.key('cat dir/\t'); a = s.t.rows(); s.key('\t'); g = [r.rstrip() for r in s.t.rows()]
     assert a[1].strip() == '', 'listed at the first Tab'
@@ -118,8 +137,9 @@ if __name__ == '__main__':
         exe = build(d); cwd = d + '/w'; files(cwd)
         with ThreadPoolExecutor(8) as ex:
             bad = [x for x in ex.map(case, [(exe, cwd, c) for c in CASES]) if x]
+            bad += [x for x in ex.map(search, [(exe, cwd, c) for c in SEARCH]) if x]
             bad += [x for x in ex.map(fuzz, [(exe, cwd, i) for i in range(n)]) if x]
         try: listing(exe, cwd)
         except AssertionError as e: bad.append('listing: %s' % e)
-    print('\n'.join(bad)); print('%d cases, %d random sessions, %d failed' % (len(CASES), n, len(bad)))
+    print('\n'.join(bad)); print('%d cases, %d random sessions, %d failed' % (len(CASES) + len(SEARCH), n, len(bad)))
     sys.exit(bool(bad))

@@ -50,9 +50,11 @@ int word(void)
 
 	if (!eofmeta(c)) {
 		do {
+			chkstak(argp);
 			if (c == LITERAL) {
 				*argp++ = (DQUOTE);
 				while ((c = readc()) && c != LITERAL) {
+					chkstak(argp);
 					*argp++ = (c | QUOTE);
 					chkpr(c);
 				}
@@ -65,8 +67,10 @@ int word(void)
 					alpha = 0;
 				if (qotchar(c)) {
 					d = c;
-					while ((*argp++ = (c = nextc(d))) && c != d)
+					while ((*argp++ = (c = nextc(d))) && c != d) {
+						chkstak(argp);
 						chkpr(c);
+					}
 				}
 			}
 		} while ((c = nextc(0), !eofmeta(c)));

@@ -151,6 +151,19 @@ int readvar(char **names)
 	return rc;
 }
 
+void unset(char *nam)
+{
+	register NAMPTR n = lookup(nam);
+
+	/* The shell itself reads these without looking if they are there */
+	if (n == &ifsnod || n == &pathnod || n == &ps1nod || n == &ps2nod)
+		failed(nam, wtfailed);
+	assign(n, (char *)NIL);
+	sh_free((void *)n->namenv);
+	n->namenv = 0;
+	n->namflg = N_DEFAULT;
+}
+
 void assnum(char **p, int i)
 {
 	itos(i);
@@ -248,6 +261,7 @@ static char *staknam(register NAMPTR n)
 {
 	register char *p;
 
+	needstak(staktop, length(n->namid) + length(n->namval));
 	p = movstr(n->namid, staktop);
 	p = movstr("=", p);
 	p = movstr(n->namval, p);
@@ -285,8 +299,15 @@ void sh_getenv(void)
 {
 	register STRING *e = environ;
 
-	while (*e) {
-		setname(*e++, N_ENVNAM);
+	for (; *e; e++) {
+		register char *p = *e;
+
+		/* setname gives up the shell for what is not a name */
+		if (letter(*p))
+			while (alphanum(*p))
+				p++;
+		if (p != *e && *p == '=')
+			setname(*e, N_ENVNAM);
 	}
 }
 

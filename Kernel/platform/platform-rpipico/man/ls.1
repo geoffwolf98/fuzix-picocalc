@@ -3,7 +3,7 @@
 ls \- list files
 .SH SYNOPSIS
 .B ls
-[\-1CRadfiloru] [name...]
+[\-1CRadfilorstu] [name...]
 .SH DESCRIPTION
 Lists the files in each directory, or in this one if no name is given.
 On the screen names are in columns. In a pipe or file there is one on each line.
@@ -20,6 +20,12 @@ also the directories inside, and so on
 .TP
 \-r
 reverse order
+.TP
+\-t
+newest first
+.TP
+\-s
+show the size in blocks of 512 bytes
 .TP
 \-u
 do not sort

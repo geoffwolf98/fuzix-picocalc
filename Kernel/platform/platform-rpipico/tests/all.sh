@@ -27,6 +27,7 @@ one swap sh swap/run.sh &
 one vi vi/run.py &
 one less less/run.py &
 one tab tab/run.py 24 &
+one shell shell/run.py &
 one watch watch/run.py &
 one sockets sh net/run.sh &
 one ftpd ftpd/run.py &

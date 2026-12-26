@@ -28,6 +28,7 @@
 
 #ifdef __arm__
 #define WITH_TAB
+#define WITH_SEARCH
 #endif
 
 #ifdef WITH_TAB
@@ -231,6 +232,132 @@ static void history(int8_t dir)
 }
 #endif
 
+#ifdef WITH_SEARCH
+/*
+ *	^R: type a part of an earlier line. The place of the line shows what was
+ *	typed and the newest line that has it. ^R again looks for an older one.
+ */
+static char sbuf[64];
+static uint_fast8_t slen;
+
+static void sflush(void)
+{
+    write(rl_fd, sbuf, slen);
+    slen = 0;
+}
+
+static void sput(char c)
+{
+    if (slen == sizeof(sbuf))
+        sflush();
+    sbuf[slen++] = c;
+}
+
+/* Returns how many columns it took */
+static size_t sputs(register const char *p, size_t n)
+{
+    size_t w = n;
+
+    while (n--) {
+        if ((uint8_t)*p < 32) {
+            sput('^');
+            sput(*p++ + '@');
+            w++;
+        } else
+            sput(*p++);
+    }
+    return w;
+}
+
+static void swipe(size_t w)
+{
+    while (w--) {
+        sput('\b');
+        sput(' ');
+        sput('\b');
+    }
+}
+
+/* Has line h the text? */
+static int shas(int h, const char *text, size_t n)
+{
+    register const char *p = hptr[h];
+    const char *e = p + hlen[h];
+
+    for (; p + n <= e; p++)
+        if (memcmp(p, text, n) == 0)
+            return 1;
+    return 0;
+}
+
+/* Returns the key that ended it, for the line editor, or 0 if that was all */
+static uint8_t search(int fd)
+{
+    static char text[32];
+    size_t n = 0, w;
+    /* While in the history, the last one is the line that was being typed */
+    int top = histend - rl_inhist, at = top, h;
+    uint8_t c;
+    int r;
+
+    w = sputs(rl_cursor, rl_end - rl_cursor);
+    for (h = 0; h < rl_cursor - rl_base; h++)
+        w += (uint8_t)rl_base[h] < 32 ? 2 : 1;
+    while (1) {
+        swipe(w);
+        w = sputs("(search: ", 9) + sputs(text, n) + sputs(") ", 2);
+        if (at < top)
+            /* Not all of a long one, to stay on one row */
+            w += sputs(hptr[at], hlen[at] < 40 ? hlen[at] : 40);
+        sflush();
+        do
+            r = read(fd, &c, 1);
+        while (r != 1 && (errno == EAGAIN || errno == EWOULDBLOCK));
+        if (r != 1)
+            c = CTRL('G');
+        if (c == CTRL('R')) {
+            /* Older, and not the same again */
+            for (h = at - 1; h >= 0; h--)
+                if (n && shas(h, text, n) && (at == top || hlen[h] != hlen[at] || memcmp(hptr[h], hptr[at], hlen[h])))
+                    break;
+        } else if (c == '\b' || c == 127) {
+            if (n)
+                n--;
+            for (h = top - 1; h >= 0 && n && !shas(h, text, n); h--);
+            at = top;
+            if (n == 0)
+                continue;
+        } else if (c > 31 && n < sizeof(text)) {
+            text[n++] = c;
+            for (h = at < top ? at : top - 1; h >= 0 && !shas(h, text, n); h--);
+            if (h < 0)
+                n--;
+        } else if (c > 31)
+            h = -1;
+        else
+            break;
+        if (h < 0)
+            sput('\a');
+        else
+            at = h;
+    }
+    swipe(w);
+    if (c == CTRL('C') || c == CTRL('G'))
+        c = 0;
+    else if (at < top) {
+        n = hlen[at];
+        if (n > rl_bufend - rl_base)
+            n = rl_bufend - rl_base;
+        memcpy(rl_base, hptr[at], n);
+        rl_end = rl_base + n;
+    }
+    sputs(rl_base, rl_end - rl_base);
+    sflush();
+    rl_cursor = rl_end;
+    return c;
+}
+#endif
+
 int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 char *input, size_t len, uint8_t timeout, int (*timeout_fn)(void))
 {
@@ -275,7 +402,12 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 if (!timeout_fn())
                     continue;
                 /* Timer asked for a redraw */
+#ifdef WITH_SEARCH
+                write(ofd, "\n", 1);
+                goto redraw;
+#else
                 c = CTRL('R');
+#endif
             }
         } else {
             if (quote) {
@@ -296,6 +428,9 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
             else if (c == '\n')
                 break;
         }
+#ifdef WITH_SEARCH
+    again:
+#endif
 #ifdef WITH_TAB
         if (c != '\t')
             tabs = 0;
@@ -404,6 +539,16 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 goto redraw;
 #endif
             case CTRL('R'):
+#ifdef WITH_SEARCH
+                if (rl_hbuffer) {
+                    c = search(fd);
+                    if (c == '\n')
+                        goto out;
+                    if (c)
+                        goto again;
+                    break;
+                }
+#endif
                 write(ofd, "\n", 1);
 #ifdef __arm__
             redraw:

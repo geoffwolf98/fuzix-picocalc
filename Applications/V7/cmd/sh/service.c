@@ -103,6 +103,8 @@ const char *catpath(register const char *path, const char *name)
 	register const char *scanp = path;
 	register char *argp = locstak();
 
+	needstak(argp, length(path) + length(name));
+
 	while (*scanp && *scanp != COLON) {
 		*argp++ = *scanp++;
 	}
@@ -373,6 +375,7 @@ static int split(register const char *s)
 		sigchk();
 		argp = locstak() + BYTESPERWORD;
 		while ((c = *s++, !any(c, ifsnod.namval) && c)) {
+			chkstak(argp);
 			*argp++ = c;
 		}
 		if (argp == staktop + BYTESPERWORD) {
