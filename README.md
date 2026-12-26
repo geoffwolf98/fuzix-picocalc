@@ -68,7 +68,14 @@ That kernel has no Wi-Fi. For the one in the releases, which has it:
 ```console
 $ cmake -S . -B build-wifi -DPICO_BOARD=pico2_w -DWIFI=ON -DTOTALMEM=336
 $ make -C build-wifi
+$ make flashprogs BUILD=build-wifi
+$ ./mkfatimg.sh
 ```
+
+The kernel is then `build-wifi/fuzix-flash.uf2`. It has 42 common programs with it,
+which run from the Pico's flash memory and so leave more memory free. It belongs to the
+`FUZIX.IMG` made after it: with another one those programs run from the card instead.
+`picoctl programs` lists them.
 
 The first build downloads the Raspberry Pi Pico SDK. The last step makes the
 full 32 MB image. You need two files from `Kernel/platform/platform-rpipico`:
@@ -167,6 +174,15 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `watch` | run a command every two seconds: `watch free` |
 | `setdate` | set the clock, which stops while the power is off |
 | `selftest` | check the commands, library, kernel and disk, and show the disk speed |
+
+### Programming
+
+| Command | What it does |
+|---|---|
+| `cc hello.c -o hello` | a C compiler, with the headers and library of FUZIX. `man cc` says what it does not know. For curses add `-lcurses -ltermcap` |
+| `python` | MicroPython 1.29 |
+| `lua` | Lua 5.4 |
+| `bbcbasic` | BBC BASIC, without graphics and sound |
 
 ### Network
 
