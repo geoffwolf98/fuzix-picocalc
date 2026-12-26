@@ -17,6 +17,7 @@
 #include "pico_ioctl.h"
 #include "i2ckbd.h"
 #include "klog.h"
+#include "devpty.h"
 
 uint8_t ttybuf[TTYSIZ * NUM_DEV_TTY];
 
@@ -32,11 +33,14 @@ void no_setup(uint_fast8_t minor, uint_fast8_t devn, uint_fast8_t flags)
     used(flags);
 }
 
-struct ttydriver ttydrivers[3] =
+struct ttydriver ttydrivers[] =
 {
     { rawuart_putc,     rawuart_ready,      rawuart_sleeping,       rawuart_getc,       rawuart_setup },
     { usbconsole_putc,  usbconsole_ready,   usbconsole_sleeping,    usbconsole_getc,    no_setup },
     {lcd_putc,lcd_ready,lcd_sleeping,lcd_getc,no_setup},
+#if NUM_DEV_TTY_PTY
+    { pty_putc,         pty_ready,          pty_sleeping,           pty_getc,           no_setup },
+#endif
 };
 
 static void devtty_defconfig(uint8_t drv, int count, int minor)
@@ -119,6 +123,9 @@ void devtty_init(void)
         }
         ttymap_count = NUM_DEV_TTY;
     }
+#if NUM_DEV_TTY_PTY
+    devtty_defconfig(TTYDRV_PTY, NUM_DEV_TTY_PTY, PTY_FIRST);
+#endif
 }
 
 /* Output for the system console (kprintf etc) */

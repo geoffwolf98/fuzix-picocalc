@@ -1,255 +1,198 @@
-/* A stab at a resolver
-
-   NOTES:
-   * only does recursive querries, doesn't to iterative.
-
-   TODO:
-   * needs to read rc file
-   * retranslate textual IP address
-   * should work with TCP too
-   * fill out more of hostent struct
-
-*/
+/*
+ * gethostbyname: asks the name servers in /etc/resolv.conf (at most two) for the
+ * IPv4 addresses of a name. No packed structures: each field is taken from its
+ * bytes, as the order and alignment of the processor differ.
+ */
 
 #include <unistd.h>
+#include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
+#include <errno.h>
+#include <time.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <signal.h>
 #include "netdb.h"
 
-/* DNS packet header */
-struct header{
-    uint16_t id;       /* unique session ID */
-    uint8_t  cntl;     /* bit fields - mostly request stuff */
-    uint8_t  ret;      /* bit feilds - mostly return/stat stuff */
-    uint16_t qdcount;  /* number of queries */
-    uint16_t ancount;  /* number of answers */
-    uint16_t nscount;  /* number of suggested name servers */
-    uint16_t arcount;  /* number of suggested name server IP addresses */
-};
+#define MAXADDRS 4	/* addresses kept */
+#define MAXNS 2		/* name servers asked */
+#ifndef RESOLV_CONF
+#define RESOLV_CONF "/etc/resolv.conf"
+#endif
+#ifndef DNS_PORT
+#define DNS_PORT 53
+#endif
 
-/* Tail of Returned resource records (RR's) */
-struct RRtail{
-    uint16_t type;    /* which type of record, 1 = A, IP address */
-    uint16_t class;   /* which network class, 1 = inet */
-    uint32_t ttl;     /* time to live of records in secounds */
-    uint16_t rdlen;   /* length of following data field, 4 for IP addresses */
-};
+int h_errno;
 
-#define MAXADDRS 4  /* max number of address stored in hostent struct */
+static uint8_t buf[512];
+static uint8_t addrs[MAXADDRS][4];
+static char *list[MAXADDRS + 1];
+static struct hostent host = { NULL, NULL, AF_INET, 4, list };
 
-
-/* Does nothing, used for timing out waiting for DNS packet(s) */
-static void alarm_handler( int signum ){
-    return;
+static void alarm_handler(int signum)
+{
 }
 
-static int fd;          /* file descriptor for inet socket */
-static char buf[512];   /* packet buffer */
+static unsigned int get16(const uint8_t *p)
+{
+	return p[0] << 8 | p[1];
+}
 
+/* Returns the length of the question, 0 if the name is no good */
+static int question(const char *name, unsigned int id)
+{
+	uint8_t *o = buf + 12, *len = o++;
 
-/* formulate and send a DNS query packet */
-static int send_question( char *name ){
-    struct header *p=( struct header *)buf;
-    struct RRtail *t;
-    char *i = name;
-    char *o = buf + sizeof(struct header);
-    char *l = o++;
-
-    memset( p, 0, sizeof(buf) );
-    p->id = 42;     /* "random" query ID */
-    p->cntl = 0x1;  /* request a recursive query */
-    p->qdcount = 1; /* one question */
-    /* fill out name string */
-
-    while(1){
-	if( ! *i )
-	    break;
-	if( *i == '.' ){
-	    *l = o - l - 1 ;
-	    i++;
-	    l = o++;
+	if (!*name || strlen(name) > 253)
+		return 0;
+	memset(buf, 0, 12);
+	buf[0] = id >> 8;
+	buf[1] = id;
+	buf[2] = 1;		/* let the server ask others */
+	buf[5] = 1;		/* one question */
+	for (;; name++) {
+		if (*name && *name != '.') {
+			*o++ = *name;
+			continue;
+		}
+		*len = o - len - 1;
+		if (!*len || *len > 63)
+			return 0;
+		len = o++;
+		if (!*name || !name[1])
+			break;
 	}
-	else
-	    *o++ = *i++;
-    }
-    *l = o - l - 1;
-    *o++ = 0;
-    /* fill out rest of RR */
-    t = (struct RRtail *)o;
-    /* type: A record */
-    t->type = htons(1);
-    /* class: inet */
-    t->class = htons(1);
-    o += 4;
-    
-    write( fd, buf, (int)(o - buf) );
-    return 0;    
+	*len = 0;
+	*o++ = 0;
+	*o++ = 1;		/* an address */
+	*o++ = 0;
+	*o++ = 1;		/* of the internet */
+	return o - buf;
 }
 
+static const uint8_t *skip_name(const uint8_t *p, const uint8_t *end)
+{
+	while (p < end) {
+		if (*p == 0)
+			return p + 1;
+		if (*p >= 0xC0)
+			return p + 2;
+		p += *p + 1;
+	}
+	return end;
+}
 
+/* 1: found. 0: there is no such name. -1: not the answer, or not a good one */
+static int answer(int n, unsigned int id)
+{
+	const uint8_t *p = buf + 12, *end = buf + n;
+	unsigned int i, len;
+	int found = 0;
 
-int h_errno;  /* Return error indicator */
+	if (n < 12 || get16(buf) != id || !(buf[2] & 0x80))
+		return -1;
+	if ((buf[3] & 15) == 3)
+		return 0;
+	if (buf[3] & 15)
+		return -1;
+	for (i = get16(buf + 4); i && p < end; i--)
+		p = skip_name(p, end) + 4;
+	for (i = get16(buf + 6); i && found < MAXADDRS; i--) {
+		p = skip_name(p, end);
+		if (end - p < 10)
+			break;
+		len = get16(p + 8);
+		if (end - p < 10 + (int)len)
+			break;
+		/* There may be other names for it in between */
+		if (get16(p) == 1 && get16(p + 2) == 1 && len == 4) {
+			memcpy(addrs[found], p + 10, 4);
+			list[found] = (char *)addrs[found];
+			found++;
+		}
+		p += 10 + len;
+	}
+	list[found] = NULL;
+	return found != 0;
+}
 
-static char addrs[MAXADDRS][4];   /* hostent static address table */
+static int servers(struct in_addr *ns)
+{
+	int fd = open(RESOLV_CONF, O_RDONLY), n, found = 0;
+	char *line, *p;
 
-static char *list[MAXADDRS+1];    /* hostent static list of addresses */
+	if (fd < 0)
+		return 0;
+	n = read(fd, buf, sizeof(buf) - 1);
+	close(fd);
+	if (n < 1)
+		return 0;
+	buf[n] = 0;
+	for (line = strtok((char *)buf, "\r\n"); line && found < MAXNS; line = strtok(NULL, "\r\n")) {
+		if (strncmp(line, "nameserver", 10))
+			continue;
+		p = line + 10;
+		while (*p == ' ' || *p == '\t')
+			p++;
+		if (inet_pton(AF_INET, p, &ns[found]) == 1)
+			found++;
+	}
+	return found;
+}
 
-static struct hostent host={      /* static returned hostent struct */
-    NULL,
-    NULL,
-    AF_INET,
-    4,
-    list
-};
+struct hostent *gethostbyname(char *name)
+{
+	static unsigned int id;
+	struct in_addr ns[MAXNS];
+	struct sockaddr_in to;
+	void (*old)(int);
+	int count, try, fd, n, r = -1;
 
-
-/* Get a host by it's name */ 
-struct hostent *gethostbyname( char *name ){
-    struct sockaddr_in addr;
-    static uint32_t av;
-    int x;
-    int tries = 5;
-    int lno=0;
-    char *ptr;
-    char server[17];
-    char *ws = " \f\n\r\t\v";
-
-    /* Try to just translate passed stringified IP address */
-    x = inet_pton( AF_INET, name, &av );
-    if( x == 1 ){
-	list[0] = (void *)&av;
-	list[1] = NULL;
-	return &host;
-    }
-
-    /* open up /etc/resolv.conf and read in
-       fixme: handles only small config files < 512 bytes
-       fixme: if we have other gethostby-whatever functions, this should
-       be factored out as it's own static function */
-    fd = open( "/etc/resolv.conf", O_RDONLY );
-    if( fd < 0 ){
-	return NULL;
-    }
-    x = read( fd, buf, 511 );
-    if( x < 1 ){
-	close( fd );
-	return NULL;
-    }
-    buf[x]=0;
-    ptr = strtok( buf, ws );
-    while( ptr ){
-	if( ! strcmp( ptr, "nameserver" ) ){
-	    ptr=strtok( NULL, ws );
-	    if( ptr == NULL ){
+	host.h_name = name;
+	if (inet_pton(AF_INET, name, addrs[0]) == 1) {
+		list[0] = (char *)addrs[0];
+		list[1] = NULL;
+		return &host;
+	}
+	h_errno = TRY_AGAIN;
+	count = servers(ns);
+	if (!count) {
+		h_errno = NO_RECOVERY;
 		return NULL;
-	    }
-	    strcpy( server, ptr );
 	}
-	ptr = strtok( NULL, ws );
-    }
-
-
-    fd = socket( AF_INET, SOCK_DGRAM, 0);
-    if( fd < 0 ){
+	if (!id)
+		id = time(NULL) * 31 + getpid();
+	old = signal(SIGALRM, alarm_handler);
+	for (try = 0; try < 6 && r < 0; try++) {
+		id = (id + 1) & 0xFFFF;
+		fd = socket(AF_INET, SOCK_DGRAM, 0);
+		if (fd < 0)
+			break;
+		memset(&to, 0, sizeof(to));
+		to.sin_family = AF_INET;
+		to.sin_port = htons(DNS_PORT);
+		to.sin_addr = ns[try % count];
+		n = question(name, id);
+		if (!n) {
+			close(fd);
+			r = 0;
+			break;
+		}
+		if (connect(fd, (struct sockaddr *)&to, sizeof(to)) == 0 && write(fd, buf, n) == n) {
+			alarm(2);
+			while (r < 0 && (n = read(fd, buf, sizeof(buf))) > 0)
+				r = answer(n, id);
+			alarm(0);
+		}
+		close(fd);
+	}
+	signal(SIGALRM, old);
+	if (r == 1)
+		return &host;
+	if (r == 0)
+		h_errno = HOST_NOT_FOUND;
 	return NULL;
-    }
-
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons( 53 );
-
-    inet_pton( AF_INET, server, &addr.sin_addr.s_addr );
-
-    if( connect( fd, (struct sockaddr *)&addr, sizeof(addr) ) < 0 )
-	goto error;
-
-    for( ; tries ; tries-- ){
-	send_question( name );
-	signal( SIGALRM, alarm_handler );
-	alarm(2);
-	x = read( fd, buf, 512 );
-	if( x < 0 )
-	    continue;
-	goto process;
-    }
-    h_errno = HOST_NOT_FOUND;
-    goto error;
-
- process:
-    /* process packet */
-    alarm(0);
-    {
-	struct header *h = (struct header *)buf;
-	struct RRtail *t;
-	int i,j;
-
-	if( h->id != 42 )  /* correct session ID ? */
-	    goto error;
-
-	if( ! (h->cntl & 0x80) )  /* is an answer packet? */
-	    goto error;
-
-	if( ! (h->ret & 0x80) )  /* is a recursive answer? */
-	    goto error;
-
-	if( ! h->ancount ) /* is there any answers? */
-	    goto error;
-
-	/* skip over our question(s) */
-	ptr = buf + sizeof( struct header );
-	for( i = 0; i < h->qdcount && i < 4; i++ ){
-	    while(1){
-		if( *ptr == 0 ){
-		    ptr++;
-		    break;
-		}
-		if( (*ptr & 0xc0) == 0xc0 ){
-		    ptr += 2;
-		    break;
-		}
-		ptr += *ptr + 1;
-	    }
-	    ptr +=4;
-	}
-	/* cap answers at MAXADDRS */
-	if( h->ancount > MAXADDRS )
-	    h->ancount = MAXADDRS;
-	/* Iterate over answers */
-	for( i = 0; i < h->ancount; i++ ){
-	    /* parse off name */
-	    while(1){
-		if( *ptr == 0 ){
-		    ptr++;
-		    break;
-		}
-		if( (*ptr & 0xc0) == 0xc0 ){
-		    ptr += 2;
-		    break;
-		}
-		ptr += *ptr + 1;
-	    }
-	    /* point to rest of RR structure */
-	    t = (struct RRtail *)ptr;
-	    ptr += sizeof( struct RRtail);
-	    if( t->type == 0x01 ){
-		for( j=0; j<t->rdlen; j++ )
-		    addrs[lno][j] = *ptr++;
-		list[lno] = &addrs[lno][0];
-		lno++;
-	    }
-	    else{
-		ptr += t->rdlen;
-	    }
-	}
-	list[lno] = NULL;
-    }
-    close(fd);
-    return &host;
- error:
-    close(fd);
-    return NULL;
 }
-

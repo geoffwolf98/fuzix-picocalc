@@ -107,7 +107,7 @@ int net_syscall(void)
 		udata.u_retval = udata.u_done;
 		return r;
 	case 8:		/* shutdown */
-		if (udata.u_argn1 > 2)
+		if (udata.u_net.args[2] > 2)
 			break;
 		return netproto_shutdown(s, udata.u_net.args[2]);
 	case 9:		/* getpeername */
@@ -157,8 +157,8 @@ int net_read(void)
 		s->s_error = 0;
 		return 0;
 	}
-	/* Q: datagram read in SS_BOUND valid but stream not ? TODO */
-	if (s->s_state < SS_CONNECTED) {
+	/* A datagram socket can read from anyone once it is bound */
+	if (s->s_state < (is_datagram(s) ? SS_BOUND : SS_CONNECTED)) {
 		udata.u_error = EINVAL;
 		return 0;
 	}

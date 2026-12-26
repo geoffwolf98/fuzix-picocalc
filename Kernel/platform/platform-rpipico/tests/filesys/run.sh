@@ -24,7 +24,7 @@ one() {
 	for i in img img2; do
 		[ -e "$D/bad" ] && break
 		yes | timeout 20 "$S/fsck" "$D/$i" > "$D/fsck" 2>&1
-		if grep -v "^Device\|^Pass\|^Done\|Checking\|^$" "$D/fsck" | grep -q "${WORRY:-[Ff]ix\|[Bb]ad\|wrong\|lost\|not free\|[Mm]issing\|incorrect\|duplicate}"; then
+		if grep -v "^Device\|^Pass\|^Done\|Checking\|^$" "$D/fsck" | grep -q "${WORRY:-[Ff]ix\|[Bb]ad\|wrong\|lost\|not free\|[Mm]issing\|incorrect\|duplicate\|Zap\|detached}"; then
 			echo "seed $1, fsck of $i:"; head -n 8 "$D/fsck"; touch "$D/bad"
 		fi
 	done

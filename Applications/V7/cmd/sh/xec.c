@@ -93,7 +93,10 @@ int execute(TREPTR argt, int execflg, int *pf1, int *pf2)
 					break;
 
 					case SYSEXIT:
-						exitsh(a1 ? stoi(a1) : oldexit);
+						/* Also where somebody types: exitsh() would
+						   only go back to the prompt */
+						exitval = a1 ? stoi(a1) : oldexit;
+						done();
 
 					case SYSNULL:
 						io = 0;

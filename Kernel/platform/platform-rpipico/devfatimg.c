@@ -209,7 +209,7 @@ bool fatimg_attach(blkdev_t *blk)
 }
 
 #ifdef CONFIG_WIFI
-int fatimg_wifi_settings(struct wifi_settings *s)
+static int settings(struct wifi_settings *s, struct ftp_login *f)
 {
 	uint8_t *buf = tmpbuf();
 	struct fatimg_vol vol;
@@ -218,15 +218,29 @@ int fatimg_wifi_settings(struct wifi_settings *s)
 
 	if (err == FATIMG_OK)
 		err = fatimg_load_long(&vol, WIFICONF_FILE, &len);
-	if (err == FATIMG_OK)
-		err = wificonf_parse((char *)buf, len, s) ? EINVAL : 0;
-	else
+	if (err == FATIMG_OK) {
+		if (s)
+			err = wificonf_parse((char *)buf, len, s);
+		else
+			err = ftpconf_parse((char *)buf, len, f);
+		err = err ? EINVAL : 0;
+	} else
 		err = err == FATIMG_ENOENT || err == FATIMG_ENOFAT ? ENOENT : EIO;
 	/* The password goes no further than it has to */
 	memset(buf, 0, FATIMG_SECTOR);
 	tmpfree(buf);
 	udata.u_error = 0;
 	return err;
+}
+
+int fatimg_wifi_settings(struct wifi_settings *s)
+{
+	return settings(s, NULL);
+}
+
+int fatimg_ftp_login(struct ftp_login *f)
+{
+	return settings(NULL, f);
 }
 #endif
 

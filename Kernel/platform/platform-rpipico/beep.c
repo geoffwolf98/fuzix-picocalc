@@ -21,6 +21,11 @@
 static uint8_t key_beep;
 static uint8_t ready;
 static uint8_t ticks_left;
+static uint8_t notes_left;
+
+/* There is a network: two short high notes, unlike any other sound here */
+#define PING_HZ		2400
+#define PING_TICKS	(TICKSPERSEC / 20)
 
 /* The pins are left alone until the first beep */
 static void beep_setup(void)
@@ -37,11 +42,19 @@ static void beep_setup(void)
 	ready = 1;
 }
 
+static void set_tone(uint_fast16_t hz)
+{
+	pwm_set_clkdiv_int_frac(pwm_gpio_to_slice_num(AUDIO_PIN_L),
+		clock_get_hz(clk_sys) / (hz * BEEP_STEPS), 0);
+}
+
 static void beep_start(uint_fast8_t ticks)
 {
 	irqflags_t irq = di();
 	if (!ready)
 		beep_setup();
+	set_tone(BEEP_HZ);
+	notes_left = 0;
 	pwm_set_both_levels(pwm_gpio_to_slice_num(AUDIO_PIN_L), BEEP_LEVEL, BEEP_LEVEL);
 	ticks_left = ticks;
 	irqrestore(irq);
@@ -71,9 +84,32 @@ void beep_key(void)
 		beep_start(KEY_TICKS);
 }
 
+/* The same, when the network is there. Silent after "beep off" */
+void beep_network(void)
+{
+	if (!key_beep)
+		return;
+	beep_start(PING_TICKS);
+	set_tone(PING_HZ);
+	notes_left = 2;
+}
+
 /* From the timer interrupt, every time */
 void beep_tick(void)
 {
+	uint_fast8_t slice = pwm_gpio_to_slice_num(AUDIO_PIN_L);
+
+	if (notes_left && ticks_left == 1) {
+		/* a silence, then the second note, higher */
+		notes_left--;
+		ticks_left = PING_TICKS + 1;
+		if (notes_left)
+			pwm_set_both_levels(slice, 0, 0);
+		else {
+			set_tone(PING_HZ * 3 / 2);
+			pwm_set_both_levels(slice, BEEP_LEVEL, BEEP_LEVEL);
+		}
+	}
 	if (ticks_left && !--ticks_left)
 		pwm_set_both_levels(pwm_gpio_to_slice_num(AUDIO_PIN_L), 0, 0);
 }

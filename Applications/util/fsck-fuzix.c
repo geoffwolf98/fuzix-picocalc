@@ -32,6 +32,9 @@ struct filesys {
 #define ROOTINODE 1
 #define SMOUNTED 12742   /* Magic number to specify mounted filesystem */
 #define SMOUNTED_WRONGENDIAN 50737U   /* byteflipped */
+#ifndef F_SOCK
+#define F_SOCK 0140000
+#endif
 
 struct dinode {
     uint16_t i_mode;
@@ -324,13 +327,23 @@ static void pass1(void)
         mode = ino.i_mode & F_MASK;
         /* FIXME: named pipe/socket need autoclear .. */
 
+        /* A socket that was open when the power went. It has no name
+           and no data: nothing to ask about. */
+        if (mode == F_SOCK && ino.i_nlink == 0) {
+            printf("Inode %u was an open socket, cleared.\n", n);
+            memset(&ino, 0, sizeof(ino));
+            iwrite(n, &ino);
+            error |= 1;
+            continue;
+        }
+
         /* Check mode */
         if (mode != F_REG && mode != F_DIR && mode != F_BDEV && mode != F_CDEV) {
             printf("Inode %u with mode 0%o is not of correct type. Zap? ",
                     n, ino.i_mode);
             if (yes()) {
-                ino.i_mode = 0;
-                ino.i_nlink = 0;
+                /* All of it: the next pipe would use the block numbers */
+                memset(&ino, 0, sizeof(ino));
                 iwrite(n, &ino);
                 continue;
             }

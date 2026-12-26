@@ -1,9 +1,17 @@
 .TH KILLALL 1 "PicoCalc" "FUZIX"
 .SH NAME
-killall \- stop every process
+killall \- stop programs by name, or every process
 .SH SYNOPSIS
 .B killall
-[signal]
+[-signal] [name]
 .SH DESCRIPTION
-Sends the signal, or 15, to ALL processes except itself and its shell.
-It is for shutting down. It does not take the name of a program.
+Sends the signal, or 15, to all programs of that name.
+.PP
+WITHOUT A NAME it goes to ALL processes except itself and its shell.
+That is for shutting down.
+.PP
+Only the first 8 letters of a name are known.
+.SH EXAMPLES
+killall sshd
+.br
+killall -9 ftpd

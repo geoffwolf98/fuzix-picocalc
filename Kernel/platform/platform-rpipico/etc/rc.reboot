@@ -1,0 +1,10 @@
+# reboot, loader and off come here. First ask every program to end, then make it.
+killall
+sleep 2
+killall 9
+sleep 1
+umount -a
+substroot remount % ro && reboot
+# Still in use. Save everything and go on, or it would wait here for ever.
+sync
+reboot -f

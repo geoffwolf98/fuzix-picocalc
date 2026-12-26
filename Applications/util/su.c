@@ -12,7 +12,7 @@
 
 static char *shell1 = "/bin/sh";
 static char *shell2 = "/usr/bin/sh";
-static char *shell3 = "/bin/ssh";
+static char *shell3 = "/bin/sash";
 
 static char USER[20], LOGNAME[25], HOME[PATHLEN + 6], SHELL[100];
 

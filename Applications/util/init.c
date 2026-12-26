@@ -424,7 +424,7 @@ static void load_inittab(void)
       fail:
 	close(fd);
 	execl("/bin/sh", "-sh", NULL);
-	execl("/bin/ssh", "-ssh", NULL);
+	execl("/bin/sash", "-sash", NULL);
 	perror("sh");
 	_exit(1);
 }
@@ -609,7 +609,7 @@ int main(int argc, char *argv[])
 
 	if (argv[1] && strcmp(argv[1], "s") == 0) {
 		execl("/bin/sh", "-sh", NULL);
-		execl("/bin/ssh", "-ssh", NULL);
+		execl("/bin/sash", "-sash", NULL);
 	}
 
 	membase = sbrk(0);
@@ -746,6 +746,7 @@ static pid_t getty(const char **argv, const char *id)
 	char *p, buf[50], salt[3];
 	char hn[64];
 	uint8_t console = 0;
+	uint8_t trusted = 0;
 	uint16_t vtsize;
 
 	gethostname(hn, sizeof(hn));
@@ -788,6 +789,10 @@ static pid_t getty(const char **argv, const char *id)
 					break;
 				case 'c':
 					console = 1;
+					break;
+				case 'a':
+					/* Who sits there is root, and is not asked for a password */
+					trusted = 1;
 					break;
 				default:
 					usage();
@@ -864,6 +869,11 @@ static pid_t getty(const char **argv, const char *id)
 			/* loop until a valid user name is entered
 			 * and a shell is spawned */
 
+			if (trusted) {
+				if ((pwd = getpwnam("root")) != NULL)
+					spawn_login(pwd, argv[0], id, host, console);
+				/* No root in /etc/passwd, or no such file: ask */
+			}
 			for (;;) {
 #if AUTOLOGIN
 				pwd = getpwnam("root");

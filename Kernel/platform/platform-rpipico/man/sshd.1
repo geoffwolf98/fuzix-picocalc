@@ -1,0 +1,31 @@
+.TH SSHD 1 "PicoCalc" "FUZIX"
+.SH NAME
+sshd \- let others log in over the network
+.SH SYNOPSIS
+.B sshd
+[-F] [-p port] [-s]
+.SH DESCRIPTION
+Goes on in the background. From another computer: ssh root@address. wifi shows
+the address. There is room for two logins at a time.
+.PP
+It takes the names and passwords of /etc/passwd. Who has no password can not log
+in this way. root has none to begin with: set one with passwd. Keys go in
+.ssh/authorized_keys in the home directory of the user.
+.PP
+.nf
+-F   stay in front, and show the log on the screen
+-s   keys only, no passwords
+.fi
+.SH FILES
+/etc/sshd.key, made at the first login, says who this PicoCalc is.
+.br
+/var/sshd.log is new at each start.
+.SH WARNING
+FUZIX keeps passwords in an old and weak way, and anybody who is logged in can
+read /etc/passwd. Use this at home, not open to the internet.
+.SH NOTES
+/etc/rc starts it with the PicoCalc. To stop that, see the end of that file.
+.br
+killall sshd stops it, and every login that came through it.
+.PP
+This is Dropbear by Matt Johnston and others.

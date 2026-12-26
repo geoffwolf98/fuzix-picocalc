@@ -301,14 +301,14 @@ arg_t _fcntl(void)
 		if (data & O_CLOEXEC)
 			udata.u_cloexec |= (1 << fd);
 		else
-			udata.u_cloexec &= (1 << fd);
+			udata.u_cloexec &= ~(1 << fd);
 		return 0;
 	case F_DUPFD:
 		if ((newd = uf_alloc_n(data)) == -1)
 			return (-1);
 		udata.u_files[newd] = udata.u_files[fd];
 		++of_tab[udata.u_files[fd]].o_refs;
-		return 0;
+		return newd;
 	default:
 		udata.u_error = EINVAL;
 		return -1;

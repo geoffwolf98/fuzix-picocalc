@@ -9,7 +9,9 @@
 #include <hardware/sync.h>
 #include <lwip/netif.h>
 #include <lwip/apps/sntp.h>
+#include <lwip/dns.h>
 #include "wifi.h"
+#include "netcore.h"
 
 #define PAINT 0x57494649
 #define SECOND 1000000
@@ -17,11 +19,13 @@
 extern uint32_t __StackOneTop[];
 extern uint32_t __StackLimit[];		/* where the second core's bank starts */
 
-static struct wifi_settings settings;
+static struct wifi_settings asked;	/* the first core's, until wanted */
+static struct wifi_settings settings;	/* kept, to join again */
 static volatile bool wanted;
 static volatile uint32_t state;
 static volatile uint32_t address;
 static volatile int32_t signal_dbm;
+static volatile uint32_t netmask, gateway, names[2];
 /* The time that came from the network, and when it came */
 static volatile uint32_t net_time, net_time_at;
 
@@ -37,11 +41,23 @@ int wifi_start(const struct wifi_settings *s)
 {
 	if (wanted || (state != WIFI_OFF && state < WIFI_FAILED))
 		return -1;
-	settings = *s;
+	asked = *s;
 	state = WIFI_STARTING;
 	__dmb();
 	wanted = true;
 	return 0;
+}
+
+void wifi_get_link(struct wifi_status *s)
+{
+	s->state = state;
+	s->address = address;
+	s->netmask = netmask;
+	s->gateway = gateway;
+	s->names[0] = names[0];
+	s->names[1] = names[1];
+	memcpy(s->mac, cyw43_state.mac, 6);
+	s->spare[0] = s->spare[1] = 0;
 }
 
 void wifi_get_status(struct wifi_status *s)
@@ -51,8 +67,7 @@ void wifi_get_status(struct wifi_status *s)
 
 	while (p < __StackOneTop && *p == PAINT)
 		p++;
-	s->state = state;
-	s->address = address;
+	wifi_get_link(s);
 	s->signal = signal_dbm;
 	s->time = t ? t + (time_us_32() - net_time_at) / SECOND : 0;
 	s->stack_free = (p - __StackLimit) * 4;
@@ -76,21 +91,20 @@ static void join(void)
 	if (!ready) {
 		if (cyw43_arch_init_with_country(country)) {
 			state = WIFI_FAILED;
-			goto out;
+			return;
 		}
 		cyw43_arch_enable_sta_mode();
 		/* Without this, answers can take 0.3 s */
 		cyw43_wifi_pm(&cyw43_state, cyw43_pm_value(CYW43_NO_POWERSAVE_MODE, 20, 1, 1, 1));
 		ready = true;
 	}
+	/* What is left of the last time would look like a connection */
+	cyw43_cb_tcpip_set_link_down(&cyw43_state, CYW43_ITF_STA);
 	state = WIFI_JOINING;
 	if (cyw43_arch_wifi_connect_async(settings.ssid,
 			settings.password[0] ? settings.password : NULL,
 			settings.password[0] ? CYW43_AUTH_WPA2_MIXED_PSK : CYW43_AUTH_OPEN))
-		state = WIFI_FAILED;
-out:
-	/* The chip has it now */
-	memset(&settings, 0, sizeof(settings));
+		state = WIFI_LOST;	/* retry() goes on */
 }
 
 static void look(void)
@@ -101,6 +115,10 @@ static void look(void)
 
 	switch (link) {
 	case CYW43_LINK_UP:
+		names[0] = ip4_addr_get_u32(ip_2_ip4(dns_getserver(0)));
+		names[1] = ip4_addr_get_u32(ip_2_ip4(dns_getserver(1)));
+		netmask = netif_ip4_netmask(&cyw43_state.netif[CYW43_ITF_STA])->addr;
+		gateway = netif_ip4_gw(&cyw43_state.netif[CYW43_ITF_STA])->addr;
 		address = netif_ip4_addr(&cyw43_state.netif[CYW43_ITF_STA])->addr;
 		if (cyw43_wifi_get_rssi(&cyw43_state, &rssi) == 0)
 			signal_dbm = rssi;
@@ -119,6 +137,7 @@ static void look(void)
 	case CYW43_LINK_BADAUTH:
 		state = WIFI_BAD_PASSWORD;
 		break;
+	case CYW43_LINK_JOIN:	/* also when the signal has gone */
 	case CYW43_LINK_FAIL:
 	case CYW43_LINK_DOWN:
 		if (old == WIFI_UP || old == WIFI_NO_ADDRESS)
@@ -128,11 +147,42 @@ static void look(void)
 	address = 0;
 }
 
+/* Once a second. The chip does not always join again on its own. */
+static void retry(void)
+{
+	static uint32_t waited, tries;
+	static bool been_up;
+	uint32_t limit;
+
+	if (state == WIFI_UP) {
+		been_up = true;
+		waited = tries = 0;
+		return;
+	}
+	if (state == WIFI_LOST && !tries)
+		limit = 5;
+	else if (state == WIFI_NO_ADDRESS)
+		limit = 30;
+	/* With a weak signal a good password can fail, too */
+	else if (tries > 4 || (state == WIFI_BAD_PASSWORD && !been_up))
+		limit = 60;
+	else
+		limit = 15;
+	if (++waited < limit)
+		return;
+	waited = 0;
+	tries++;
+	join();
+}
+
 void wifi_poll(void)
 {
 	static uint32_t last;
 
+	net_service(state == WIFI_UP);
+
 	if (wanted) {
+		settings = asked;
 		join();
 		__dmb();
 		wanted = false;
@@ -143,5 +193,6 @@ void wifi_poll(void)
 	if (time_us_32() - last > SECOND) {
 		last = time_us_32();
 		look();
+		retry();
 	}
 }

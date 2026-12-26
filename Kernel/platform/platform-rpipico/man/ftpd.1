@@ -1,0 +1,30 @@
+.TH FTPD 1 "PicoCalc" "FUZIX"
+.SH NAME
+ftpd \- FTP server, to copy files to and from the PicoCalc
+.SH SYNOPSIS
+.B ftpd
+.SH DESCRIPTION
+Goes on in the background. Any FTP program can then get, put, rename and delete
+files. It needs a network, see wifi. Only for root.
+.PP
+The name and password to log in with are in /etc/ftpd.conf, which only root can
+read:
+.PP
+.nf
+ftp_user=a name
+ftp_password=a password
+.fi
+.PP
+If there is no such file, ftpd makes it: it copies these two lines, and nothing
+else, from config_ftp.conf in the root of the SD card. After a change on the card,
+delete /etc/ftpd.conf.
+.PP
+A file that is being received has .ftp at the end of its name. It takes the
+place of an old one only when all of it is there.
+.SH WARNING
+Whoever has the password can change every file in FUZIX. FTP sends it, and the
+files, so that others on the network can read them. Use it only at home, and
+do not use a password that matters elsewhere.
+.SH NOTES
+/etc/rc starts it with the PicoCalc. To stop that, see the end of that file.
+To stop it: kill, with the number that ps shows.

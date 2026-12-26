@@ -97,7 +97,7 @@ void rdtime32(uint32_t *t) { *t = ++clock_; }
 void wakeup(void *p) { }
 void psleep(void *p) { printf("would sleep\n"); exit(1); }
 extern arg_t _lseek(void), _ftruncate(void), _open(void), _close(void), _unlink(void), _pipe(void), _mkdir(void),
-	_rmdir(void), _rename(void), _link(void), _sync(void), _write(void), _read(void),
+	_rmdir(void), _mknod(void), _rename(void), _link(void), _sync(void), _write(void), _read(void),
 	_mknod(void), _mount(void), _umount(void), _chdir(void);
 
 /* Starting a program holds three buffers while it reads the file. Enough of
@@ -309,6 +309,50 @@ int main(int argc, char *argv[])
 	}
 	while (nfd)
 		call(_close, fd[--nfd], 0, 0);
+	/* The number of a device is not a block, for whoever gets the inode next */
+	for (i = 0; i < 60; i++) {
+		if (call(_mknod, A("/device"), 020666, 0x0405))
+			printf("mknod: error %d\n", udata.u_error), complaints++;
+		call(_unlink, A("/device"), 0, 0);
+		n = call(_open, A("/after"), O_CREAT | O_RDWR, 0644);
+		call(_write, n, A("x"), 1);
+		call(_close, n, 0, 0);
+		call(_unlink, A("/after"), 0, 0);
+	}
+	/* Without a name, and written by sync() while open: gone after the close? */
+	for (i = 0; i < 3; i++) {
+		struct dinode d;
+		inoptr ino;
+		uint16_t num;
+
+		if (i == 0) {		/* as make_socket() does */
+			ino = i_open(root_dev, 0);
+			ino->c_node.i_mode = 0140777;
+			ino->c_node.i_nlink = 0;
+			ino->c_node.i_addr[0] = 3;
+			ino->c_flags |= CDIRTY;
+		} else if (i == 1) {
+			call(_pipe, A(p), 0, 0);
+			ino = of_tab[udata.u_files[p[0]]].o_inode;
+		} else {
+			n = call(_open, A("/nameless"), O_CREAT | O_RDWR, 0644);
+			ino = of_tab[udata.u_files[n]].o_inode;
+			call(_unlink, A("/nameless"), 0, 0);
+		}
+		num = ino->c_num;
+		call(_sync, 0, 0, 0);
+		if (i == 0)
+			i_deref(ino);
+		else if (i == 1) {
+			call(_close, p[0], 0, 0);
+			call(_close, p[1], 0, 0);
+		} else
+			call(_close, n, 0, 0);
+		call(_sync, 0, 0, 0);
+		pread(image[0], &d, sizeof(d), (num / 8 + 2) * 512 + num % 8 * 64);
+		if (d.i_mode)
+			printf("nameless %d is left on the disk, mode 0%o\n", i, d.i_mode), complaints++;
+	}
 	/* Different files, although their inode numbers are the same */
 	for (i = 0; i < 2; i++) {
 		n = call(_open, A(i ? "/m/which" : "/which"), O_CREAT | O_RDWR, 0644);

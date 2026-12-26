@@ -34,10 +34,8 @@ int main(int argc, char *argv[])
         next = dup(0);
         close(0);
         name = getenv("CTTY");
-        if (!name) {
-            fprintf(stderr, "%s: CTTY not set\n", argv[0]);
-            return -1;
-        }
+        if (!name)
+            name = "/dev/tty";
         if (open(name, O_RDWR) == 0) {
 	    fp = fdopen(next, "r");
             if (fp) more(fp);

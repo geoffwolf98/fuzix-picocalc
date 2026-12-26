@@ -178,6 +178,15 @@ int main(int argc, char *argv[])
 			printf("[%s][%s][%s]\n", s.ssid, s.password, s.country);
 		return 0;
 	}
+	if (!strcmp(argv[2], "ftp")) {
+		struct ftp_login f;
+		int e = fatimg_ftp_login(&f);
+		if (e)
+			printf("error %d\n", e);
+		else
+			printf("[%s][%s]\n", f.user, f.password);
+		return 0;
+	}
 	if (!strcmp(argv[2], "attack"))
 		return attack();
 	return copy(atoi(argv[3]), argv[2][0] == 'w', argv[4]);

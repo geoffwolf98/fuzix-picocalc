@@ -875,12 +875,21 @@ void i_deref(register inoptr ino)
         if (mode == MODE_R(F_REG) || mode == MODE_R(F_DIR) || mode == MODE_R(F_PIPE))
             f_trunc(ino);
 
+    /* The last use of an inode without a name: it has to be freed on the
+       disk, also if a sync() since then has already written it. */
+    if(!(ino->c_refs || ino->c_node.i_nlink) && ino->c_node.i_mode &&
+        !(ino->c_flags & CRDONLY))
+        ino->c_flags |= CDIRTY;
+
     /* If the inode was modified, we must write it to disk. */
     if(!(ino->c_refs) && (ino->c_flags & CDIRTY))
     {
         if(!(ino->c_node.i_nlink))
         {
             ino->c_node.i_mode = 0;
+            /* A device or socket has a number here. The next pipe with this
+               inode would take it for its first block. */
+            memset(ino->c_node.i_addr, 0, sizeof(ino->c_node.i_addr));
             i_free(ino->c_dev, ino->c_num);
         }
         wr_inode(ino);

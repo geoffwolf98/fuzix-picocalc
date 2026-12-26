@@ -22,6 +22,7 @@ struct ttymap
 #define TTYDRV_UART 0
 #define TTYDRV_USB 1
 #define TTYDRV_LCD 2
+#define TTYDRV_PTY 3
 
 extern int ttymap_count;
 extern struct ttymap ttymap[NUM_DEV_TTY+1];

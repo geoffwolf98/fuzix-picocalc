@@ -34,7 +34,11 @@
 /* Enable to make ^A drop back into the monitor */
 #undef CONFIG_MONITOR
 /* Enable to support network stack */
+#ifdef CONFIG_WIFI
+#define CONFIG_NET
+#else
 #undef CONFIG_NET
+#endif
 #undef CONFIG_NET_NATIVE
 /* Profil syscall support (not yet complete) */
 #undef CONFIG_PROFIL
@@ -84,7 +88,7 @@
 #endif
 #define NETMEM 0
 
-#ifdef CONFIG_NET
+#ifdef CONFIG_NET_NATIVE
 #undef NETMEM
 #define NETMEM 10
 #endif
@@ -111,6 +115,11 @@ extern uint8_t progbase[USERMEM];
 #define BOOT_TTY (512 + 1)   /* Set this to default device for stdio, stderr */
                           /* In this case, the default is the first TTY device */
 
+/* The usual 10 for a program, 15 for everything and 20 inodes are too few for ssh next
+   to a few shells and ftpd. A program can not have more than 16 (u_cloexec) */
+#define UFTSIZE 16
+#define OFTSIZE 40
+#define ITABSIZE 36
 #define TICKSPERSEC 200   /* Ticks per second */
 /* 
  * Boot cmd line.
@@ -140,7 +149,12 @@ extern uint8_t progbase[USERMEM];
 #else
 #define NUM_DEV_TTY_LCD 2 /* virtual screens, max 5. 16kB each */
 #endif
-#define NUM_DEV_TTY (NUM_DEV_TTY_UART + NUM_DEV_TTY_USB + NUM_DEV_TTY_LCD)
+#ifdef CONFIG_WIFI
+#define NUM_DEV_TTY_PTY 2 /* for who logs in over the network, devpty.c. The last ones */
+#else
+#define NUM_DEV_TTY_PTY 0
+#endif
+#define NUM_DEV_TTY (NUM_DEV_TTY_UART + NUM_DEV_TTY_USB + NUM_DEV_TTY_LCD + NUM_DEV_TTY_PTY)
 #define DEV_USB_DETECT_TIMEOUT 5000 /* (ms) Total timeout time to detect USB host connection*/
 #define DEV_USB_INIT_TIMEOUT 2000 /* (ms) Total timeout to try not swallow messages */
 

@@ -550,6 +550,7 @@ void unix_syscall(void)
 
 	if (udata.u_callno >= FUZIX_SYSCALL_COUNT) {
 		udata.u_error = ENOSYS;
+		udata.u_retval = -1;	/* not what the last call gave */
 	} else {
 #ifdef DEBUG_SYSCALL
 		kprintf("\t\tpid %d: syscall %d\t%s(%p, %p, %p)\n",

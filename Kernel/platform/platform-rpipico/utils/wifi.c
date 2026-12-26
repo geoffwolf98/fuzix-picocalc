@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <time.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include "../pico_ioctl.h"
 
 static int fd;
@@ -45,6 +46,26 @@ static void show(void)
 		printf("stack never used: %lu bytes\n", (unsigned long)s.stack_free);
 }
 
+/* For the programs that look up names */
+static void name_servers(void)
+{
+	unsigned char *a;
+	FILE *f;
+	int i;
+
+	if (!s.names[0])
+		return;
+	f = fopen("/etc/resolv.conf", "w");
+	if (!f)
+		return;
+	for (i = 0; i < 2; i++)
+		if (s.names[i]) {
+			a = (unsigned char *)&s.names[i];
+			fprintf(f, "nameserver %d.%d.%d.%d\n", a[0], a[1], a[2], a[3]);
+		}
+	fclose(f);
+}
+
 static int set_clock(void)
 {
 	time_t t;
@@ -69,11 +90,13 @@ static int set_clock(void)
 	return 0;
 }
 
-static int on(void)
+/* wait: until there is a network, however long it takes */
+static int on(int wait)
 {
 	uint32_t last = WIFI_OFF;
 	int i;
 
+	umask(022);
 	if (ioctl(fd, PICOIOC_WIFI_START, 0) == -1) {
 		if (errno == ENOENT)
 			fputs("wifi: no config_ftp.conf on the card\n", stderr);
@@ -87,17 +110,26 @@ static int on(void)
 			perror("wifi");
 		return 1;
 	}
-	for (i = 0; i < 80; i++) {
+	for (i = 0; wait || i < 80; i++) {
 		get();
-		if (s.state != last && s.state < WIFI_UP)
+		if (s.state != last && s.state != WIFI_UP)
 			printf("%s...\n", name());
 		last = s.state;
-		if (s.state >= WIFI_UP)
+		if (s.state == WIFI_UP || s.state == WIFI_FAILED ||
+		    (s.state == WIFI_BAD_PASSWORD && !wait))
 			break;
-		usleep(500000L);
+		/* The kernel tries again by itself */
+		if (i < 80)
+			usleep(500000L);
+		else
+			sleep(3);
 	}
 	show();
-	return s.state == WIFI_UP ? set_clock() : 1;
+	if (s.state != WIFI_UP)
+		return 1;
+	name_servers();
+	set_clock();		/* works without, too */
+	return 0;
 }
 
 int main(int argc, char *argv[])
@@ -113,9 +145,11 @@ int main(int argc, char *argv[])
 		return 0;
 	}
 	if (argc == 2 && !strcmp(argv[1], "on"))
-		return on();
+		return on(0);
+	if (argc == 3 && !strcmp(argv[1], "on") && !strcmp(argv[2], "wait"))
+		return on(1);
 	if (argc == 2 && !strcmp(argv[1], "time"))
 		return set_clock();
-	fputs("usage: wifi [on|time]\n", stderr);
+	fputs("usage: wifi [on [wait]|time]\n", stderr);
 	return 1;
 }

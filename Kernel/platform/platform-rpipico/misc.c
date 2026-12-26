@@ -3,6 +3,10 @@
 #include <printf.h>
 #include <exec.h>
 #include "picosdk.h"
+#if PICO_RP2350
+#include <hardware/structs/trng.h>
+#include <hardware/sync.h>
+#endif
 #include "pico_ioctl.h"
 #include <pico/multicore.h>
 #include <pico/bootrom.h>
@@ -14,6 +18,7 @@
 #ifdef CONFIG_WIFI
 #include "wificonf.h"
 #include "devfatimg.h"
+#include "devnet.h"
 #endif
 
 uint8_t sys_cpu = A_ARM;
@@ -106,12 +111,76 @@ static int wifi_on(void)
     return 0;
 }
 
+static int ftp_login(char *data)
+{
+    struct ftp_login f;
+    int r;
+
+    if (esuper())
+        return -1;
+    r = fatimg_ftp_login(&f);
+    if (r)
+        udata.u_error = r;
+    else
+        r = uput(&f, data, sizeof(f));
+    memset(&f, 0, sizeof(f));
+    return r ? -1 : 0;
+}
+
 static int wifi_show(char *data)
 {
     struct wifi_status s;
 
     wifi_get_status(&s);
     return uput(&s, data, sizeof(s));
+}
+#endif
+
+#if PICO_RP2350
+/* As the Pico SDK does for its own numbers, which take turns with this: raw
+   bits of a free oscillator, without the chip's filters */
+static int noise(char *data)
+{
+    struct noise n;
+    spin_lock_t *lock = spin_lock_instance(PICO_SPINLOCK_ID_RAND);
+    int bad = 0;
+
+    for (unsigned i = 0; i < 24 && !bad; i += 6)
+    {
+        uint32_t start = time_us_32();
+        uint32_t s = spin_lock_blocking(lock);
+        trng_hw->rnd_source_enable = 0;
+        trng_hw->sample_cnt1 = 50;
+        trng_hw->trng_debug_control = -1u;
+        trng_hw->rng_icr = -1u;
+        trng_hw->rst_bits_counter = 1;
+        trng_hw->rnd_source_enable = 1;
+        while (!(trng_hw->trng_valid & 1))
+            if (time_us_32() - start > 5000)
+            {
+                bad = 1;
+                break;
+            }
+        for (unsigned j = 0; j < 6; j++)
+            n.word[i + j] = trng_hw->ehr_data[j];
+        spin_unlock(lock, s);
+        /* Stuck? */
+        if (n.word[i] == n.word[i + 1] && n.word[i] == n.word[i + 2])
+            bad = 1;
+    }
+    if (bad)
+        udata.u_error = EIO;
+    else
+        bad = uput(&n, data, sizeof(n));
+    memset(&n, 0, sizeof(n));
+    return bad ? -1 : 0;
+}
+#else
+static int noise(char *data)
+{
+    used(data);
+    udata.u_error = ENODEV;
+    return -1;
 }
 #endif
 
@@ -131,13 +200,23 @@ int plt_dev_ioctl(uarg_t request, char *data)
         reboot_to_off = request == PICOIOC_OFF;
         return 0;
     }
+    if (request == PICOIOC_NOISE)
+        return noise(data);
 #ifdef CONFIG_WIFI
+    if (request == PICOIOC_WAIT)
+        return devnet_wait(data);
     if (request == PICOIOC_WIFI_START)
         return wifi_on();
     if (request == PICOIOC_WIFI_STATUS)
         return wifi_show(data);
+    if (request == PICOIOC_FTP_LOGIN)
+        return ftp_login(data);
+    if (request == PICOIOC_NET_LINE)
+        return devnet_line(data);
 #else
-    if (request == PICOIOC_WIFI_START || request == PICOIOC_WIFI_STATUS)
+    if (request == PICOIOC_WIFI_START || request == PICOIOC_WIFI_STATUS ||
+        request == PICOIOC_NET_LINE || request == PICOIOC_FTP_LOGIN ||
+        request == PICOIOC_WAIT)
         udata.u_error = ENODEV;
 #endif
     return -1;

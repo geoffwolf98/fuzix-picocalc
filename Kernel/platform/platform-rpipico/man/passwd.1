@@ -8,4 +8,5 @@ passwd \- change a password
 Asks for the old password and twice for the new one. root is not asked for old
 passwords, and can change those of others.
 .PP
-root has no password to begin with.
+root has no password to begin with. The screens of the PicoCalc never ask for it:
+see getty -a in /etc/inittab. Over the network root can only log in with one.

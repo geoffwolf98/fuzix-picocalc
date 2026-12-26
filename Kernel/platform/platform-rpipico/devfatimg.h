@@ -12,6 +12,8 @@ extern bool fatimg_attach(blkdev_t *blk);
 struct wifi_settings;
 /* Reads them from the card. Returns 0 or an error number. Not from interrupts. */
 extern int fatimg_wifi_settings(struct wifi_settings *s);
+struct ftp_login;
+extern int fatimg_ftp_login(struct ftp_login *f);
 #endif
 
 #endif

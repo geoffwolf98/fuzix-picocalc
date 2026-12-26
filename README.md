@@ -19,9 +19,9 @@ device, and your other files and programs stay where they are.
 >
 > Always type `off` when you have finished. It shuts everything down cleanly and
 > switches the PicoCalc off too. (With keyboard firmware older than 1.4 it says
-> when it is safe to use the power button.) `halt` shuts down but leaves the
-> power on. If you use a multi-boot loader, as most people will, type `loader`
-> to shut down and go straight to its menu, ready to pick another program.
+> when it is safe to use the power button.) If you use a multi-boot loader, as
+> most people will, type `loader` to shut down and go straight to its menu, ready
+> to pick another program.
 > Do one of these before you switch off or take the card out.
 >
 > **Updating?** A new `FUZIX.IMG` replaces every file you made in FUZIX.
@@ -146,6 +146,23 @@ is not affected.
 | `setdate` | set the clock, which stops while the power is off |
 | `selftest` | check the commands, library, kernel and disk, and show the disk speed |
 
+### Network
+
+Put a file `config_ftp.conf` in the root of the SD card (`man wifi` says what goes
+in it). FUZIX then joins your Wi-Fi at each start and sets the clock.
+
+| Command | What it does |
+|---|---|
+| `wifi` | show the network, its strength and the address |
+| `ssh user@address` | log in to another computer |
+| `sshd` | let others log in: `ssh root@address` from a computer. Set a password with `passwd` first, without one it lets nobody in |
+| `ftpd` | copy files to and from FUZIX with any FTP program |
+| `netstat` | show the connections |
+
+`/etc/rc` starts `sshd` and `ftpd`. FTP is not encrypted, and both are meant for
+your home network: do not open them to the internet. The PicoCalc's own screens log
+in as root without a password. See `/etc/inittab` to change that.
+
 Tab completes the names of commands and files: press it twice to see the choices. Log in as `top` to see what is running. There are games in `/usr/games`.
 
 ## Limits
@@ -154,7 +171,9 @@ Tab completes the names of commands and files: press it twice to see the choices
   stack. With swap on a disk it is 64 KB.
 - A program that crashes is stopped, and the rest carries on. There is no memory
   protection though, so a faulty program can still damage others first.
-- There is no networking yet, and no job control.
+- The network is new. FUZIX can not connect to its own address, and there is no
+  `scp`, `sftp` or `telnet` yet.
+- There is no job control.
 
 ## For developers
 
@@ -190,6 +209,10 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   [ClockworkPi](https://github.com/clockworkpi/PicoCalc), and was continued by
   Wez Furlong in [wez/FUZIX](https://github.com/wez/FUZIX), which this is based
   on.
+
+- `ssh` and `sshd` are [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html)
+  by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and
+  others. See [its licence](Applications/ssh/LICENSE).
 
 The kernel is under the GNU General Public License, version 2. The libraries
 are under the LGPL, and each application has its own terms. See

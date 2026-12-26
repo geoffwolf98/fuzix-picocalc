@@ -26,7 +26,7 @@
 
 #if TERMCAP | ST | WINSIZE
 
-#define MAXCOLS 160
+#define MAXCOLS 250		/* as in winsize() */
 
 #if TERMCAP
 #include "termcap.i"
@@ -444,18 +444,47 @@ shift(void)
     }
 }
 
+/* Two copies of the screen. Without room for them, a screen with fewer lines */
+void
+screenroom(void)
+{
+    char *rest;
+
+    free(shown);
+    free(want);
+    for (;;) {
+	shown = malloc((LINES-1)*COLS);
+	want = malloc((LINES-1)*COLS);
+	rest = malloc(2048);		/* for everything else */
+	free(rest);
+	if (shown && want && rest)
+	    break;
+	free(shown);
+	free(want);
+	shown = want = NULL;
+	if (LINES <= 8)
+	    break;			/* paint() says so */
+	LINES -= 3;
+    }
+    stale = YES;
+}
+
 /* Show the text around cur, and put the cursor there */
 PROC
 paint(int cur)
 {
-    int h = LINES-1, size = h*COLS;
+    int h, size;
     int bol, p, next, row, r, n, skip = 0;
     int first, end, last;
     char *w, *s;
 
-    if (!shown) {
-	shown = malloc(size);
-	want = malloc(size);
+    if (!painting)
+	winsize();			/* somebody can have changed the window */
+    if (!shown)
+	screenroom();
+    h = LINES-1;
+    size = h*COLS;
+    {
 	if (!shown || !want) {
 	    fixcon();
 	    strput("\r\nvi: out of memory\r\n");

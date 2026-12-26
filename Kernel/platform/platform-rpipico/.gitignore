@@ -19,9 +19,15 @@
 /RESCUE.tmp
 /utils/battery
 /utils/wifi
+/utils/ftpd
+/utils/netstat
 /build-*/
 /utils/bench
 /utils/bigtest
 /utils/less
 /utils/sdspeed
 /utils/awk/awk
+/utils/ssh
+/utils/sshd
+/utils/ssh-build/
+/utils/sshd-build/

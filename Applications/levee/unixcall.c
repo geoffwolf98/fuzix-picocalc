@@ -64,6 +64,28 @@ char *basename(char *s)
 #endif
 
 
+#if WINSIZE
+static int rows, cols;		/* of the terminal: LINES can be less */
+
+/* Only the part we use may scroll. The cursor ends up at the bottom of it */
+static void region(int on)
+{
+    char n[10];
+
+    if (LINES >= rows)
+	return;
+    numtoa(n, LINES);
+    strput("\033[");
+    if (on) {
+	strput("1;");
+	strput(n);
+    }
+    strput("r\033[");
+    strput(n);
+    strput(";1H");
+}
+#endif
+
 static int ioset = 0;
 static struct termios old;
 
@@ -85,12 +107,18 @@ void initcon(void)
 
 	tcsetattr(0, TCSANOW, &new);	/* terminal setup for editor */
         ioset=1;
+#if WINSIZE
+	region(1);
+#endif
     }
 }
 
 void fixcon(void)
 {
     if (ioset) {
+#if WINSIZE
+	region(0);
+#endif
 	 tcsetattr(0, TCSANOW, &old);	/* restore original terminal setup */
          ioset = 0;
     }
@@ -101,11 +129,19 @@ void winsize(void)
 {
     struct winsize w;
 
-    if (ioctl(0, TIOCGWINSZ, &w) == 0 && w.ws_row >= 5 && w.ws_col >= 20) {
-	LINES = min(w.ws_row, 100);
-	COLS = min(w.ws_col, 160);
-	LINES = min(LINES, 4000/COLS);	/* room for two copies of it */
-    }
+    if (ioctl(0, TIOCGWINSZ, &w) || w.ws_row < 5 || w.ws_col < 20
+			|| (w.ws_row == rows && w.ws_col == cols))
+	return;
+    if (ioset)
+	region(0);
+    rows = w.ws_row;
+    cols = w.ws_col;
+    LINES = min(rows, 100);
+    COLS = min(cols, 250);
+    screenroom();
+    dofscroll = LINES/2;
+    if (ioset)
+	region(1);
 }
 
 /* Wait a moment for the rest of what a cursor key sends */

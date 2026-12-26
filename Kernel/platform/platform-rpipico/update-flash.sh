@@ -50,6 +50,9 @@ mknod tty5  20660 517
 mknod tty6  20660 518
 mknod tty7  20660 519
 mknod tty8  20660 520
+mknod tty9  20660 521
+mknod pty0  20600 2048
+mknod pty1  20600 2049
 mknod hda   60660 0
 mknod hda1  60660 1
 mknod hda2  60660 2
@@ -94,8 +97,8 @@ bget ../../../Standalone/filesystem-src/etc-files/motd
 bget ../../../Standalone/filesystem-src/etc-files/mtab
 bget etc/passwd
 bget etc/rc
-bget ../../../Standalone/filesystem-src/etc-files/rc.halt
-bget ../../../Standalone/filesystem-src/etc-files/rc.reboot
+bget etc/rc.halt
+bget etc/rc.reboot
 bget etc/termcap
 chmod 0644 fstab
 chmod 0644 group
@@ -169,7 +172,7 @@ bget ../../../Applications/util/rmdir
 bget ../../../Applications/util/setdate
 bget ../../../Applications/util/setboot
 bget ../../../Applications/util/sleep
-bget ../../../Applications/util/ssh
+bget ../../../Applications/util/ssh sash
 bget ../../../Applications/util/sort
 bget ../../../Applications/util/stty
 bget ../../../Applications/util/substroot
@@ -232,6 +235,14 @@ bget utils/beep
 #bget utils/sdspeed
 bget utils/battery
 #bget utils/wifi
+#bget ../../../Applications/netd/ping
+#bget ../../../Applications/netd/telnet
+#bget ../../../Applications/netd/htget
+#bget ../../../Applications/netd/ifconfig
+#bget utils/ftpd
+#bget utils/netstat
+#bget utils/ssh
+#bget utils/sshd
 #bget utils/bench
 bget utils/selftest
 bget utils/vi
@@ -299,7 +310,7 @@ chmod 0755 rmdir
 chmod 0755 setdate
 chmod 0775 setboot
 chmod 0755 sleep
-chmod 0755 ssh
+chmod 0755 sash
 chmod 0755 sort
 chmod 0755 stty
 chmod 0755 substroot
@@ -357,6 +368,15 @@ chmod 0755 beep
 #chmod 0755 sdspeed
 chmod 0755 battery
 #chmod 0755 wifi
+#chmod 0755 ping
+#chmod 0755 telnet
+#chmod 0755 htget
+#chmod 0755 ifconfig
+#chmod 0755 ftpd
+#chmod 0755 netstat
+#chmod 0755 ssh
+#chmod 0755 sshd
+#ln ifconfig ipconfig
 #chmod 0755 bench
 chmod 0755 selftest
 chmod 0755 picoctl
@@ -519,10 +539,16 @@ chmod 0644 levee.1
 #chmod 0644 sdspeed.1
 #bget man/battery.1
 #bget man/wifi.1
+#bget man/ftpd.1
+#bget man/netstat.1
+#bget man/sshd.1
 #bget man/bench.1
 #bget man/less.1
 #chmod 0644 battery.1
 #chmod 0644 wifi.1
+#chmod 0644 ftpd.1
+#chmod 0644 netstat.1
+#chmod 0644 sshd.1
 #chmod 0644 bench.1
 #chmod 0644 less.1
 #bget man/selftest.1
@@ -738,6 +764,8 @@ chmod 0644 levee.1
 #chmod 0644 fsh.1
 #bget man/ssh.1
 #chmod 0644 ssh.1
+#bget man/sash.1
+#chmod 0644 sash.1
 #bget man/fforth.1
 #chmod 0644 fforth.1
 #bget man/gpiotool.1

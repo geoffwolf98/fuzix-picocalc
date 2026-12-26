@@ -11,6 +11,10 @@
 #include <pwd.h>
 #include <time.h>
     
+#ifndef PWF
+#define PWF "/etc/passwd"
+#endif
+
 /* maximum allowed errors */ 
 #define MAX_FAILURE 5
     
@@ -24,8 +28,10 @@ int time_zone = 0;
 
 int main(int argc, char *argv[])
 {
-    char *s, *pbuf, *tmp_fname;
-    const char *pwf = "/etc/passwd";
+    char *s, *pbuf;
+    const char *pwf = PWF;
+    /* On the same disk: /tmp can be another one, and rename() does not go there */
+    const char *tmp_fname = PWF ".new";
     char salt[3];
     int  n, failure_cnt, uid, gid;
     struct passwd *pwd;
@@ -78,11 +84,6 @@ int main(int argc, char *argv[])
 	pbuf = getpass("Re-enter new password: ");
 	strcpy(nbuf2, pbuf);
 	if (strcmp(nbuf1, nbuf2) == 0) {
-	    /* need to create a tmp file for the new password */ 
-	    if ((tmp_fname = tmpnam(NULL)) == NULL) {
-		perror("Error getting temporary file name");
-		return 1;
-	    }
 	    if ((passwd_fp = fopen(tmp_fname, "w")) == NULL) {
 		perror(tmp_fname);
 		return 1;
@@ -104,23 +105,24 @@ int main(int argc, char *argv[])
 		    pwd->pw_passwd = s;
 		if (putpwent(pwd, passwd_fp) == -1) {
 		    perror("Error writing password file");
+		    unlink(tmp_fname);
 		    return 1;
 		}
 	    }
 	    endpwent();
 	    
-	    /* update the file and move it into position */ 
-	    fclose(passwd_fp);
-	    if (n < 1) {
-		fprintf(stderr, "Can't rewrite %s\n", pwf);
+	    /* All of it there? Then it takes the place of the old one, which stays
+	       as passwd~. Until then nothing has changed. */
+	    failure_cnt = ferror(passwd_fp);
+	    if (fclose(passwd_fp) || failure_cnt || n < 1) {
+		fprintf(stderr, "Can't write %s, nothing changed\n", tmp_fname);
+		unlink(tmp_fname);
+		return 1;
 	    }
 	    strcpy(nbuf2, pwf);
 	    strcat(nbuf2, "~");
 	    unlink(nbuf2);
-	    if (rename(pwf, nbuf2) < 0) {
-		perror("Error renaming old password file");
-		return 1;
-	    }
+	    link(pwf, nbuf2);
 	    if (rename(tmp_fname, pwf) < 0) {
 		perror("Error installing new password file");
 		return 1;

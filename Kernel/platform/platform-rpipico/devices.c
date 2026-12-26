@@ -15,6 +15,8 @@
 #include "core1.h"
 #include "klog.h"
 #include "preempt.h"
+#include "devnet.h"
+#include "devpty.h"
 
 struct devsw dev_tab[] =  /* The device driver switch table */
 {
@@ -31,6 +33,13 @@ struct devsw dev_tab[] =  /* The device driver switch table */
   /* 4: /dev/mem etc	System devices (one offs) */
   {  no_open,      sys_close,    klog_sys_read, sys_write, sys_ioctl  },
   /* Pack to 7 with nxio if adding private devices and start at 8 */
+#if NUM_DEV_TTY_PTY
+  {  no_open,      no_close,   no_rdwr,   no_rdwr,  no_ioctl  },
+  {  no_open,      no_close,   no_rdwr,   no_rdwr,  no_ioctl  },
+  {  no_open,      no_close,   no_rdwr,   no_rdwr,  no_ioctl  },
+  /* 8: /dev/pty: the other end of the last ttys */
+  {  ptm_open,     ptm_close,  ptm_read,  ptm_write,  ptm_ioctl  },
+#endif
 };
 
 static absolute_time_t now;
@@ -54,6 +63,9 @@ static void timer_tick_cb(unsigned alarm)
     update_us_since_boot(&next, to_us_since_boot(now) + (1000000 / TICKSPERSEC));
 
     tty_interrupt();
+#ifdef CONFIG_WIFI
+    devnet_tick();
+#endif
     timer_interrupt();
 
     if (hardware_alarm_set_target(0, next))

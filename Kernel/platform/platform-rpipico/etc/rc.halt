@@ -1,0 +1,10 @@
+# shutdown comes here. First ask every program to end, then make it.
+killall
+sleep 2
+killall 9
+sleep 1
+umount -a
+substroot remount % ro
+# If the disk is still in use this saves everything all the same
+sync
+halt

@@ -25,5 +25,11 @@ one vi vi/run.py &
 one less less/run.py &
 one tab tab/run.py 24 &
 one watch watch/run.py &
+one sockets sh net/run.sh &
+one ftpd ftpd/run.py &
+one names dns/run.py &
+one ptys sh pty/run.sh &
+one ssh-login sh ssh/run.sh &
+one rejoin sh wifi/run.sh &
 wait
 [ ! -e "$W/failed" ]

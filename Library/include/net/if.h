@@ -65,6 +65,7 @@ struct ifreq {
 #define SIOCSIFMTU	(0x040F|__IOCTL_SUPER)
 #define SIOCGIFGWADDR	0x0410
 #define SIOCSIFGWADDR	(0x0411|__IOCTL_SUPER)
+#define SIOCSTTL	0x0412	/* on any socket: the value itself */
 
 #define HW_NONE		0	/* e.g. loopback */
 #define HW_ETH		1

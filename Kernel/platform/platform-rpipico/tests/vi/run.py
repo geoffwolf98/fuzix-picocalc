@@ -17,9 +17,14 @@ SRC = os.path.join(HERE, '../../../../../Applications/levee')
 MODS = ('beep blockio display doscall editcor exec find flexcall gemcall globals '
         'insert main misc modify move rmxcall ucsd undo unixcall wildargs').split()
 
+# SMALL=1: as if there were only room for a small screen
+SMALL = ['-include', HERE + '/small.h'] if os.environ.get('SMALL') else []
+SIZES = [(24, 40), (32, 64), (12, 40), (40, 53), (8, 20), (26, 80)]
+LARGE = [(50, 200), (60, 250), (45, 160), (110, 60), (24, 80)]
+
 def build(src, out):
     r = subprocess.run(['cc', '-w', '-g', '-O1', '-std=gnu89', '-fcommon', '-funsigned-char',
-        '-fsanitize=address', '-DVT52=0', '-DANSI=1', '-DWINSIZE=1', '-DSIZE=12288', '-o', out]
+        '-fsanitize=address', '-DVT52=0', '-DANSI=1', '-DWINSIZE=1', '-DSIZE=12288', '-o', out] + SMALL
         + [os.path.join(src, m + '.c') for m in MODS], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[-3000:])
@@ -27,6 +32,7 @@ def build(src, out):
 class Term:
     def __init__(s, rows, cols):
         s.R, s.C = rows, cols
+        s.B = rows              # the rows that scroll: vi uses only those
         s.g = [[' '] * cols for _ in range(rows)]
         s.y = s.x = 0
         s.buf = ''
@@ -47,13 +53,14 @@ class Term:
                 if k == 'H': n = [max(v, 1) for v in n] + [1]; s.y, s.x = min(n[0], s.R) - 1, min(n[1], s.C) - 1
                 elif k == 'K': s.g[s.y][s.x:] = [' '] * (s.C - s.x)      # nothing, past the end
                 elif k == 'J': s.g[s.y][s.x:] = [' '] * (s.C - s.x); s.g[s.y + 1:] = [[' '] * s.C for _ in range(s.R - s.y - 1)]
-                elif k == 'L': s.g.insert(s.y, [' '] * s.C); s.g.pop()
-                elif k == 'M': s.g.pop(s.y); s.g.append([' '] * s.C)
+                elif k == 'L': s.g.insert(s.y, [' '] * s.C); s.g.pop(s.B)
+                elif k == 'M': s.g.pop(s.y); s.g.insert(s.B - 1, [' '] * s.C)
+                elif k == 'r': s.B = n[1] if len(n) > 1 else s.R; s.y = s.x = 0
                 else: raise Exception('escape %s' % k)
                 continue
             s.buf = s.buf[1:]
             if c == '\n':
-                if s.y == s.R - 1: s.g.pop(0); s.g.append([' '] * s.C)
+                if s.y == s.B - 1: s.g.pop(0); s.g.insert(s.B - 1, [' '] * s.C)
                 else: s.y += 1
             elif c == '\r': s.x = 0
             elif c == '\a': pass
@@ -61,12 +68,12 @@ class Term:
             elif c >= ' ':
                 if s.x == s.C:          # like the PicoCalc: wrap only now
                     s.x = 0
-                    if s.y < s.R - 1: s.y += 1
-                    else: s.g.pop(0); s.g.append([' '] * s.C)
+                    if s.y != s.B - 1: s.y += 1
+                    else: s.g.pop(0); s.g.insert(s.B - 1, [' '] * s.C)
                 s.g[s.y][s.x] = c
                 s.x += 1
             else: raise Exception('control %r' % c)
-    def rows(s): return [''.join(r) for r in s.g]
+    def rows(s): return [''.join(r) for r in s.g[:s.B]]
 
 class Vi:
     def __init__(s, exe, path, rows, cols):
@@ -81,6 +88,11 @@ class Vi:
         fcntl.ioctl(s.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
         s.raw = ''
         s.idle(0.6)
+    def resize(s, rows, cols):
+        s.t = Term(rows, cols)
+        s.t.g = [['#'] * cols for _ in range(rows)]
+        fcntl.ioctl(s.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+        s.key('\t')
     def asleep(s):
         try: return open('/proc/%d/stat' % s.pid).read().rsplit(')', 1)[1].split()[0] in 'SZ'
         except OSError: return True
@@ -180,7 +192,8 @@ def step(r):
 
 def one(seed, steps, exe, other):
     r = random.Random(seed)
-    rows, cols = r.choice([(24, 40), (32, 64), (12, 40), (40, 53), (8, 20), (26, 80)])
+    # an older vi can do only the small ones, and does not follow a changed window
+    rows, cols = r.choice(SIZES if other else SIZES + LARGE)
     text = makefile(r)
     keys = [step(r) for _ in range(steps)]
     if other:       # these go by what fits on the screen, which has changed
@@ -201,6 +214,9 @@ def one(seed, steps, exe, other):
                     for k in ks:
                         done.append(k); v.key(k)
                         if ' [mo' in v.t.rows()[-1]: v.key('\r')
+                    if not other and r.random() < .1:
+                        rows, cols = r.choice([x for x in SIZES + LARGE if x != (rows, cols)]); done.append('%dx%d' % (cols, rows))
+                        v.resize(rows, cols)
                     if n == 0:
                         a, c = v.t.rows()[:-1], (v.t.y, v.t.x)
                         v.key('\t')

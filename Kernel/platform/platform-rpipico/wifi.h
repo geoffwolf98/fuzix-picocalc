@@ -14,6 +14,7 @@ struct wifi_settings {
 /* On the first core. Returns 0, or -1 if already started. */
 extern int wifi_start(const struct wifi_settings *s);
 extern void wifi_get_status(struct wifi_status *s);
+extern void wifi_get_link(struct wifi_status *s);	/* only the network, quickly */
 extern void wifi_paint_stack(void);	/* before the second core starts */
 
 /* On the second core, all the time */

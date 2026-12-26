@@ -1,9 +1,17 @@
 .TH SSH 1 "PicoCalc" "FUZIX"
 .SH NAME
-ssh \- a very small shell
+ssh \- log in to another computer over the network
 .SH SYNOPSIS
 .B ssh
+[-p port] [-i key] user@address [command]
 .SH DESCRIPTION
-Not the secure shell of the internet. This is a simple shell for when there is
-very little memory. It has cd, pwd, umask, sync, kill, fg, bg and exit, and &.
-There are no pipes or scripts. Use sh or fsh.
+All that is sent is encrypted. It needs a network, see wifi. The first time it
+shows the fingerprint of the other computer and asks if that is the right one.
+It keeps the answer in .ssh/known_hosts in your home directory.
+.PP
+It asks for a password. Most options of other versions, such as -v, do not exist.
+.SH NOTES
+It can not reach the PicoCalc's own address.
+.PP
+This is Dropbear by Matt Johnston and others, with less in it: curve25519,
+ed25519, chacha20-poly1305 and AES-256.

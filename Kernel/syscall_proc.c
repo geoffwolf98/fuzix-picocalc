@@ -648,6 +648,7 @@ arg_t _setpgrp(void)
 #else
 	udata.u_ptab->p_pgrp = udata.u_ptab->p_pid;
 	udata.u_ptab->p_tty = 0;
+	udata.u_ctty = NULL;	/* so that /dev/tty says so too */
 	return 0;
 #endif	
 }

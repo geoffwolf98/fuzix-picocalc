@@ -7,8 +7,9 @@ is:s:respawn:/bin/sh
 # Start up
 rc::bootwait:/etc/rc
 # Terminals. The first two are the screens on Ctrl+F1 and Ctrl+F2
-01:3:respawn:getty /dev/tty1
-02:3:respawn:getty /dev/tty2
+# -a: as root, without asking for the password. Take it away to be asked
+01:3:respawn:getty -a /dev/tty1
+02:3:respawn:getty -a /dev/tty2
 03:3:off:getty /dev/tty3
 # Reboot
 bt:5:wait:/etc/rc.reboot

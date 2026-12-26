@@ -78,8 +78,18 @@ static int make_socket(uint16_t sock)
 	/* We need an inode : FIXME - do we want a pipedev aka Unix ? */
 	if (!(ino = i_open(root_dev, 0)))
 		goto noalloc;
+	if (ino->c_flags & CRDONLY) {
+		i_deref(ino);
+		udata.u_error = EROFS;
+		goto noalloc;
+	}
 	/* All good - now set it up */
 	ino->c_node.i_mode = F_SOCK | 0777;
+	ino->c_node.i_nlink = 0;
+	IN2SOCK(ino) = sock;
+	/* As with a pipe: if it is not written then it looks free on the disk,
+	   and gets used twice */
+	ino->c_flags |= CDIRTY;
 	ino->c_readers = 1;
 	ino->c_writers = 1;
 
@@ -154,12 +164,11 @@ arg_t _netcall(void)
 	ap = udata.u_net.args;
 
 	cn = *ap++;
-	op = ncall_tab[cn];
-
 	if (cn >= NUM_NETCALL) {
 		udata.u_error = ENOSYS;
 		return -1;
 	}
+	op = ncall_tab[cn];
 
 	udata.u_done = 0;
 	udata.u_error = 0;
@@ -276,6 +285,8 @@ int sock_close(inoptr ino)
 {
 	udata.u_net.sock = IN2SOCK(ino);
 	net_close();
+	/* Not a block of a file, whoever gets this inode next */
+	IN2SOCK(ino) = 0;
 	/* And needs the final closedown to be asynchronous for the net layer
 	   so be careful when we free stuff up */
 	return udata.u_retval;

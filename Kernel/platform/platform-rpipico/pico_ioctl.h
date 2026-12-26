@@ -12,6 +12,35 @@
    in it, EBUSY: already on, ENODEV: a kernel without Wi-Fi */
 #define PICOIOC_WIFI_START 0x0004
 #define PICOIOC_WIFI_STATUS 0x0005 /* fills a struct wifi_status */
+/* Only for root: fills a struct ftp_login from config_ftp.conf. Errors as for
+   PICOIOC_WIFI_START */
+#define PICOIOC_FTP_LOGIN 0x0007
+struct ftp_login {
+	char user[32];
+	char password[64];
+};
+#define PICOIOC_NET_LINE 0x0006 /* the next socket from index on */
+struct net_line {
+	uint32_t index;
+	uint32_t address, to_address; /* in network order, and the ports */
+	uint16_t port, to_port;
+	uint8_t kind;		/* 0 TCP, 1 UDP, 2 raw */
+	uint8_t state;		/* SS_ in the kernel's netdev.h */
+	uint8_t spare[2];
+};
+/* Wait until one of these can be read (or accepted) or written. Returns how many,
+   0 when the time is up */
+#define PICOIOC_WAIT 0x0008
+struct wait_for {
+	uint16_t in, out;	/* a bit for each file, and then those that can */
+	int32_t wait;		/* milliseconds, -1 for ever */
+};
+/* Noise from the chip's generator. It is not even: only for a hash, which needs
+   some 1500 bytes to be worth 32. EIO if there is none. */
+#define PICOIOC_NOISE 0x0009
+struct noise {
+	uint32_t word[24];
+};
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2
@@ -28,6 +57,10 @@ struct wifi_status {
 	int32_t signal;		/* dBm */
 	uint32_t time;		/* seconds since 1970, 0 if not known */
 	uint32_t stack_free;	/* bytes of the second core's never used */
+	uint32_t netmask, gateway; /* in network order, as are these */
+	uint32_t names[2];	/* name servers, 0 if there is none */
+	uint8_t mac[6];
+	uint8_t spare[2];
 };
 
 /* On a tty: change the text size of the LCD to this many columns */

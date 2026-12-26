@@ -8,6 +8,7 @@ char  *PROC badccl(char  *src);
 #if WINSIZE
 int  PROC sideways(char  *s,int  start,int  endd,int  indent,int  x);
 void winsize(void);
+void screenroom(void);
 int  PROC wholeview(void);
 int  PROC gapview(int  cp,int  endd,int  open,int  indent);
 int  PROC linerows(int  p);

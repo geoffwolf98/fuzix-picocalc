@@ -1,5 +1,6 @@
 /*
- *	SYS5 style killall
+ *	SYS5 style killall: a signal for everything. With a name, only for the
+ *	programs of that name.
  */
 
 #include <stdio.h>
@@ -17,7 +18,26 @@ static void writes(int fd, const char *p)
     write(fd, p, strlen(p));
 }
 
-static int kill_pids(int sig)
+/* The kernel keeps the first 8 letters of how it was started: sshd, /bin/ssh, -fsh */
+static int is_called(const char *name)
+{
+    char is[sizeof(buf.p_tab.p_name) + 1];
+    char *p = is, *q;
+    size_t room;
+
+    memcpy(is, buf.p_tab.p_name, sizeof(is) - 1);
+    is[sizeof(is) - 1] = 0;
+    if (*p == '-')
+        p++;
+    while ((q = strchr(p, '/')) != NULL)
+        p = q + 1;
+    room = is + sizeof(is) - 1 - p;
+    /* What did not fit can not be compared, but too little says nothing */
+    return *p && (strcmp(p, name) == 0 ||
+        (strlen(p) == room && room >= 4 && strncmp(p, name, room) == 0));
+}
+
+static int kill_pids(int sig, const char *name)
 {
     int fd = open("/dev/proc", O_RDONLY);
     int nodesize;
@@ -46,9 +66,11 @@ static int kill_pids(int sig)
             perror("read");
             return 255;
         }
-        if (buf.p_tab.p_status != P_EMPTY && buf.p_tab.p_pid != ppid && buf.p_tab.p_pid != pid && buf.p_tab.p_pid != 1) {
-            kill(buf.p_tab.p_pid, sig);
-            ct++;
+        if (buf.p_tab.p_status != P_EMPTY && buf.p_tab.p_pid != ppid && buf.p_tab.p_pid != pid && buf.p_tab.p_pid != 1 && (!name || is_called(name))) {
+            if (kill(buf.p_tab.p_pid, sig) == 0)
+                ct++;
+            else if (name)
+                perror(name);
         }
     }
     close(fd);
@@ -58,14 +80,32 @@ static int kill_pids(int sig)
 int main(int argc, char *argv[])
 {
     int sig = SIGTERM;
+    const char *name = NULL;
+    char *p;
+    int i, n;
 
-    if (argc == 2)
-        sig = atoi(argv[1]);
-    else if (argc > 2) {
-        writes(1, "killall [signal]\n");
-        exit(1);
+    for (i = 1; i < argc; i++) {
+        p = argv[i];
+        if (i == 1 && *p == '-')
+            p++;
+        n = strtol(p, &p, 10);
+        if (i == 1 && p != argv[i] && !*p && n > 0)
+            sig = n;
+        else if (!name && *argv[i] && *argv[i] != '-')
+            name = argv[i];
+        else {
+            writes(2, "killall [-signal] [name]\n");
+            return 1;
+        }
     }
     pid = getpid();
     ppid = getppid();
-    return kill_pids(sig);
+    n = kill_pids(sig, name);
+    if (!name)
+        return n;
+    if (n == 0) {
+        writes(2, name);
+        writes(2, ": not running\n");
+    }
+    return n == 0 || n == 255;
 }

@@ -290,6 +290,13 @@ for what, text, want in (
     ("noise", random.randbytes(512), "error 22")):
     conf(text); check("wifi: " + what, wifi() == want, wifi())
 
+def ftp(): return run(H, c.p, "ftp").strip().splitlines()[-1]
+conf(b"ssid=n\npassword=12345678\nftp_user=me\nftp_password=a b\r\n")
+check("wifi: with a name for FTP", wifi() == "[n][12345678][GB]" and ftp() == "[me][a b]", ftp())
+conf(b"ssid=n\nftp_user=me\nftp_password=\n"); check("ftp: no password", ftp() == "error 22", ftp())
+conf(b"ftp_user=me\nftp_password=" + b"x" * 64); check("ftp: too long", ftp() == "error 22", ftp())
+c.rm("config_ftp.conf"); check("ftp: no file", ftp() == "error 2", ftp())
+
 # Full size: 32MB root on a 32GB card with 32KB clusters
 big = PLAT + "/filesystem-32m.img"
 if os.path.exists(big):

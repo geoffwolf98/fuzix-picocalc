@@ -3,13 +3,16 @@
 wifi \- join a Wi-Fi network and set the clock
 .SH SYNOPSIS
 .B wifi
-[on|time]
+[on [wait]|time]
 .SH DESCRIPTION
 Without an argument it shows if there is a connection, the address and the
 strength of the signal.
 .TP
 .B on
-Join the network, then set the clock from the internet. Only for root.
+Join the network, then set the clock from the internet. Only for root. If the
+connection is lost later, the PicoCalc joins again by itself. With
+.B wait
+it does not give up until there is a network.
 .TP
 .B time
 Set the clock again. Only for root.
@@ -25,7 +28,9 @@ country=GB
 .PP
 The country may be left out, and is then GB. Leave out the password if the
 network has none.
+.PP
+/etc/rc joins the network each time the PicoCalc starts. When it is there you hear
+two short high notes, unless beep is off.
 .SH NOTES
 The time from the internet is UTC.
-Programs can not use the network yet.
 Only in kernels built with Wi-Fi.

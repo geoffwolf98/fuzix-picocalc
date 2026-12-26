@@ -180,6 +180,8 @@ struct ifreq {
    well require 'route' but can just omit this ioctl pair */
 #define SIOCGIFGWADDR	0x0410
 #define SIOCSIFGWADDR	(0x0411|IOCTL_SUPER)
+/* On any socket: how many hops its packets may make, the value itself */
+#define SIOCSTTL	0x0412
 
 
 /* Network layer syscalls */
