@@ -154,7 +154,7 @@ them for a second; a short press does nothing.
 | Ctrl+F6 | kill the program in front, even if it ignores Ctrl-C |
 | Ctrl+F7 | show what FUZIX is doing |
 | Ctrl+F8 | save everything to the card |
-| Ctrl+F10, then Y | save and restart |
+| Ctrl+F10, then Y | save and restart. The next start checks the disk, so normally type `reboot` |
 | Ctrl+F10 for 5 seconds | restart at once, without saving |
 
 If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was.
