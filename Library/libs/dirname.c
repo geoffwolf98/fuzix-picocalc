@@ -7,16 +7,20 @@ char *dirname(char *p)
 {
     char *e = p + strlen(p) - 1;
     char *s;
+
+    if (*p == 0)
+        return ".";
     while(*e == '/') {
         if (e == p)
             return p;	/* dirname("/") is "/" */
         e--;
     }
     s = e;
-    while(*s != '/')
+    while(*s != '/') {
         if (s == p) {
             /* Our entire path is of the form foo/ or foo */
             return ".";
+        }
         s--;
     }
     if (s == p) {
