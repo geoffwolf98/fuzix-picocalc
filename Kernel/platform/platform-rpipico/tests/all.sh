@@ -38,5 +38,6 @@ one c-library sh libc/run.sh &
 one basic sh basic/run.sh &
 one python sh python/run.sh &
 one python-from-flash sh python/run.sh --flash &
+one c-compiler cc/run.py &
 wait
 [ ! -e "$W/failed" ]

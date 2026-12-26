@@ -245,6 +245,11 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `python` is [MicroPython](https://github.com/micropython/micropython) by Damien P.
   George and others. See [its licence](Applications/micropython/LICENSE) and
   [what is in it](Applications/micropython/README).
+- `cc` is the [Fuzix Compiler Kit](https://github.com/EtchedPixels/Fuzix-Compiler-Kit)
+  by Alan Cox and contributors, with new code for this processor, and the
+  preprocessor of dev86 by Bruce Evans, Robert de Bath and others. See
+  [what is in it](Applications/cc/README.md) and its licences,
+  [GPL 3](Applications/cc/src/COPYING) and [GPL 2](Applications/cc/cpp/COPYING).
 
 The kernel is under the GNU General Public License, version 2. The libraries
 are under the LGPL, and each application has its own terms. See

@@ -24,17 +24,17 @@ def build():
     subprocess.run(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=soft", "-Os", "-w", "-ffreestanding",
         "-nostdlib", "-T", P + "/tests/qemu/link.ld", HERE + "/runner.c", "-o", W.name + "/runner"], check=True)
 
-def load(path, args, inp, tty=False):
+def load(path, args, inp, tty=False, files=None):
     """As in syscall_execelf32.c"""
     f = open(path, "rb").read()
     entry, phoff = struct.unpack_from("<II", f, 24)
     phsize, phnum = struct.unpack_from("<HH", f, 42)
-    space = SPACE if len(f) < 60000 else BIG
+    space = SPACE if len(f) < 60000 and not files else BIG
     m = bytearray(b"\xA5" * space)
     if in_flash:
         text, data, at, end, entry = flashprogs.place(path, flashprogs.FLASH, BASE)
         m[at:end] = data.ljust(end - at, b"\0")
-        return start(m, end, end, path, args, inp, tty, entry - BASE & 0xFFFFFFFF) + (text,)
+        return start(m, end, end, path, args, inp, tty, entry - BASE & 0xFFFFFFFF, files) + (text,)
     dyn = None
     for i in range(phnum):
         t, off, va, _, fsz, msz, flags, _ = struct.unpack_from("<8I", f, phoff + i * phsize)
@@ -53,9 +53,9 @@ def load(path, args, inp, tty=False):
         o, info = struct.unpack_from("<II", m, r)
         assert info & 255 == 23
         struct.pack_into("<I", m, o, struct.unpack_from("<I", m, o)[0] + BASE & 0xFFFFFFFF)
-    return start(m, dyn, top - STACK, path, args, inp, tty, entry) + (b"",)
+    return start(m, dyn, top - STACK, path, args, inp, tty, entry, files) + (b"",)
 
-def start(m, dyn, top, path, args, inp, tty, entry):
+def start(m, dyn, top, path, args, inp, tty, entry, files):
     space = len(m)
     top = (top + 3 & ~3) + STACK
     assert top < space, "too big"
@@ -76,13 +76,17 @@ def start(m, dyn, top, path, args, inp, tty, entry):
     p -= 8
     struct.pack_into("<II", m, p, len(args) + 1, BASE + argv)
     # A program can have its own room for more stack below that
-    head = struct.pack("<7I", BASE + entry & 0xFFFFFFFF | 1, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, tty)
-    return bytes(m), head + inp
+    names, at = b"", []
+    for f in files or (None, None):
+        at.append(JOB + 36 + len(inp) + len(names) if f else 0)
+        names += f.encode() + b"\0" if f else b""
+    head = struct.pack("<9I", BASE + entry & 0xFFFFFFFF, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, tty, *at)
+    return bytes(m), head + inp + names
 
-def run(path, args, inp=b"", limit=40, tty=False):
-    """Returns the output, the exit code (or what went wrong), and how many
+def run(path, args, inp=b"", limit=40, tty=False, files=None, cwd=None):
+    """files: names for the standard input and output, or None for each. Returns the output, the exit code (or what went wrong), and how many
     bytes of the 4 kB of stack were never used"""
-    m, job, text = load(path, args, inp, tty)
+    m, job, text = load(path, args, inp, tty, files)
     with tempfile.TemporaryDirectory(dir=W.name) as d:
         open(d + "/m", "wb").write(m); open(d + "/j", "wb").write(job)
         flash = []
@@ -92,7 +96,7 @@ def run(path, args, inp=b"", limit=40, tty=False):
         try:
             r = subprocess.run(["qemu-system-arm", "-M", "mps2-an505", "-nographic", "-semihosting", "-kernel", W.name + "/runner",
                 "-device", "loader,file=%s/m,addr=%#x,force-raw=on" % (d, BASE), "-device", "loader,file=%s/j,addr=%#x,force-raw=on" % (d, JOB)] + flash,
-                stdin=subprocess.DEVNULL, capture_output=True, timeout=limit)
+                stdin=subprocess.DEVNULL, capture_output=True, timeout=limit, cwd=cwd)
         except subprocess.TimeoutExpired:
             return b"", "took too long", 0
     o = r.stdout + r.stderr
@@ -161,4 +165,5 @@ def main():
     print("%d awk programs, %d bad, functions work %d deep, counts %d words" % (len(jobs), bad, most, lo))
     return bad != 0
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

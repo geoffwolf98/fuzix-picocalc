@@ -1,0 +1,48 @@
+.TH CC 1 "PicoCalc" "FUZIX"
+.SH NAME
+cc \- compile C programs
+.SH SYNOPSIS
+.B cc
+[\-c] [\-o out] [\-I dir] [\-D name[=value]] [\-L dir] [\-l lib] file.c ...
+.SH DESCRIPTION
+Makes a program from C, as a.out or with the name after \-o. A file can also be
+an object (.o) or a library (.a).
+.TP
+\-c
+only make an object, file.o, from each file.c
+.TP
+\-E
+only show the text after the preprocessor
+.TP
+\-l lib
+use /usr/lib/liblib.a: m (sin, sqrt ...), curses, termcap, readline
+.TP
+\-v
+show what runs
+.PP
+Options such as \-O, \-g and \-W are allowed and do nothing.
+.SH EXAMPLES
+.TP
+cc hello.c \-o hello
+.TP
+cc \-o wave wave.c \-lm
+.SH LANGUAGE
+C as in ANSI C (C89), with long long, // comments, declarations between
+statements and in for, and macros with ... from C99. int, long and pointers have
+32 bits, char is unsigned and double has 64 bits.
+.PP
+Not there: bit fields, structs by value as an argument or a result (use a
+pointer), arrays in a function that start with values that are not constant,
+and asm.
+.SH LIMITS
+An expression with more than 60 brackets in each other, a function with more
+than 32 labels, or a file with more than 1024 types and variables is refused.
+A program has 4 KB of stack: make large arrays static.
+printf does not know %lld.
+.PP
+There is no memory protection. A program that writes outside of its memory can
+stop the whole machine, so type sync before a first try.
+.SH FILES
+/usr/include, /usr/lib, /usr/lib/cc, and /tmp while it runs
+.SH SEE ALSO
+lua(1), python(1), bbcbasic(1), vi(1)

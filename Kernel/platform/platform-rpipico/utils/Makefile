@@ -18,7 +18,7 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd bbcbasic lua python
+all: $(UTILSBIN) vi awk/awk ssh sshd bbcbasic lua python cc-build/files
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -60,6 +60,13 @@ python: $(PY)/build.sh $(wildcard $(PY)/ports/fuzix/* $(PY)/ports/fuzix/port/*)
 	sh $(PY)/build.sh $(CURDIR)/python-build
 	cp python-build/python $@
 	cp python-build/python.relocs .
+
+# The C compiler, with the headers and libraries for the image
+CCOMP = $(ROOT)/Applications/cc
+
+cc-build/files: $(CCOMP)/build.sh $(CCOMP)/pack.py $(CCOMP)/Makefile $(wildcard $(CCOMP)/src/* $(CCOMP)/cpp/* $(CCOMP)/include/*) \
+		$(wildcard $(ROOT)/Library/include/*.h $(ROOT)/Library/include/sys/*.h $(ROOT)/Library/libs/*armm0.[ao])
+	sh $(CCOMP)/build.sh $(CURDIR)/cc-build
 
 $(AWKOBJ): %.o: %.c awk/libbb.h awk/xregex.h
 	$(CC) $(CFLAGS) $(CCOPTS) -w -Iawk -c -o $@ $<

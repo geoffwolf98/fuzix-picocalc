@@ -7,4 +7,5 @@ cd "$(dirname "$0")"
 sed -e 's/^FSSIZE=2547/FSSIZE=65535/' \
     -e 's/^IMG=filesystem.img/IMG=FUZIX.IMG/' \
     -e 's|mkfs ${IMG} 32 |mkfs ${IMG} 256 |' \
+    -e '/^#cc-build\/files$/r utils/cc-build/files' \
     -e 's/^#\(bget\|chmod\|mkdir\|cd\|ln\) /\1 /' update-flash.sh | sh

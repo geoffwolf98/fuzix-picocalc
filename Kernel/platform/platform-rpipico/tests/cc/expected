@@ -1,0 +1,55 @@
+--- language
+103
+0 3 22 25 41 44 63 66 82 85 10
+0:n0 1:n1 2:n2 3:n3 4:n4 5:n5 6:n6 7:n7 
+16 20 32 6
+2.5 q 64
+13 5 3 two 3 0
+1,2,3,4,5,0,7,0,0,
+3.2
+va 5 3.142 1099
+2001-9-9 Sun Sep 09 01:46:40 2001
+jump 42
+0.841471 1.414214 1.414214 0.001
+847288 609443
+12 yy 1
+hELLO
+310 3
+7 a	bAA" one two
+97 10 39
+[0]
+--- macros
+1 4
+1 a|1,2/a b "c"
+[0]
+--- numbers
+l/b ffffffd6efb7919a
+l%b ffffffffffffffff
+ul/u 0000000111a7fe84
+ul>>b 01fdb97530eca864
+l>>b fffffffdc11c09f6
+ul*l 8bf258aab4c40d50
+u+a 000000006e6b2800
+c*s ffffffffff800080
+u/b 00000000220f4edb
+a/b ffffffffedb6db6e
+a%b fffffffffffffffe
+d 00000002540be400
+-l 0000011f71fb04cb
+~ul 0123456789abcdef
+l<ul 0000000000000000
+l<b 0000000000000001
+a<u 0000000000000001
+c<s 0000000000000001
+s<<16 ffffffffffff0000
+1e+09 3.33333e+09 0.3 100000 10 0
+1.83648e+19 -1.23457e+12 4e+09
+77359400 dcd65000 -1073741824;3b9aca0 9aca0000 -33554432;1dcd65 59400000 -1048576;ee6b 28000000 -32768;773 0 -1024;3b 0 -32;1 0 -1;
+-127 0 0.300 9999999999.700 ul fedcba9876543211
+l fffffee08e04fb34
+yes
+4 44
+[0]
+--- two
+13 6 3 from the other file
+[0]

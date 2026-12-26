@@ -8,6 +8,7 @@
 
 struct job {
 	uint32_t entry, sp, brk, limit, inlen, stack_low, tty;
+	char *from, *to;	/* files for the standard input and output, or 0 */
 	char in[];
 };
 #define JOB ((struct job *)0x38080000)
@@ -46,8 +47,9 @@ static void quit(char kind, uint32_t v)
 	for (;;);
 }
 
-/* Files 3 to 10: the handle qemu gave plus 1, and the place in the file */
-static struct { uint32_t h, pos; } file[8];
+/* Files 3 to 10: the handle qemu gave plus 1, and the place in the file. The last
+   two are the standard input and output, if those are files. */
+static struct { uint32_t h, pos; } file[10];
 
 static uint32_t length(const char *s)
 {
@@ -87,7 +89,9 @@ static uint32_t file_call(int call, uint32_t *f, uint32_t *r)
 		*r = i + 3;
 		return 0;
 	}
-	if (fd >= 8 || !file[fd].h)
+	if (f[0] < 2)
+		fd = 8 + f[0];
+	if (fd >= 10 || !file[fd].h)
 		return 9;
 	a[0] = file[fd].h - 1;
 	if (call == 2) {
@@ -176,13 +180,25 @@ void svc_c(uint32_t *f)
 	int call = *(uint8_t *)(f[6] - 2);
 	uint32_t r = -1, e = 0, n;
 	char *to;
+	static uint32_t begun;
+	uint32_t a[3];
 
+	if (!begun++) {
+		for (n = 0; n < 2; n++) {
+			a[0] = (uint32_t)(n ? JOB->to : JOB->from);
+			a[1] = n ? 7 : 1;
+			if (a[0]) {
+				a[2] = length((char *)a[0]);
+				file[8 + n].h = semi(1, a) + 1;
+			}
+		}
+	}
 	switch (call) {
 	case 0:	/* _exit. How much of the stack was never used? */
 		for (n = JOB->stack_low; n < JOB->sp && *(uint8_t *)n == 0xA5; n++);
 		quit('x', (n - JOB->stack_low) << 8 | (f[0] & 255));
 	case 7:	/* read */
-		if (f[0] != 0) { e = file_call(call, f, &r); break; }
+		if (f[0] != 0 || JOB->from) { e = file_call(call, f, &r); break; }
 		to = (char *)f[1];
 		if (JOB->tty) {
 			r = keyboard(to, f[2]);
@@ -195,7 +211,7 @@ void svc_c(uint32_t *f)
 		r = n;
 		break;
 	case 8:	/* write */
-		if (f[0] != 1 && f[0] != 2) { e = file_call(call, f, &r); break; }
+		if (f[0] != 2 && (f[0] != 1 || JOB->to)) { e = file_call(call, f, &r); break; }
 		out((char *)f[1], f[2]);
 		r = f[2];
 		break;
