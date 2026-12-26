@@ -13,7 +13,8 @@ uint8_t i2c_kbd_alt = 0;
 volatile uint8_t i2c_kbd_kill = 0; // the emergency key for it, see sysrq.c
 
 // The battery is asked for on the same link, between two questions for a key.
-// keycheck: what was asked, 0 nothing, 1 a key, 2 the battery
+// keycheck: what was asked, 0 nothing, 1 a key, 2 the battery, 3 the version
+#define REG_VERSION 0x01
 #define REG_KEY 0x09
 #define REG_BATTERY 0x0B
 static volatile uint8_t battery_wanted = 0;
@@ -22,6 +23,19 @@ static volatile int16_t battery_reply = -1;
 void i2c_kbd_ask_battery(void) {
     battery_reply = -1;
     battery_wanted = 1;
+}
+
+// The version of its firmware: 0x16 is 1.6, 0 an older one, -1 no answer yet
+static volatile uint8_t version_wanted = 0;
+static volatile int16_t version_reply = -1;
+
+void i2c_kbd_ask_version(void) {
+    version_reply = -1;
+    version_wanted = 1;
+}
+
+int i2c_kbd_version(void) {
+    return version_reply;
 }
 
 // The charge in %, and 128 more while charging. -1 if there is no answer yet
@@ -152,11 +166,12 @@ int read_i2c_kbd(){
     if(keycheck == 0){
         // Ask now and collect the answer on the next poll. There is no key yet:
         // returning 0 here would hand programs in raw mode a stream of NULs.
-        uint8_t battery = battery_wanted;
-        if (write_i2c_kbd(battery ? REG_BATTERY : REG_KEY) < 0)
+        uint8_t ask = battery_wanted ? 2 : version_wanted ? 3 : 1;
+        if (write_i2c_kbd(ask == 2 ? REG_BATTERY : ask == 3 ? REG_VERSION : REG_KEY) < 0)
             return kbd_failed();
-        battery_wanted = 0;
-        keycheck = battery ? 2 : 1;
+        if (ask == 2) battery_wanted = 0;
+        if (ask == 3) version_wanted = 0;
+        keycheck = ask;
         return -1;
     }else {
         retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, 2, false, I2C_KBD_TIMEOUT);
@@ -169,6 +184,11 @@ int read_i2c_kbd(){
                 return kbd_failed();
             }
             battery_reply = buff >> 8;
+            kbd_answered();
+            return -1;
+        }
+        if (keycheck == 3) {
+            version_reply = (buff & 0xff) ? 0 : buff >> 8;
             kbd_answered();
             return -1;
         }

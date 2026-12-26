@@ -8,6 +8,28 @@
 #include <sys/utsname.h>
 #include "../pico_ioctl.h"
 
+/* The firmware of the chip that has the keyboard and the battery */
+static void keyboard(void)
+{
+	int i, r = -1, fd = open("/dev/tty1", O_RDWR | O_NOCTTY);
+
+	if (fd == -1)
+		return;
+	for (i = 0; r == -1 && i < 20; i++) {
+		if (i % 10 == 0 && ioctl(fd, PICOIOC_BATTERY, KEYBOARD_ASK) == -1)
+			break;
+		usleep(100000L);
+		r = ioctl(fd, PICOIOC_BATTERY, KEYBOARD_GET);
+	}
+	close(fd);
+	if (r == -1)
+		puts("keyboard chip: no answer");
+	else if (r == 0)
+		puts("keyboard chip: firmware older than 1.6");
+	else
+		printf("keyboard chip: firmware %d.%d\n", r >> 4, r & 15);
+}
+
 static int version(void)
 {
 	struct utsname u;
@@ -16,6 +38,8 @@ static int version(void)
 
 	if (uname(&u) == 0)
 		printf("kernel: %s, FUZIX %s\n", u.version[0] ? u.version : "before 1.1", u.release);
+	fflush(stdout);
+	keyboard();
 	f = fopen("/etc/release", "r");
 	if (f == NULL) {
 		puts("image:  before 1.1, it has no /etc/release");
@@ -78,7 +102,7 @@ int main(int argc, char **argv)
 	if (argc == 2 && strcmp(argv[1], "programs") == 0)
 		return programs();
 	puts("usage: picoctl command\n"
-		"\tversion\tshow the version of the kernel and of FUZIX.IMG\n"
+		"\tversion\tshow the version of the kernel, the keyboard chip and FUZIX.IMG\n"
 		"\tprograms\tlist the programs that run from the flash\n"
 		"\tflash\trestart as a USB drive, to copy a new kernel to it");
 	return argc != 1 && strcmp(argv[1], "--help") != 0;

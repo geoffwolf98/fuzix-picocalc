@@ -190,6 +190,13 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
             int r = 0;
             if ((int)data == BATTERY_ASK)
                 i2c_kbd_ask_battery();
+            else if ((int)data == KEYBOARD_ASK)
+                i2c_kbd_ask_version();
+            else if ((int)data == KEYBOARD_GET)
+            {
+                if ((r = i2c_kbd_version()) == -1)
+                    udata.u_error = EAGAIN;
+            }
             else if ((r = i2c_kbd_battery()) == -1)
                 udata.u_error = EAGAIN;
             return r;

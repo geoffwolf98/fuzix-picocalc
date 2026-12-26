@@ -97,5 +97,7 @@ struct wifi_status {
 #define BATTERY_ASK 0		/* ask the keyboard chip, which takes some 50 ms */
 #define BATTERY_GET 1		/* returns the charge in %, with BATTERY_CHARGING */
 #define BATTERY_CHARGING 128
+#define KEYBOARD_ASK 2		/* the same for the version of the chip's firmware */
+#define KEYBOARD_GET 3		/* 0x16 is 1.6. 0: older, those do not tell */
 
 #endif

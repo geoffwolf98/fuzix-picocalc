@@ -46,6 +46,7 @@ int i2c_read_timeout_us(i2c_inst_t *m, uint8_t a, uint8_t *p, size_t n, bool s, 
 	if (!asked) return n;
 	asked = 0;
 	if (reg == 0x0B) { p[0] = reg; p[1] = percent; }
+	else if (reg == 0x01) p[1] = 0x16;
 	else if (reg == 0x09 && head != tail) { p[0] = 1; p[1] = queue[tail++ % 64]; }
 	return n;
 }
@@ -71,6 +72,9 @@ int main(void)
 				if (i2c_kbd_battery() != -1) wrong++;
 				pending = 1; asks++;
 			}
+			/* Now and then the version, in between */
+			if (i % 500 == 0) i2c_kbd_ask_version();
+			if (i % 500 == 499 && i2c_kbd_version() != (fail ? i2c_kbd_version() == -1 ? -1 : 0x16 : 0x16)) wrong++;
 			c = read_i2c_kbd();
 			if (c != -1) {
 				if (got >= sent || c != want[got % 64]) wrong++;
