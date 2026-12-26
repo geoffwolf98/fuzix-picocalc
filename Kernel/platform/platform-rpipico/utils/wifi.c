@@ -94,11 +94,15 @@ static int set_clock(void)
 static int on(int wait)
 {
 	uint32_t last = WIFI_OFF;
-	int i;
+	int i, other = 0;
 
 	umask(022);
 	if (ioctl(fd, PICOIOC_WIFI_START, 0) == -1) {
-		if (errno == ENOENT)
+		/* Somebody else did it, as at the start, where sshd and ftpd both
+		   wait for the network */
+		if (errno == EBUSY && wait)
+			other = 1;
+		else if (errno == ENOENT)
 			fputs("wifi: no config_ftp.conf on the card\n", stderr);
 		else if (errno == EINVAL)
 			fputs("wifi: config_ftp.conf needs ssid= and password=\n", stderr);
@@ -108,7 +112,8 @@ static int on(int wait)
 			fputs("wifi: not in this kernel\n", stderr);
 		else
 			perror("wifi");
-		return 1;
+		if (!other)
+			return 1;
 	}
 	for (i = 0; wait || i < 80; i++) {
 		get();
@@ -127,6 +132,8 @@ static int on(int wait)
 	show();
 	if (s.state != WIFI_UP)
 		return 1;
+	if (other)
+		return 0;
 	name_servers();
 	set_clock();		/* works without, too */
 	return 0;
