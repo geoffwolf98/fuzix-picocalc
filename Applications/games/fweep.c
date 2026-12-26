@@ -2276,7 +2276,7 @@ int main(int argc, char **argv)
 	stream3ptr = stream3addr - 1;
 
 	while(*++argv && *argv[0] == '-') {
-		switch(*argv[1]) {
+		switch(argv[0][1]) {
 			case 't':
 				tandy = 1;
 				break;

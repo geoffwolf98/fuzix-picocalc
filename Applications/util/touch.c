@@ -13,6 +13,10 @@ int main(int argc, const char *argv[])
     struct stat sbuf;
     struct utimbuf tbuf;
 
+    if (argc < 2) {
+	fputs("touch: usage: touch [-c] file ...\n", stderr);
+	return 1;
+    }
     if ((argv[1][0] == '-') && (argv[1][1] == 'c')) {
 	ncreate = 1;
     }

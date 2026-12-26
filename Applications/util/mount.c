@@ -76,6 +76,8 @@ static int is_mounted(const char *path)
     struct mntent mnt;
     static char buf[_MAX_MNTLEN];
     
+    if (f == NULL)
+        return 0;
     while(getmntent_r(f, &mnt, buf, _MAX_MNTLEN)) {
         if (strcmp(mnt.mnt_fsname, path) == 0) {
             endmntent(f);
@@ -106,6 +108,10 @@ static void automount(char *match)
     const char *p;
     struct mntent *mnt;
 
+    if (f == NULL) {
+        perror("/etc/fstab");
+        exit(1);
+    }
     while ((mnt = getmntent(f)) != NULL) {
         p = mnt_device_path(mnt);
         /* Warning - mnt contents go invalid if we do work on mtab so

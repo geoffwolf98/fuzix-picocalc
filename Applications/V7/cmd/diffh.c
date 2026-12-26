@@ -234,7 +234,7 @@ FILE *dopen(const char *f1, const char *f2)
 int main(int argc, const char *argv[])
 {
 	char *s0, *s1;
-	if (*argv[1] == '-') {
+	if (argc > 1 && *argv[1] == '-') {
 		argc--;
 		argv++;
 		while (*++argv[0])

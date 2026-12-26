@@ -79,7 +79,12 @@ int main(int argc, char *argv[])
 	int i, n1, n2;
 
 	if (argc != 2){
-		setup(getpass("Enter key:"));
+		char *key = getpass("Enter key:");
+		if (key == NULL) {
+			write(2, "crypt: no terminal to ask for the key\n", 38);
+			return 1;
+		}
+		setup(key);
 	}
 	else
 		setup(argv[1]);

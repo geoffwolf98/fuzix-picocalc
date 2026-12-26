@@ -451,7 +451,7 @@ int main(int argc, char *argv[])
 	else
 		ibf = dup(0);
 	if(ibf < 0) {
-		fprintf(stderr,"cannot open: %s\n", ifile);
+		fprintf(stderr,"cannot open: %s\n", ifile ? ifile : "standard input");
 		exit(0);
 	}
 	if (ofile)
@@ -459,7 +459,7 @@ int main(int argc, char *argv[])
 	else
 		obf = dup(1);
 	if(obf < 0) {
-		fprintf(stderr,"cannot create: %s\n", ofile);
+		fprintf(stderr,"cannot create: %s\n", ofile ? ofile : "standard output");
 		exit(0);
 	}
 	if (bs) {

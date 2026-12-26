@@ -39,6 +39,10 @@ int main(int argc, char **argv)
 {
     int i, parent = 0, er = 0;
 
+    if (argc < 2) {
+	writes("rmdir: usage: rmdir [-p] directory ...\n");
+	return 1;
+    }
     if ((argv[1][0] == '-') && (argv[1][1] == 'p'))
 	parent = 1;
 

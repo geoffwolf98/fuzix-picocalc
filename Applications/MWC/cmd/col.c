@@ -151,7 +151,7 @@ void Init(void)
 	lp = CurLine = Page = (LINE *) malloc(sizeof(LINE) * PageSize);
 	if (lp == NULL)
 		OOM();
-	lp += PageSize - 1;
+	lp += PageSize;
 	while (lp-- > Page) {
 		lp->Len = 0;
 		lp->Line = NULL;
@@ -281,6 +281,10 @@ void InsChar(int c)
 		}
 		return;
 	}
+
+	/* No room for more columns */
+	if (ColNo >= BUFSIZ)
+		return;
 
 	/*
 	 * The case of appending a char to the end of Ibuf. Very common.
@@ -522,11 +526,14 @@ void VertMove(int c)
 		/*
 		 * Have we scrolled over the top of the Page window?
 		 */
-		if (LineNo < Top)
+		if (LineNo < Top) {
 			if (not warnflag) {
 				Warning(BackScroll);
 				warnflag = TRUE;
 			}
+			/* That line has gone out: stay on the first */
+			LineNo = Top;
+		}
 
 		/*
 		 * Update the water mark if needed.

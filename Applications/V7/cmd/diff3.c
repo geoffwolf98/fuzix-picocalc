@@ -392,7 +392,7 @@ void merge(int m1, int m2)
 int main(int argc, char *argv[])
 {
 	register int i, m, n;
-	if (*argv[1] == '-') {
+	if (argc > 1 && *argv[1] == '-') {
 		switch (argv[1][1]) {
 		default:
 			eflag = 3;

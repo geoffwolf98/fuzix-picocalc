@@ -159,7 +159,7 @@ main(int argc, char **argv)
         return 0;
     }
 
-    for (i = 0; designs[i].opt != NULL; i++)
+    for (i = 0; argc > 0 && designs[i].opt != NULL; i++)
     {
         if (strcmp(argv[0], designs[i].opt) == 0)
         {

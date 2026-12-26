@@ -206,6 +206,8 @@ void putbyte(int ch)
 
 void putstr(const char *message)
 {
+    if (message == 0)
+	message = "?";
     while (*message != 0)
 	putbyte(*message++);
 }

@@ -174,7 +174,8 @@ char * next_token(void)
 				buf[tail++] = inp;
 				break;
 		}
-		if (tail > size) {
+		/* Leave room for the 0 at the end */
+		if (tail >= size) {
 			size += BSIZE;
 			buf = realloc(buf, size);
 			if (buf == NULL) {

@@ -43,8 +43,12 @@ struct {
 void getstr(char *s)
 {
 	fflush(stdout);
-	while ((*s = getchar()) != '\n')
-		s++;
+	int c;
+	while ((c = getchar()) != '\n') {
+		if (c == EOF)
+			exit(0);
+		*s++ = c;
+	}
 	*s = 0;
 }
 
