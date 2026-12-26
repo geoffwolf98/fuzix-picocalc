@@ -691,7 +691,7 @@ static uint_fast8_t chksigset(struct sigbits *sb, uint_fast8_t b)
 	}
 
 	/* Dispatch the lowest numbered signal */
-	for (; j < 15; ++j) {
+	for (; j < 16; ++j) {
 		svec++;
 		/* FIXME: optimise by setting up m once and shifting */
 		m = 1 << j;
@@ -746,7 +746,7 @@ static uint_fast8_t chksigset(struct sigbits *sb, uint_fast8_t b)
 				udata.u_ptab->p_status = P_RUNNING;
 				nready++;
 			}
-			doexit(dump_core(j));
+			doexit(dump_core(j + (b << 4)));
 		} else if (*svec != SIG_IGN) {
 			/* Arrange to call the user routine at return */
 			sb->s_pending &= ~m;	// unset the bit

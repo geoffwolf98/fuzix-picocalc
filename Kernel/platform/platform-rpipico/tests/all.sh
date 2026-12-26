@@ -36,6 +36,7 @@ one ptys sh pty/run.sh &
 one ssh-login sh ssh/run.sh &
 one rejoin sh wifi/run.sh &
 one battery sh lowbat/run.sh &
+one signals sh signals/run.sh &
 one c-library sh libc/run.sh &
 one basic sh basic/run.sh &
 one python sh python/run.sh &

@@ -531,6 +531,20 @@ static void kernel(void)
 	result("Ctrl-C signal stops a busy program",
 		st != -1 && WIFSIGNALED(st) && WTERMSIG(st) == SIGINT);
 
+	/* What kill sends, to one that sleeps */
+	pid = fork();
+	if (pid == 0) {
+		signal(SIGTERM, SIG_DFL);
+		pause();
+		_exit(1);
+	}
+	sleep(1);
+	if (pid != -1)
+		kill(pid, SIGTERM);
+	st = pid == -1 ? -1 : child_status(pid);
+	result("kill ends a program that sleeps",
+		st != -1 && WIFSIGNALED(st) && WTERMSIG(st) == SIGTERM);
+
 	signal(SIGALRM, catch);
 	caught = 0;
 	t = time(NULL);
