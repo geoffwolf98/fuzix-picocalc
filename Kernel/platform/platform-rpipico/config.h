@@ -78,6 +78,11 @@
 /* Built in NAND flash. Warning, it's unstable. */
 //#define CONFIG_PICO_FLASH
 
+/* Programs with their code in the flash, behind the kernel: flash.mk */
+#if !PICO_RP2040
+#define CONFIG_FLASH_PROGRAMS
+#endif
+
 /* Program layout */
 
 #define UDATA_BLKS  3

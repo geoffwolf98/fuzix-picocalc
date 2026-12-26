@@ -125,6 +125,9 @@ void device_init(void)
 #ifdef CONFIG_PICOCALC
     flash_speed();
     psram_swap_init();
+#ifdef CONFIG_FLASH_PROGRAMS
+    flashprog_init();
+#endif
 #endif
 }
 

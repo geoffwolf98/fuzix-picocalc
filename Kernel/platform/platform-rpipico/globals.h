@@ -55,5 +55,17 @@ struct extended_exception_frame
 
 extern void psram_swap_init(void);
 
+/* flashprog.c */
+#ifdef CONFIG_FLASH_PROGRAMS
+struct flash_prog;
+extern void flashprog_init(void);
+extern usize_t flashprog_room(uaddr_t a);
+extern uaddr_t flashprog_in_file(uaddr_t a);
+extern const struct flash_prog *flashprog_find(const uint8_t *ident);
+extern void flashprog_started(const struct flash_prog *p);
+extern void flashprog_missed(const uint8_t *ident, const char *name);
+extern int flashprog_line(char *data);
+#endif
+
 #endif
 

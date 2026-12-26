@@ -44,6 +44,7 @@ add_executable(fuzix
 	devices.c
 	devfatimg.c
 	fatimg.c
+	flashprog.c
 	klog.c
 	preempt.c
 	sysrq.c

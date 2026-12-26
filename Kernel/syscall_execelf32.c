@@ -7,6 +7,11 @@
 
 #undef DEBUG
 
+#ifdef CONFIG_FLASH_PROGRAMS
+#include "globals.h"
+#include "flashprog.h"
+#endif
+
 /* This is a simple relocatable ELF loader. It requires -pie -static files with
  * a DYNAMIC program header. The dynamic relocation data is loaded into memory
  * and must be immediately after the bss (it's used to determine the location
@@ -49,6 +54,9 @@ arg_t _execve(void)
 	inoptr ino;
 	Elf32_Ehdr ehdr;
 	Elf32_Phdr* phdr = NULL;
+#ifdef CONFIG_FLASH_PROGRAMS
+	const struct flash_prog* fp;
+#endif
 	Elf32_Sym* symtab;
 	struct s_argblk* abuf = NULL;
 	struct s_argblk* ebuf = NULL;
@@ -107,6 +115,16 @@ arg_t _execve(void)
 		goto enoexec;
 	}
 
+#ifdef CONFIG_FLASH_PROGRAMS
+	/* The code may be in the flash already, and what the data starts with. */
+
+	fp = flashprog_find(ehdr.e_ident);
+	if (fp) {
+		dynamic = lomem = fp->top;
+		goto sized;
+	}
+#endif
+
 	/* Read in the program headers. */
 
 	{
@@ -163,6 +181,10 @@ arg_t _execve(void)
 #endif
 		goto enoexec;
 	}
+#ifdef CONFIG_FLASH_PROGRAMS
+sized:
+	;
+#endif
 	/* dynamic points at the load address of the relocation data; this is also
 	 * the top of BSS. */
 	uaddr_t stacktop = (uaddr_t)ALIGNUP(dynamic) + USERSTACK;
@@ -199,6 +221,18 @@ arg_t _execve(void)
 	 * executing the program. This call must not block. */
 
 	close_on_exec();
+
+#ifdef CONFIG_FLASH_PROGRAMS
+	/* Relocated already, see flashprogs.py. */
+
+	if (fp) {
+		uint8_t* base = (uint8_t*) PROGLOAD + fp->data_at;
+		uput((void*) fp->data, base, fp->data_size);
+		uzero(base + fp->data_size, fp->top - fp->data_at - fp->data_size);
+		flashprog_started(fp);
+		goto loaded;
+	}
+#endif
 
 	/* Now, load the data. */
 
@@ -283,6 +317,9 @@ arg_t _execve(void)
 		rel++;
 	}
 
+#ifdef CONFIG_FLASH_PROGRAMS
+loaded:
+#endif
 #ifdef DEBUG
 	kprintf("himem=%p lomem=%p (%p) dynamic=%p stacktop=%p\n",
 			   himem, lomem, lomem+PROGLOAD, dynamic, stacktop);
@@ -335,6 +372,12 @@ arg_t _execve(void)
 	memcpy(udata.u_ptab->p_name, udata.u_name, 8);
 
 	uaddr_t entry = ehdr.e_entry + PROGLOAD;
+#ifdef CONFIG_FLASH_PROGRAMS
+	if (fp)
+		entry = fp->entry;
+	else
+		flashprog_missed(ehdr.e_ident, udata.u_name);
+#endif
 	if (abuf)
 		tmpfree(abuf);
 	if (ebuf)

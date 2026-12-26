@@ -37,6 +37,14 @@ static void reset_tty(uint_fast8_t minor)
 	wakeup(&t->flag);
 }
 
+/* Code of a program there, not of the kernel */
+#ifdef CONFIG_FLASH_PROGRAMS
+#define in_flash(a)	(flashprog_room(a) != 0)
+#else
+#define in_flash(a)	0
+#define flashprog_in_file(a) (a)
+#endif
+
 void preempt_init(void)
 {
 	/* PendSV must never interrupt another interrupt */
@@ -61,7 +69,7 @@ int preempt_wanted(struct exception_frame *eh)
 		sysrq_report(eh);
 	if (udata.u_insys || inswap || !udata.u_ptab)
 		return 0;
-	if (eh->pc < PROGLOAD || eh->pc >= PROGTOP)
+	if ((eh->pc < PROGLOAD || eh->pc >= PROGTOP) && !in_flash(eh->pc))
 		return 0;
 	if (sp < PROGLOAD + 256 || sp >= PROGTOP)
 		return 0;
@@ -98,6 +106,8 @@ static uint32_t fault_pc, fault_lr;
 /* An address in the program as it is in its file */
 static uint32_t in_file(uint32_t a)
 {
+	if (in_flash(a))
+		return flashprog_in_file(a);
 	return a >= PROGLOAD && a < PROGTOP ? a - PROGLOAD : a;
 }
 

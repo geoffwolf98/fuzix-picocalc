@@ -39,6 +39,9 @@ SECTIONS
         *beep.c.o(.text.beep_ioctl* .text.beep_setup*)
         *core1.c.o(.text.core1_init*)
 
+        /* Starting a program, but not the check of its addresses */
+        *flashprog.c.o(.text.flashprog_init* .text.flashprog_find* .text.flashprog_started* .text.flashprog_missed* .text.flashprog_in_file* .text.flashprog_line*)
+
         /* Messages and errors */
         *devio.c.o(.text.kputunum* .text.kprintf* .text.kputhex* .text.kputs* .text.kputchar*)
         *main.c.o(.text.fatal_exception_handler*)

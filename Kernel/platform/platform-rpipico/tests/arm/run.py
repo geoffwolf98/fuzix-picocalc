@@ -5,6 +5,8 @@ memory that FUZIX would give them. Needs qemu-system-arm. Build first.
 run.py                     all the tests
 run.py PROGRAM [ARG...]    one program, with standard input
 run.py --tty PROGRAM ...   the same, as if that was typed on a keyboard
+run.py --flash ...         its code in the flash, where nothing can be written, as
+                           flashprogs.py puts it there
 """
 import concurrent.futures, os, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,6 +14,10 @@ P = HERE + "/../.."
 BASE, JOB = 0x38010000, 0x38080000
 SPACE, STACK = 65536 - 1536, 4096       # PROGSIZE and USERSTACK in config.h
 BIG = 320 * 1024 - 1536                 # what a larger program can get
+sys.path.insert(0, P)
+sys.dont_write_bytecode = True
+import flashprogs
+in_flash = False
 W = tempfile.TemporaryDirectory()
 
 def build():
@@ -25,6 +31,10 @@ def load(path, args, inp, tty=False):
     phsize, phnum = struct.unpack_from("<HH", f, 42)
     space = SPACE if len(f) < 60000 else BIG
     m = bytearray(b"\xA5" * space)
+    if in_flash:
+        text, data, at, end, entry = flashprogs.place(path, flashprogs.FLASH, BASE)
+        m[at:end] = data.ljust(end - at, b"\0")
+        return start(m, end, end, path, args, inp, tty, entry - BASE & 0xFFFFFFFF) + (text,)
     dyn = None
     for i in range(phnum):
         t, off, va, _, fsz, msz, flags, _ = struct.unpack_from("<8I", f, phoff + i * phsize)
@@ -43,7 +53,13 @@ def load(path, args, inp, tty=False):
         o, info = struct.unpack_from("<II", m, r)
         assert info & 255 == 23
         struct.pack_into("<I", m, o, struct.unpack_from("<I", m, o)[0] + BASE & 0xFFFFFFFF)
-    m[dyn:top] = b"\xA5" * STACK         # to see how much is used
+    return start(m, dyn, top - STACK, path, args, inp, tty, entry) + (b"",)
+
+def start(m, dyn, top, path, args, inp, tty, entry):
+    space = len(m)
+    top = (top + 3 & ~3) + STACK
+    assert top < space, "too big"
+    m[dyn:top] = b"\xA5" * (top - dyn)   # to see how much is used
     p = top - 4
     def put(l):
         nonlocal p
@@ -60,18 +76,22 @@ def load(path, args, inp, tty=False):
     p -= 8
     struct.pack_into("<II", m, p, len(args) + 1, BASE + argv)
     # A program can have its own room for more stack below that
-    head = struct.pack("<7I", BASE + entry | 1, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, tty)
+    head = struct.pack("<7I", BASE + entry & 0xFFFFFFFF | 1, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, tty)
     return bytes(m), head + inp
 
 def run(path, args, inp=b"", limit=40, tty=False):
     """Returns the output, the exit code (or what went wrong), and how many
     bytes of the 4 kB of stack were never used"""
-    m, job = load(path, args, inp, tty)
+    m, job, text = load(path, args, inp, tty)
     with tempfile.TemporaryDirectory(dir=W.name) as d:
         open(d + "/m", "wb").write(m); open(d + "/j", "wb").write(job)
+        flash = []
+        if text:
+            open(d + "/f", "wb").write(text)
+            flash = ["-device", "loader,file=%s/f,addr=%#x,force-raw=on" % (d, flashprogs.FLASH)]
         try:
             r = subprocess.run(["qemu-system-arm", "-M", "mps2-an505", "-nographic", "-semihosting", "-kernel", W.name + "/runner",
-                "-device", "loader,file=%s/m,addr=%#x,force-raw=on" % (d, BASE), "-device", "loader,file=%s/j,addr=%#x,force-raw=on" % (d, JOB)],
+                "-device", "loader,file=%s/m,addr=%#x,force-raw=on" % (d, BASE), "-device", "loader,file=%s/j,addr=%#x,force-raw=on" % (d, JOB)] + flash,
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=limit)
         except subprocess.TimeoutExpired:
             return b"", "took too long", 0
@@ -93,7 +113,11 @@ def awk_tests():
         yield prog, inp, out, int(code)
 
 def main():
+    global in_flash
     build()
+    if sys.argv[1:2] == ["--flash"]:
+        in_flash = True
+        del sys.argv[1]
     tty = sys.argv[1:2] == ["--tty"]
     if tty:
         del sys.argv[1]

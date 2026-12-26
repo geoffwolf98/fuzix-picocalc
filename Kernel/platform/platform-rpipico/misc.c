@@ -12,6 +12,7 @@
 #include <pico/bootrom.h>
 #include <hardware/watchdog.h>
 #include <hardware/sync.h>
+#include "globals.h"
 #include "klog.h"
 #include "sysrq.h"
 #include "lcdspi.h"
@@ -45,7 +46,7 @@ void plt_idle(void)
     __wfi();
 }
 
-static void log_text(const char *p, int max)
+void log_text(const char *p, int max)
 {
     while (max-- && *p)
         klog_putc(*p++);
@@ -244,6 +245,10 @@ int plt_dev_ioctl(uarg_t request, char *data)
     }
     if (request == PICOIOC_NOISE)
         return noise(data);
+#ifdef CONFIG_FLASH_PROGRAMS
+    if (request == PICOIOC_FLASH_LINE)
+        return flashprog_line(data);
+#endif
 #ifdef CONFIG_WIFI
     if (request == PICOIOC_WAIT)
         return devnet_wait(data);
@@ -273,6 +278,12 @@ usize_t valaddr(const uint8_t *base, usize_t size, uint_fast8_t is_write)
 {
         if (base + size < base)
                 size = MAXUSIZE - (usize_t)base + 1;
+#ifdef CONFIG_FLASH_PROGRAMS
+        /* The constants of a program in the flash */
+        usize_t room = is_write ? 0 : flashprog_room((uaddr_t)base);
+        if (room)
+                return size < room ? size : room;
+#endif
         if (!base || base < (const uint8_t *)PROGBASE)
                 size = 0;
         else if (base + size > (const uint8_t *)(size_t)udata.u_ptab->p_top)

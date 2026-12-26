@@ -11,7 +11,7 @@ c bbmain src/bbmain.c -Os -Wno-attributes & c bbexec src/bbexec.c $FAST & c bbev
 c bbasmb src/bbasmb_arm_v6m.c -Os & c bbdata src/bbdata_arm_32.s & c bbccos src/bbccos.c -Os &
 c port port/port.c -Os & c bbcfuzix port/bbcfuzix.c -Os & c format ../lua/port/format.c -Os & wait
 [ -e "$O/failed" ] && exit 1
-arm-none-eabi-ld $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/bbcbasic" --gc-sections -u bbc_more_stack \
+sh $R/Target/ld-relocs.sh $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/bbcbasic" --gc-sections -u bbc_more_stack \
 	-L$R/Library/libs -lmarmm0 -lcarmm0 -lmarmm0 -lcarmm0 -pie -static -no-dynamic-linker -z max-page-size=4 \
 	-L$(dirname $(arm-none-eabi-gcc $CPU -print-libgcc-file-name)) -lgcc -T $R/Library/elfexe32.ld --no-export-dynamic || exit 1
 # The stack grows down into it, so nothing may come after it

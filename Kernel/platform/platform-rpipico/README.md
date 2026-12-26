@@ -195,6 +195,20 @@ You can't turn swap off again.
 
 You probably can swap to the NAND flash, but it's a terrible idea.
 
+## Programs in flash
+
+On a Pico 2 the code of often used programs can stay in the flash, behind the
+kernel. It then takes no memory, is not swapped, and starts without reading the
+SD card. The list is in `flash.mk`. After building the kernel in a folder and the
+programs, and before making the image:
+
+    make flashprogs BUILD=folder
+
+writes `folder/fuzix-flash.uf2`, to use in place of `fuzix.uf2`, and marks the
+files of those programs. Each is still a complete program on the disk, which is
+used if the flash has another version (`dmesg` says so). `picoctl programs` lists
+what is in the flash.
+
 ## /tmp in memory
 
 On the PicoCalc the part of the PSRAM that swap leaves free is a disk of 3360 kB,

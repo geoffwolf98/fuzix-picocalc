@@ -3,7 +3,8 @@ CC = arm-none-eabi-gcc
 ASM = arm-none-eabi-as
 AR = arm-none-eabi-ar
 STRIP = arm-none-eabi-strip
-LINKER = arm-none-eabi-ld
+# Writes a .relocs file as well
+LINKER = sh $(ROOT)/Target/ld-relocs.sh
 # A platform can ask for a later processor. Without -mword-relocations the
 # compiler may use pairs of instructions for addresses that the loader can't change.
 ARMM0_CPU ?= -mcpu=Cortex-M0plus

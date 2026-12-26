@@ -5,7 +5,7 @@ CPU="-mcpu=cortex-m33 -mthumb -mfloat-abi=soft"
 CF="$CPU -mword-relocations -Os -g -ffunction-sections -fdata-sections -fno-strict-aliasing -fomit-frame-pointer -fno-builtin -w -isystem $R/Library/include -Iport -include port.h"
 export O CF
 ls src/*.c port/*.c | xargs -P 8 -I{} sh -c 'arm-none-eabi-gcc $CF -c {} -o "$O/$(basename {} .c).o"' || exit 1
-arm-none-eabi-ld $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/lua" --gc-sections -u lua_more_stack \
+sh $R/Target/ld-relocs.sh $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/lua" --gc-sections -u lua_more_stack \
 	-L$R/Library/libs -lmarmm0 -lcarmm0 -lmarmm0 -lcarmm0 -pie -static -no-dynamic-linker -z max-page-size=4 \
 	-L$(dirname $(arm-none-eabi-gcc $CPU -print-libgcc-file-name)) -lgcc -T $R/Library/elfexe32.ld --no-export-dynamic || exit 1
 # The stack grows down into it, so nothing may come after it

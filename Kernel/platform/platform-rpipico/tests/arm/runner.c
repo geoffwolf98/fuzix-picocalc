@@ -223,11 +223,24 @@ void fault_c(uint32_t *f)
 	quit('f', f[6]);
 }
 
+/* Nothing may write to the flash behind the kernel */
+void protect(void)
+{
+	volatile uint32_t *mpu = (uint32_t *)0xE000ED90;
+
+	mpu[2] = 0;				/* RNR */
+	mpu[3] = 0x10070000 | 3 << 1;		/* RBAR: read only */
+	mpu[4] = (0x103FFFE0 & ~31) | 1;	/* RLAR */
+	mpu[12] = 0xFF;				/* MAIR0 */
+	mpu[1] = 5;				/* on, and the rest as without */
+	asm volatile("dsb\nisb");
+}
+
 asm(".thumb\n.syntax unified\n"
 ".thumb_func\nsvc: mrs r0, psp\n push {r4, lr}\n bl svc_c\n pop {r4, pc}\n"
 ".thumb_func\nfault: mrs r0, psp\n b fault_c\n"
 ".thumb_func\n.globl start\nstart: ldr r0, =0x38080000\n ldr r1, [r0]\n ldr r2, [r0, #4]\n"
-" msr psp, r2\n movs r3, #2\n msr control, r3\n isb\n bx r1\n");
+" push {r0, r1}\n bl protect\n pop {r0, r1}\n ldr r2, [r0, #4]\n msr psp, r2\n movs r3, #2\n msr control, r3\n isb\n bx r1\n");
 
 __attribute__((section(".vectors"), used)) void *const vectors[16] = {
 	__StackTop, start, fault, fault, fault, fault, fault, fault, 0, 0, 0, svc

@@ -28,11 +28,13 @@ ssh: $(SSHSRC)
 	rm -rf ssh-build
 	bash $(SSH)/build.sh client $(CURDIR)/ssh-build
 	cp ssh-build/ssh $@
+	cp ssh-build/ssh.relocs .
 
 sshd: $(SSHSRC)
 	rm -rf sshd-build
 	bash $(SSH)/build.sh server $(CURDIR)/sshd-build
 	cp sshd-build/sshd $@
+	cp sshd-build/sshd.relocs .
 
 # BBC BASIC and Lua
 BBC = $(ROOT)/Applications/bbcbasic
@@ -42,11 +44,13 @@ bbcbasic: $(BBC)/build.sh $(wildcard $(BBC)/src/* $(BBC)/port/*) $(LUA)/port/for
 	rm -rf bbcbasic-build
 	sh $(BBC)/build.sh $(CURDIR)/bbcbasic-build
 	cp bbcbasic-build/bbcbasic $@
+	cp bbcbasic-build/bbcbasic.relocs .
 
 lua: $(LUA)/build.sh $(wildcard $(LUA)/src/* $(LUA)/port/*)
 	rm -rf lua-build
 	sh $(LUA)/build.sh $(CURDIR)/lua-build
 	cp lua-build/lua $@
+	cp lua-build/lua.relocs .
 
 $(AWKOBJ): %.o: %.c awk/libbb.h awk/xregex.h
 	$(CC) $(CFLAGS) $(CCOPTS) -w -Iawk -c -o $@ $<
@@ -65,7 +69,7 @@ vi: $(LEVEEOBJ)
 	$(STRIP) $(STRIP_OPT) $@
 
 clean:
-	rm -f *.o
+	rm -f *.o *.relocs awk/*.relocs
 	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd bbcbasic lua
 	rm -rf ssh-build sshd-build bbcbasic-build lua-build
 

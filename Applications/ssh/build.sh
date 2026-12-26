@@ -8,7 +8,7 @@ export N O CF="-mcpu=cortex-m33 -mthumb -mfloat-abi=soft -mword-relocations -Os 
 arm-none-eabi-gcc $CF -Wno-error -c $R/Applications/netd/gethostbyname.c -o $O/gethostbyname.o 2>> $O/err.dns
 cat "$O"/err.* 2>/dev/null | grep -A3 "error" && exit 1
 CPU="-mcpu=cortex-m33 -mthumb -mfloat-abi=soft"
-arm-none-eabi-ld $R/Library/libs/crt0_armm0.o $(ls "$O"/*.o | grep -v "$NOT") -o "$O/$N" \
+sh $R/Target/ld-relocs.sh $R/Library/libs/crt0_armm0.o $(ls "$O"/*.o | grep -v "$NOT") -o "$O/$N" \
 	--gc-sections -u ssh_more_stack -L$R/Library/libs -lcarmm0 -pie -static -no-dynamic-linker -z max-page-size=4 \
 	-L$(dirname $(arm-none-eabi-gcc $CPU -print-libgcc-file-name)) -lgcc -T $R/Library/elfexe32.ld --no-export-dynamic || exit 1
 # The stack grows down into it, so nothing may come after it

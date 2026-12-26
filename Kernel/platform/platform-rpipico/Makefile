@@ -59,6 +59,15 @@ image:: world
 	../../../Standalone/mkftl -s 1952 -e 0x1000 -g 10 filesystem.img -o filesystem.ftl
 	${PICOTOOL} uf2 convert filesystem.ftl -t bin filesystem.uf2 -o 0x10018000 ${PICOTOOLFLAGS}
 
+# Put the programs of flash.mk behind the kernel in the folder BUILD, and mark
+# their files. After building the programs and before making the image.
+BUILD ?= build
+include flash.mk
+flashprogs:
+	python3 flashprogs.py $(BUILD)/fuzix.elf $(BUILD)/fuzix.uf2 $(BUILD)/fuzix-flash.uf2 $(FLASH_PROGRAMS)
+
+.PHONY: flashprogs
+
 diskimage:
 
 clean:

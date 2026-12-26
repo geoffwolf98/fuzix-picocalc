@@ -1,17 +1,22 @@
 #!/bin/sh
 # BBC BASIC, the program that goes in the image, on an emulated processor
+# run.sh -n writes what is expected again, run.sh --flash has its code in the flash
 cd "$(dirname "$0")" || exit 2
-B=../../utils/bbcbasic
-trap 'rm -f data.txt out' EXIT
+HERE=$PWD
+W=$(mktemp -d "$PWD/../basic-XXXXXX") || exit 2	# as deep, for the paths in them
+trap 'rm -rf "$W"' EXIT
+cp * "$W" && cd "$W" || exit 2
+B=$HERE/../../utils/bbcbasic
+F=; [ "$1" = --flash ] && F=$1
 {
 	for i in files words errors code; do
 		echo "--- $i"
-		python3 ../arm/run.py $B -quit $i.bas < /dev/null
+		python3 $HERE/../arm/run.py $F $B -quit $i.bas < /dev/null
 	done
 	for i in keys1 keys2 keys3; do
 		echo "--- $i"
-		python3 ../arm/run.py --tty $B < $i | python3 -I screen.py | sed "s/^.aaa*\$/|aaa.../" | uniq
+		python3 $HERE/../arm/run.py $F --tty $B < $i | python3 -I screen.py | sed "s/^.aaa*\$/|aaa.../" | uniq
 	done
 } 2>&1 | tr -d '\r' | sed '/bytes of stack never used/s/,.*//' > out
-[ "$1" = -n ] && { cp out expected; exit; }
+[ "$1" = -n ] && { cp out "$HERE/expected"; exit; }
 diff expected out && echo "ok"

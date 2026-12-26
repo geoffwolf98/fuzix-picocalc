@@ -1,9 +1,12 @@
 .TH PICOCTL 1 "PicoCalc" "FUZIX"
 .SH NAME
-picoctl \- show the version, or restart as a USB drive
+picoctl \- show the version and the programs in flash, or restart as a USB drive
 .SH SYNOPSIS
 .B picoctl
 version
+.br
+.B picoctl
+programs
 .br
 .B picoctl
 flash
@@ -12,6 +15,12 @@ flash
 version
 show the version of the kernel and of FUZIX.IMG. They have to be the same. See
 also uname \-a and /etc/release
+.TP
+programs
+list the programs whose code is in the flash of the Pico, behind the kernel: how
+large it is, how much memory each needs when it starts, and how often it was
+started. If the disk has another version of one, that is used instead, and dmesg
+says so
 .TP
 flash
 restart the Pico as a USB drive, to copy a new kernel to it. Everything that runs

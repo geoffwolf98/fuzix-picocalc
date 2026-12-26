@@ -65,6 +65,9 @@ static void crasher(void)
 	put("no fault\n"); quit(1);
 }
 int kputchar(int c) { return 0; }
+/* flashprog.c has a test of its own */
+usize_t flashprog_room(uaddr_t a) { return 0; }
+uaddr_t flashprog_in_file(uaddr_t a) { return a; }
 /* sysrq.c: the real one needs the chip */
 volatile uint8_t sysrq_todo, sysrq_show;
 static volatile uint32_t works, reports, nmis, nmi_pc;

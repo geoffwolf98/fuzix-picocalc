@@ -41,6 +41,15 @@ struct wait_for {
 struct noise {
 	uint32_t word[24];
 };
+/* The next program that runs from the flash, from index on. ENOENT: no more */
+#define PICOIOC_FLASH_LINE 0x000A
+struct flash_line {
+	uint32_t index;
+	char name[16];
+	uint32_t code;		/* bytes in the flash */
+	uint32_t memory;	/* bytes of memory that it starts with */
+	uint32_t starts;	/* how often it ran, up to 65535 */
+};
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2
