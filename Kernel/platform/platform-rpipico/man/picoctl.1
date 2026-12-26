@@ -1,13 +1,18 @@
 .TH PICOCTL 1 "PicoCalc" "FUZIX"
 .SH NAME
-picoctl \- control the Pico
+picoctl \- show the version, or restart as a USB drive
 .SH SYNOPSIS
 .B picoctl
+version
+.br
+.B picoctl
 flash
-.SH DESCRIPTION
-Restarts the Pico as a USB drive, to copy a new kernel to it. Run shutdown
-or sync first. See loader for the menu of the loader.
 .SH OPTIONS
 .TP
+version
+show the version of the kernel and of FUZIX.IMG. They have to be the same. See
+also uname \-a and /etc/release
+.TP
 flash
-restart as a USB drive
+restart the Pico as a USB drive, to copy a new kernel to it. Everything that runs
+is stopped, so leave your programs first. See loader for the menu of the loader

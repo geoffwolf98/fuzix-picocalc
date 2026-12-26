@@ -218,6 +218,8 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   library, kernel and card. `selftest crash` tests that a crash stops only one
   program. To add a check, add a line to the tables in
   `utils/selftest.c`.
+- `RELEASE` is the version. The kernel shows it with `uname -v`, the image has it in
+  `/etc/release`, and `/etc/rc` warns when the two are not the same.
 - After changing a header in `Applications/levee`, delete the `.o` files there.
 - To rebuild the kernel from nothing, run
   `make -C Kernel/platform/platform-rpipico clean` first.

@@ -116,7 +116,7 @@ $(CSRCS): include/kernel.h
 
 include/kernel.h: include/sysinfoblk.h
 
-include/sysinfoblk.h: tools/makeversion
+include/sysinfoblk.h: tools/makeversion $(wildcard platform/platform-$(TARGET)/RELEASE)
 	$(QUIET_GEN)tools/makeversion $(VERSION) $(SUBVERSION) $(TARGET)
 
 $(C1OBJS): %$(BINEXT): %.c
@@ -161,7 +161,7 @@ $(CNETOBJS): %$(BINEXT): %.c
 $(AOBJS): %$(BINEXT): %$(ASMEXT)
 	$(QUIET_AS)$(CROSS_AS) $(ASOPTS) -o $*$(BINEXT) $<
 
-version.c: tools/makeversion
+version.c: tools/makeversion $(wildcard platform/platform-$(TARGET)/RELEASE)
 	$(QUIET_GEN)tools/makeversion $(VERSION) $(SUBVERSION) $(TARGET)
 
 font/font8x8_exp2.c: font/font8x8.c tools/fontexpand

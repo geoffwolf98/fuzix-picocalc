@@ -16,6 +16,12 @@ if echo y | mkfs -f /dev/hdd 96 6720 >/dev/null 2>&1 && mount /dev/hdd /tmp
 then chmod 1777 /tmp
 else echo "/tmp is on the card"
 fi
+# The kernel and this image have to be of the same release
+if grep " `uname -v`$" /etc/release >/dev/null
+then :
+else echo "fuzix.uf2 and FUZIX.IMG are not of the same version:"
+	picoctl version
+fi
 # Smaller text, the charge, and a beep for each key. Put a # in front of what you
 # do not want
 font 64

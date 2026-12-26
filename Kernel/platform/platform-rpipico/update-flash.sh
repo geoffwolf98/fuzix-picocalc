@@ -7,7 +7,7 @@ set -e
 IMG=filesystem.img
 
 # /etc/release says what this image is
-RELEASE=1.1
+RELEASE=$(cat RELEASE)
 cat > etc/release <<END
 FUZIX for the PicoCalc $RELEASE
 image:  $(date +%Y-%m-%d), from source $(git describe --always --dirty --exclude '*')

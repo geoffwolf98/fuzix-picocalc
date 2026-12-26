@@ -15,6 +15,14 @@ option(TOTALMEM "specify how much TOTALMEM is present" 0)
 # No folder names of the computer that builds it in the kernel
 add_compile_options(-ffile-prefix-map=${CMAKE_CURRENT_LIST_DIR}/=)
 
+# version.c and sysinfoblk.h, for uname
+file(STRINGS RELEASE FUZIX_RELEASE LIMIT_COUNT 1)
+file(STRINGS ../../../version.mk FUZIX_VERSION REGEX "^export VERSION")
+string(REGEX REPLACE ".*= *" "" FUZIX_VERSION "${FUZIX_VERSION}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS RELEASE)
+execute_process(COMMAND make -C ../.. -W tools/makeversion TARGET=rpipico VERSION=${FUZIX_VERSION} "SUBVERSION=${FUZIX_RELEASE}" version.c include/sysinfoblk.h
+	WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR} COMMAND_ERROR_IS_FATAL ANY)
+
 add_compile_definitions(
 		PICO_HEAP_SIZE=0x0
 		PICO_NO_BINARY_INFO=1
