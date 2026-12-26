@@ -26,8 +26,8 @@ Whoever has the password can change every file in FUZIX. FTP sends it, and the
 files, so that others on the network can read them. Use it only at home, and
 do not use a password that matters elsewhere.
 .SH NOTES
-It does not start by itself. To have it start with the PicoCalc, take the # away from
-its line at the end of /etc/rc.
+It starts with the PicoCalc, if config_ftp.conf has the name and password. To stop
+that, put a # in front of its line at the end of /etc/rc.
 .PP
 A new program needs chmod 755 before it can run.
 To stop it: kill, with the number that ps shows.

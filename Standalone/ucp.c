@@ -2542,14 +2542,17 @@ static bufptr freebuf(void)
 	register bufptr bp;
 	register bufptr oldest;
 	register int oldtime;
+	uint16_t age;
 
 	/* Try to find a non-busy buffer and write out the data if it is dirty */
 	oldest = NULL;
 	oldtime = 0;
 	for (bp = bufpool; bp < bufpool + NBUFS; ++bp) {
-		if (bufclock - bp->bf_time >= oldtime && !bp->bf_busy) {
+		/* 16 bits, or it is negative for all of them when bufclock has wrapped */
+		age = bufclock - bp->bf_time;
+		if (age >= oldtime && !bp->bf_busy) {
 			oldest = bp;
-			oldtime = bufclock - bp->bf_time;
+			oldtime = age;
 		}
 	}
 	ifnot(oldest)

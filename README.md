@@ -72,7 +72,7 @@ $ make flashprogs BUILD=build-wifi
 $ ./mkfatimg.sh
 ```
 
-The kernel is then `build-wifi/fuzix-flash.uf2`. It has 42 common programs with it,
+The kernel is then `build-wifi/fuzix-flash.uf2`. It has 43 common programs with it,
 which run from the Pico's flash memory and so leave more memory free. It belongs to the
 `FUZIX.IMG` made after it: with another one those programs run from the card instead.
 `picoctl programs` lists them.
@@ -197,9 +197,10 @@ in it). FUZIX then joins your Wi-Fi at each start and sets the clock.
 | `ftpd` | copy files to and from FUZIX with any FTP program |
 | `netstat` | show the connections |
 
-`/etc/rc` starts `sshd`. It does not start `ftpd`: whoever has its password can change
-every file, and FTP is not encrypted. To have it at each start, set a good password in
-`config_ftp.conf` and take away the `#` in front of its line in `/etc/rc`. Both are
+`/etc/rc` starts both servers. `sshd` lets nobody in until you have typed `passwd`.
+`ftpd` only runs if `config_ftp.conf` has `ftp_user` and `ftp_password`: whoever has them
+can change every file, and FTP is not encrypted, so set a good password, or put a `#` in
+front of its line in `/etc/rc` to go without it. Both are
 meant for your home network: do not open them to the internet. The PicoCalc's own screens log
 in as root without a password. See `/etc/inittab` to change that.
 

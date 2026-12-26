@@ -19,7 +19,7 @@ FSSIZE=2547
 
 rm -f ${IMG}
 ../../../Standalone/mkfs ${IMG} 32 $FSSIZE
-../../../Standalone/ucp ${IMG} > ${IMG}.log 2>&1 <<EOF
+../../../Standalone/ucp ${IMG} > ${IMG}.log 2>&1 <<EOF || echo "ucp stopped" >> ${IMG}.log
 cd /
 mkdir bin
 mkdir dev

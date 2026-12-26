@@ -30,7 +30,8 @@ beep on
 # Join the network in config_ftp.conf and set the clock, while you log in. Two high
 # notes say that it is there. Then start the SSH server (see man sshd), which lets in
 # only those who have a password. To go without it, put a # in front of the first
-# line. The second starts the FTP server too: whoever has its password can change
-# every file (see man ftpd), so set a good one in config_ftp.conf and take away the #.
+# line. The second starts the FTP server, which needs ftp_user and ftp_password in
+# config_ftp.conf and stays off without them. Whoever has them can change every file
+# (see man ftpd): use a good password. Put a # in front of the line to go without it.
 (wifi on wait && sshd) >/dev/null 2>/dev/null &
-#(wifi on wait && ftpd) >/dev/null 2>/dev/null &
+(wifi on wait && ftpd) >/dev/null 2>/dev/null &
