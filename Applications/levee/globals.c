@@ -419,5 +419,5 @@ cmdtype movemap[128]={
     /*| */ TO_COL,
     /*} */ PARA_FWD,
     /*~ */ TWIDDLE_C,
-    /*^?*/ BAD_COMMAND
+    /*^?*/ GO_LEFT		/* also backspace on many terminals */
     };

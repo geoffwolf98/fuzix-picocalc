@@ -386,7 +386,8 @@ line(char *s, int start, int endd, int *size)
 #endif
 	    mvcur(-1,ixp);
 	}
-	else if (c==erasechar) {
+	/* The PicoCalc sends ^H for backspace, most others over ssh DEL */
+	else if (c==erasechar || c==8 || c==127) {
 	    if (ip>start)
 		back_up(s[--ip]);
 	    else {

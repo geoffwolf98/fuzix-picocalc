@@ -239,6 +239,23 @@ def one(seed, steps, exe, other):
     if other and res[0] != res[1]: return 'seed %d %dx%d: the older vi made a different file' % (seed, cols, rows)
     return None
 
+def backspace(exe):
+    """Both codes for it, in the text, on the : line, and as a move the same as h"""
+    a, b = backspaces(exe, 'h', 'h'), backspaces(exe, '\x7f', '\x08')
+    return '' if a == b and a[:4] == 'adon' and 'Z' in a else 'backspace: %r, with h %r' % (b, a)
+
+def backspaces(exe, one, two):
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'f'); open(p, 'w').write('one\n')
+        v = Vi(exe, p, 24, 80)
+        for k in ('i', 'abc', '\x7f', '\x08', 'd', '\x1b', 'A', 'xy', '\x1b', one, two, 'rZ',
+                  ':', 'w! gZQ', '\x7f', '\x08', '\r'): v.key(k)
+        time.sleep(0.3); v.idle()
+        g = os.path.join(d, 'g')
+        got = open(g).read() if os.path.exists(g) else sorted(os.listdir(d))
+        os.kill(v.pid, 9); os.waitpid(v.pid, 0)
+        return got
+
 if __name__ == '__main__':
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     steps = int(sys.argv[2]) if len(sys.argv) > 2 else 60
@@ -249,6 +266,7 @@ if __name__ == '__main__':
         if len(sys.argv) > 3: other = os.path.join(d, 'old'); build(sys.argv[3], other)
         with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as ex:
             out = list(ex.map(lambda s: one(s, steps, exe, other), range(first, first + seeds)))
+        out.append(backspace(exe))
     fails = [o for o in out if o]
     for f in fails[:3]: print(f)
     print('%d runs of %d steps, %d failed' % (seeds, steps, len(fails)))
