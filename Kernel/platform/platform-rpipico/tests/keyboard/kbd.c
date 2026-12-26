@@ -9,6 +9,8 @@ static int asked, fail, early, head, tail, queue[64];
 
 uint32_t time_us_32(void) { return now; }
 void klog_putc(char c) { }
+bool sysrq_key(uint_fast8_t s, uint_fast8_t k, bool c, bool h) { return false; }
+void sysrq_let_go(void) { }
 
 int i2c_write_timeout_us(i2c_inst_t *m, uint8_t a, const uint8_t *p, size_t n, bool s, unsigned t)
 {

@@ -2,6 +2,7 @@
 #include <pico/stdio.h>
 #include "i2ckbd.h"
 #include "klog.h"
+#include "sysrq.h"
 
 static uint8_t i2c_inited = 0;
 static uint8_t keycheck = 0;
@@ -9,7 +10,7 @@ static uint8_t failures = 0;
 uint8_t i2c_kbd_shift = 0;
 uint8_t i2c_kbd_ctrl = 0;
 uint8_t i2c_kbd_alt = 0;
-volatile uint8_t i2c_kbd_kill = 0; // Ctrl-Shift-K was pressed
+volatile uint8_t i2c_kbd_kill = 0; // the emergency key for it, see sysrq.c
 
 // The battery is asked for on the same link, between two questions for a key.
 // keycheck: what was asked, 0 nothing, 1 a key, 2 the battery
@@ -82,6 +83,7 @@ static void kbd_log(const char *what, uint16_t reply) {
 // Try the question again after a failure, and reset the bus if it keeps failing
 static int kbd_failed(void) {
     keycheck = 0;
+    sysrq_let_go();
     if (++failures >= 4) {
         failures = 0;
         kbd_log("no answer, bus reset, lines ", gpio_get(I2C_KBD_SDA) | gpio_get(I2C_KBD_SCL) << 4);
@@ -151,6 +153,9 @@ int read_i2c_kbd(){
         if (key == 0xA5) i2c_kbd_ctrl = (state != 3);
         else if (key == 0xA1) i2c_kbd_alt = (state != 3);
         else if (key == 0xA2 || key == 0xA3) i2c_kbd_shift = (state != 3);
+        if (sysrq_key(state, key, i2c_kbd_ctrl, i2c_kbd_shift))
+            return -1;
+        if (key == 0xA5 || key == 0xA1 || key == 0xA2 || key == 0xA3) ;
         else if((buff & 0xff)==1) {//pressed
             c = buff >> 8;
             int realc = -1;
@@ -167,10 +172,6 @@ int read_i2c_kbd(){
                     break;
             }
             c = realc;
-            if (i2c_kbd_ctrl && i2c_kbd_shift && (c == 'K' || c == 'k')) {
-                i2c_kbd_kill = 1;
-                return -1;
-            }
             if(c>='a' && c<='z' && i2c_kbd_ctrl)c=c-'a'+1;
             else if(c>='A' && c<='Z' && i2c_kbd_ctrl)c=c-'A'+1; // caps lock
         }

@@ -115,6 +115,11 @@ extern uint8_t progbase[USERMEM];
 #define BOOT_TTY (512 + 1)   /* Set this to default device for stdio, stderr */
                           /* In this case, the default is the first TTY device */
 
+/* Each takes 96 bytes. The room to swap them to is shared, see swapper.c */
+#if !PICO_RP2040
+#define PTABSIZE 30
+#endif
+
 /* The usual 10 for a program, 15 for everything and 20 inodes are too few for ssh next
    to a few shells and ftpd. A program can not have more than 16 (u_cloexec) */
 #define UFTSIZE 16
@@ -167,6 +172,9 @@ extern uint8_t progbase[USERMEM];
 #define CONFIG_SMALL
 
 #define plt_copyright() /* */
+/* A program could not start another one: for dmesg, see misc.c */
+extern void no_process(void);
+#define plt_no_process() no_process()
 #define swap_map(x) ((uint8_t*)(x))
 
 /* Prevent name clashes wish the Pico SDK */

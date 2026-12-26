@@ -233,6 +233,8 @@ bget utils/watch
 bget utils/font
 bget utils/beep
 #bget utils/sdspeed
+#bget utils/picokeys
+#bget utils/memhog
 bget utils/battery
 #bget utils/wifi
 #bget ../../../Applications/netd/ping
@@ -366,6 +368,8 @@ chmod 0755 watch
 chmod 0755 font
 chmod 0755 beep
 #chmod 0755 sdspeed
+#chmod 0755 picokeys
+#chmod 0755 memhog
 chmod 0755 battery
 #chmod 0755 wifi
 #chmod 0755 ping
@@ -538,6 +542,8 @@ chmod 0644 levee.1
 #bget man/sdspeed.1
 #chmod 0644 sdspeed.1
 #bget man/battery.1
+#bget man/picokeys.1
+#bget man/memhog.1
 #bget man/wifi.1
 #bget man/ftpd.1
 #bget man/netstat.1
@@ -545,6 +551,8 @@ chmod 0644 levee.1
 #bget man/bench.1
 #bget man/less.1
 #chmod 0644 battery.1
+#chmod 0644 picokeys.1
+#chmod 0644 memhog.1
 #chmod 0644 wifi.1
 #chmod 0644 ftpd.1
 #chmod 0644 netstat.1

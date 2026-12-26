@@ -1,0 +1,18 @@
+.TH MEMHOG 1 "PicoCalc" "FUZIX"
+.SH NAME
+memhog \- take all the memory there is
+.SH SYNOPSIS
+.B memhog
+[\-n programs] [\-t seconds]
+.SH DESCRIPTION
+Takes memory until there is no more, and checks again and again that it stays
+as it was. This tests that FUZIX survives a program that runs away.
+.TP
+\-n
+Start this many. One can have 320 KB. About 15 fill the swap space too: until they
+end, other programs may not start.
+.TP
+\-t
+Stop after this many seconds, 20 if not given. 0 is for ever, until Ctrl-C.
+.SH SEE ALSO
+free(1), top(1)

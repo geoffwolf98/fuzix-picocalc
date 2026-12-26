@@ -130,12 +130,26 @@ is not affected.
 | Up, Down, Ctrl-P, Ctrl-N | earlier commands |
 | Ctrl-A, Ctrl-E, Ctrl-B, Ctrl-F, Ctrl-K, Ctrl-W, Ctrl-U | edit the line, as in emacs |
 | Ctrl-C | stop the program |
-| Ctrl-Shift-K | kill the program in front, even if it ignores Ctrl-C |
+
+Emergency keys, for when something is stuck. F6 to F10 are Shift with F1 to F5. Hold
+them for a second; a short press does nothing.
+
+| Key | What it does |
+|---|---|
+| Ctrl+F6 | kill the program in front, even if it ignores Ctrl-C |
+| Ctrl+F7 | show what FUZIX is doing |
+| Ctrl+F8 | save everything to the card |
+| Ctrl+F10, then Y | save and restart |
+| Ctrl+F10 for 5 seconds | restart at once, without saving |
+
+If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was.
 
 | Command | What it does |
 |---|---|
 | `font 32`, `40`, `53`, `64` or `80` | change the number of columns. `/etc/rc` sets 64 at each start: change it there to keep another |
 | `sdspeed`, `sdspeed 12` | show or set the speed of the SD card in MHz (starts at 25) |
+| `picokeys` | list the special keys |
+| `memhog` | take all the memory, to test that FUZIX survives it |
 | `battery` | show how much of the battery is left and used |
 | `beep on`, `beep off` | beep for each key, or not. `/etc/rc` has `beep on`. `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |

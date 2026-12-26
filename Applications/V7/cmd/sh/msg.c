@@ -35,6 +35,7 @@ const char coredump[] = " - core dumped";
 const char arglist[] = "arg list too long";
 const char txtbsy[] = "text busy";
 const char toobig[] = "too big";
+const char nofork[] = "sh: too many programs running, waiting for one to end\n";
 const char badexec[] = "cannot execute";
 const char notfound[] = "not found";
 const char badfile[] = "bad file number";

@@ -50,6 +50,25 @@ isr_hardfault:
     str r1, [r0, #7*4]
     bx lr
     
+#if PICO_RP2350
+.global isr_nmi
+.thumb_func
+# The other core rang, as this one has not ticked for a while. Even the stack may
+# be what is wrong, so take another one. Then go on with whatever it was.
+isr_nmi:
+    mov r0, sp
+    mov r1, lr
+    ldr r2, =(nmi_stack + 1024)
+    mov sp, r2
+    push {r0, r1}
+    bl sysrq_frozen             /* r0 is the frame */
+    pop {r1, r2}
+    mov sp, r1
+    bx r2
+
+.comm nmi_stack, 1024, 8
+#endif
+
 .global isr_svcall
 .text
 .thumb_func

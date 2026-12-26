@@ -15,6 +15,7 @@
 #include "core1.h"
 #include "klog.h"
 #include "preempt.h"
+#include "sysrq.h"
 #include "devnet.h"
 #include "devpty.h"
 
@@ -60,9 +61,11 @@ static void timer_tick_cb(unsigned alarm)
     udata.u_ininterrupt = 1;
 
     absolute_time_t next;
+    sysrq_count();
     update_us_since_boot(&next, to_us_since_boot(now) + (1000000 / TICKSPERSEC));
 
     tty_interrupt();
+    sysrq_tick();
 #ifdef CONFIG_WIFI
     devnet_tick();
 #endif
@@ -103,6 +106,7 @@ void device_init(void)
     /* Timer interrup must be initialized before blcok devices.
        set_boot_line uses pause syscall which will not be operational otherwise. */
     preempt_init();
+    sysrq_init();
     hardware_alarm_claim(0);
     update_us_since_boot(&now, time_us_64());
     hardware_alarm_set_callback(0, timer_tick_cb);

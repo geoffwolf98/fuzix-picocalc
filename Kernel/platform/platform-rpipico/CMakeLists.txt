@@ -35,6 +35,7 @@ add_executable(fuzix
 	fatimg.c
 	klog.c
 	preempt.c
+	sysrq.c
 	beep.c
 	devflash.c
 	devsdspi.c
@@ -109,7 +110,7 @@ target_link_libraries(fuzix
 # cmake -DWIFI=ON: the Wi-Fi chip of the Pico 2 W, on the second core
 # In a folder of its own, beside the usual build:
 #   PICO_SDK_FETCH_FROM_GIT= PICO_SDK_PATH=../build/_deps/pico_sdk-src \
-#   cmake -DPICO_BOARD=pico2_w -DTOTALMEM=340 -DWIFI=ON ..
+#   cmake -DPICO_BOARD=pico2_w -DTOTALMEM=336 -DWIFI=ON ..
 option(WIFI "Wi-Fi" OFF)
 if (WIFI)
 	target_sources(fuzix PRIVATE wifi.c wificonf.c netcore.c devnet.c devpty.c)

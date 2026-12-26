@@ -30,12 +30,22 @@ struct mapentry
 };
 static struct mapentry allocation_map[NUM_ALLOCATION_BLOCKS];
 
-/* Swap in the PSRAM, if there is one. It has a place for each process, with room
- * for 320kB, as a program can grow past the 64kB that it starts in. The rest of
- * the PSRAM is the RAM disk. The sums tell if something comes back changed. */
+/* Swap in the PSRAM, if there is one: 4800kB, shared by all. A program can grow to
+ * 320kB there, past the 64kB that it starts in. The rest of the PSRAM is the RAM
+ * disk. The sum tells if a block comes back changed.
+ *
+ * All that the programs have, in memory or not, must fit in there (see room_for).
+ * Then what is in the way can always go out, or a program could not come back. */
 #define SWAP_PSRAM 0xfffe
 #define PSRAM_BLOCKS (NUM_ALLOCATION_BLOCKS < 80 ? NUM_ALLOCATION_BLOCKS : 80)
-static uint32_t sums[PTABSIZE][PSRAM_BLOCKS];
+#define POOL_BLOCKS (15 * PSRAM_BLOCKS)
+static struct
+{
+    uint8_t slot;       /* whose it is, 0xff if free */
+    uint8_t block;
+    uint16_t sum;
+} pool[POOL_BLOCKS];
+static uint16_t pool_used;
 
 /* On a disk there is only room for 64kB */
 #define DISK_BLOCKS (65536 / BLOCKSIZE)
@@ -47,9 +57,16 @@ static int most_blocks(void)
     return swap_dev == SWAP_PSRAM ? PSRAM_BLOCKS : DISK_BLOCKS;
 }
 
-static uint32_t psram_place(uint16_t map, int i)
+static uint16_t short_sum(uint32_t sum)
 {
-    return (map*PSRAM_BLOCKS + i) * BLOCKSIZE;
+    return sum ^ (sum >> 16);
+}
+
+static void pool_free(int i)
+{
+    pool[i].slot = 0xff;
+    pool_used--;
+    sysinfo.swapusedk -= BLOCKSIZE / 1024;
 }
 
 void psram_swap_init(void)
@@ -59,35 +76,32 @@ void psram_swap_init(void)
     uint32_t size = psram_init(buf) * 1024;
     if (!size)
         return;
-    for (int i=0; i<PTABSIZE; i++)
-        swapmap_init(i);
+    memset(pool, 0xff, sizeof(pool));
+    sysinfo.swapk += POOL_BLOCKS * (BLOCKSIZE / 1024);
     swap_dev = SWAP_PSRAM;
     /* The rest is a disk */
-    ramdisk_init(psram_place(PTABSIZE, 0), size - psram_place(PTABSIZE, 0), buf);
+    ramdisk_init(POOL_BLOCKS * BLOCKSIZE, size - POOL_BLOCKS * BLOCKSIZE, buf);
 }
 
 static void block_out(uint16_t map, int i, void* p)
 {
-    if (swap_dev == SWAP_PSRAM)
-        sums[map][i] = psram_write(psram_place(map, i), p, BLOCKSIZE);
-    else
-        swapwrite(SWAPDEV, map*SWAP_SIZE + (i*(BLOCKSIZE>>BLKSHIFT)),
-            BLOCKSIZE, (uaddr_t)p, 1);
+    swapwrite(SWAPDEV, map*SWAP_SIZE + (i*(BLOCKSIZE>>BLKSHIFT)),
+        BLOCKSIZE, (uaddr_t)p, 1);
 }
 
 static void block_in(uint16_t map, int i, void* p)
 {
-    if (swap_dev != SWAP_PSRAM)
-    {
-        swapread(SWAPDEV, map*SWAP_SIZE + (i*(BLOCKSIZE>>BLKSHIFT)),
-            BLOCKSIZE, (uaddr_t)p, 1);
-        return;
-    }
+    swapread(SWAPDEV, map*SWAP_SIZE + (i*(BLOCKSIZE>>BLKSHIFT)),
+        BLOCKSIZE, (uaddr_t)p, 1);
+}
+
+static void pool_in(int i, void* p)
+{
     for (int tries=0; tries<8; tries++)
     {
-        if (psram_read(psram_place(map, i), p, BLOCKSIZE) == sums[map][i])
+        if (short_sum(psram_read(i * BLOCKSIZE, p, BLOCKSIZE)) == pool[i].sum)
             return;
-        kprintf("PSRAM: bad block %d.%d, again\n", map, i);
+        kprintf("PSRAM: bad block %d, again\n", i);
     }
     panic("PSRAM");
 }
@@ -125,6 +139,17 @@ static struct mapentry* find_block(uint8_t slot, uint8_t block)
     }
 
     return NULL;
+}
+
+/* Would all of it still fit in the swap space with this many blocks more? */
+static bool room_for(int more)
+{
+    if (swap_dev != SWAP_PSRAM)
+        return true;
+    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+        if (allocation_map[i].slot != 0xff)
+            more++;
+    return pool_used + more <= POOL_BLOCKS;
 }
 
 static struct mapentry* find_free_block(ptptr p)
@@ -199,6 +224,8 @@ int pagemap_alloc(ptptr p)
         debug_blocks();
     #endif
 
+    if (!room_for(blocks))
+        return ENOMEM;
     for (int i=0; i<blocks; i++)
     {
         struct mapentry* b = find_free_block(p);
@@ -229,6 +256,8 @@ int pagemap_realloc(struct exec *hdr, usize_t size)
     int blocks = (int)alignup(size + UDATA_SIZE, BLOCKSIZE) / BLOCKSIZE;
     int slot = get_slot(p);
     if (blocks > most_blocks())
+        return ENOMEM;
+    if (blocks > oldblocks && !room_for(blocks - oldblocks))
         return ENOMEM;
     #ifdef DEBUG
         kprintf("realloc %d from %d to %d blocks\n", get_slot(udata.u_ptab), oldblocks, blocks);
@@ -386,6 +415,28 @@ uint_fast8_t plt_canswapon(uint16_t devno)
     return (devno >> 8) == 0;
 }
 
+static int pool_out(int slot, int blocks)
+{
+    int at = 0;
+
+    if (pool_used + blocks > POOL_BLOCKS)
+        return ENOMEM;
+    for (int i=0; i<blocks; i++)
+    {
+        struct mapentry* b = find_block(slot, i);
+        while (pool[at].slot != 0xff)
+            at++;
+        pool[at].sum = short_sum(psram_write(at * BLOCKSIZE,
+            (void*)(PROGBASE + (b - allocation_map)*BLOCKSIZE), BLOCKSIZE));
+        pool[at].slot = slot;
+        pool[at].block = i;
+        pool_used++;
+        sysinfo.swapusedk += BLOCKSIZE / 1024;
+        b->slot = b->block = 0xff;
+    }
+    return 0;
+}
+
 int swapout(ptptr p)
 {
 #ifdef DEBUG
@@ -400,6 +451,14 @@ int swapout(ptptr p)
 
     if (get_proc_size_blocks(p) > most_blocks())
         return ENOMEM;
+
+    if (swap_dev == SWAP_PSRAM)
+    {
+        if (pool_out(get_slot(p), get_proc_size_blocks(p)))
+            return ENOMEM;
+        p->p_page = 0;
+        return 0;
+    }
 
 	/* Are we out of swap ? */
 	int16_t map = swapmap_alloc();
@@ -434,9 +493,21 @@ void swapin(ptptr p, uint16_t map)
 
     int slot = get_slot(p);
     int blocks = get_proc_size_blocks(p);
+    int at = -1;
     for (int i=0; i<blocks; i++)
     {
         struct mapentry* b;
+        int block = i;
+        if (swap_dev == SWAP_PSRAM)
+        {
+            /* In the order in which they are there */
+            do
+            {
+                if (++at == POOL_BLOCKS)
+                    panic("lost in swap");
+            } while (pool[at].slot != slot);
+            block = pool[at].block;
+        }
         while (!(b = find_block(0xff, 0xff)))
         {
             if (swapneeded(p, true))
@@ -449,15 +520,22 @@ void swapin(ptptr p, uint16_t map)
         int blockindex = b - allocation_map;
         void* p = (void*)PROGBASE + blockindex*BLOCKSIZE;
 
-        block_in(map, i, p);
+        if (swap_dev == SWAP_PSRAM)
+        {
+            pool_in(at, p);
+            pool_free(at);
+        }
+        else
+            block_in(map, i, p);
 
         b->slot = slot;
-        b->block = i;
+        b->block = block;
     }
 
     p->p_page = 1;
     p->p_page2 = 0;
-    swapmap_add(map); /* its place is free again */
+    if (swap_dev != SWAP_PSRAM)
+        swapmap_add(map); /* its place is free again */
 }
 
 arg_t brk_extend(uaddr_t addr)

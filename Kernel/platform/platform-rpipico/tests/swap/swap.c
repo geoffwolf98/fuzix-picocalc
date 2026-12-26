@@ -11,7 +11,7 @@ uint8_t inswap;
 struct sysinfoblk sysinfo;
 static uint8_t *want[PTABSIZE], *disk, *chip;
 static long outs, ins, nomem, most, biggest;
-static int step, bad_reads;
+static int step, bad_reads, fullest;
 
 void kprintf(const char *f, ...) { }
 void fpanic(char *s) { printf("panic: %s, step %d\n", s, step); exit(1); }
@@ -27,10 +27,10 @@ static uint32_t sum(const uint32_t *p) { uint32_t s = 0; int i; for (i = 0; i < 
 uint32_t psram_write(uint32_t a, const uint32_t *p, uint32_t n)
 {
 	if (n != 4096) fail("bad size", n);
-	if (a % 4096 || a + 4096 > 8 << 20) fail("bad address", a);
+	if (a % 4096 || a + 4096 > POOL_BLOCKS * 4096) fail("bad address", a);
 	outs++; memcpy(chip + a, p, 4096); return sum(p);
 }
-void ramdisk_init(uint32_t base, uint32_t size, uint32_t *b) { if (base != PTABSIZE * PSRAM_BLOCKS * 4096 || base + size != 8 << 20) fail("bad place for the RAM disk", 0); }
+void ramdisk_init(uint32_t base, uint32_t size, uint32_t *b) { if (base != POOL_BLOCKS * 4096 || base + size != 8 << 20) fail("bad place for the RAM disk", 0); }
 uint32_t psram_read(uint32_t a, uint32_t *p, uint32_t n)
 {
 	if (n != 4096) fail("bad size", n);
@@ -72,7 +72,27 @@ static void check(void)
 		if (held[i] != n) fail("holds the wrong amount of memory", i);
 		if (p->p_status != P_EMPTY && !p->p_page) used++;
 	}
-	if (sysinfo.swapusedk != used * (SWAP_SIZE / 2)) fail("swap space lost", used);
+	if (swap_dev == SWAP_PSRAM) {
+		static uint8_t there[PTABSIZE][PSRAM_BLOCKS];
+		int all = 0;
+		memset(there, 0, sizeof(there));
+		for (i = 0; i < POOL_BLOCKS; i++) {
+			if (pool[i].slot == 0xff) continue;
+			if (pool[i].slot >= PTABSIZE || pool[i].block >= PSRAM_BLOCKS) fail("strange swapped block", i);
+			if (there[pool[i].slot][pool[i].block]++) fail("swapped twice", pool[i].slot);
+			all++;
+		}
+		for (i = 0; i < PTABSIZE; i++) {
+			struct p_tab *p = ptab + i;
+			int n = p->p_status != P_EMPTY && !p->p_page ? get_proc_size_blocks(p) : 0;
+			for (j = 0; j < PSRAM_BLOCKS; j++)
+				if (there[i][j] != (j < n)) fail("the wrong blocks are swapped", i);
+		}
+		if (all != pool_used || sysinfo.swapusedk != all * 4) fail("swap space lost", all);
+		for (i = 0; i < NUM_ALLOCATION_BLOCKS; i++) all += allocation_map[i].slot != 0xff;
+		if (all > POOL_BLOCKS) fail("more than fits in the swap space", all);
+		if (all > fullest) fullest = all;
+	} else if (sysinfo.swapusedk != used * (SWAP_SIZE / 2)) fail("swap space lost", used);
 	if (used > most) most = used;
 }
 
@@ -118,6 +138,7 @@ static struct p_tab *pick(int status)
 int main(int argc, char *argv[])
 {
 	int i, n, steps = atoi(argv[3]), forks = 0;
+	int big = atoi(argv[2]) % 2;	/* so that the swap space gets full */
 	struct p_tab *p;
 
 	srand(atoi(argv[2]));
@@ -139,7 +160,7 @@ int main(int argc, char *argv[])
 	fill(p, STACK);
 	for (step = 0; step < steps; step++) {
 		check();
-		switch (rand() % 12) {
+		switch (big ? rand() % 8 : rand() % 12) {
 		case 0: case 1:		/* fork */
 			p = pick(0);
 			if (!p) break;
@@ -165,7 +186,7 @@ int main(int argc, char *argv[])
 			n = SIZE(cur);
 			i = 4096 + rand() % 61000;
 			/* Some get big, as far as the memory goes */
-			if (rand() % 12 == 0) i = 65536 + rand() % (USERMEM - 65536);
+			if (rand() % (big ? 1 : 12) == 0) i = 65536 + rand() % (USERMEM - 65536);
 			if (pagemap_realloc(0, i)) { nomem++; if (SIZE(cur) != n) fail("changed size", cur - ptab); }
 			if (SIZE(cur) < n) n = SIZE(cur);
 			for (i = STACK; i < n; i++) if (progbase[i] != want[cur - ptab][i]) fail("changed by a new size", cur - ptab);
@@ -177,7 +198,8 @@ int main(int argc, char *argv[])
 			if (p) change_to(p);
 		}
 	}
-	printf("%d forks, %ld blocks out, %ld in, %d misread, at most %ld swapped out, %ld times no memory, biggest %ld kB: ok\n",
-		forks, outs, ins, bad_reads, most, nomem, biggest / 1024);
+	printf("%d forks, %ld blocks out, %ld in, %d misread, at most %ld swapped out, %ld times no memory, biggest %ld kB, all together at most %d of %d blocks: ok\n",
+		forks, outs, ins, bad_reads, most, nomem, biggest / 1024, fullest, POOL_BLOCKS);
+	if (big && !strcmp(argv[1], "psram") && fullest < POOL_BLOCKS - 64) { printf("never got full: %d\n", fullest); return 1; }
 	return 0;
 }

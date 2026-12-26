@@ -65,6 +65,14 @@ static void crasher(void)
 	put("no fault\n"); quit(1);
 }
 int kputchar(int c) { return 0; }
+/* sysrq.c: the real one needs the chip */
+volatile uint8_t sysrq_todo, sysrq_show;
+static volatile uint32_t works, reports, nmis, nmi_pc;
+void sysrq_work(void) { if (sysrq_todo) { sysrq_todo = 0; works++; } }
+void sysrq_report(struct exception_frame *eh) { sysrq_show = 0; reports++; }
+extern void isr_nmi(void);
+void sysrq_frozen(struct exception_frame *eh) { nmis++; nmi_pc = eh->pc; }
+static void ring(void) { *(volatile uint32_t *)0xE000ED04 = 1UL << 31; }
 void kprintf(const char *f, ...) { }
 void doexit(uint16_t v)
 {
@@ -144,6 +152,9 @@ void systick(void)
 	if (ticks_seen % 5 == 0)
 		udata.u_ptab->p_flags |= PFL_CHKSIG;
 	udata.u_ininterrupt = 0;
+	if (ticks_seen % 7 == 0) sysrq_todo = 1;
+	if (ticks_seen % 11 == 0) sysrq_show = 1;
+	if (ticks_seen % 13 == 0) ring();
 	preempt_tick();
 	rnd = rnd * 1103515245 + 12345;
 	SYST(4) = 3000 + (rnd >> 16) % 4001;	/* never at the same place */
@@ -175,6 +186,17 @@ static void program(void)
 	num("ticks ", ticks_seen); num("switches ", switches); num("signals ", sigs);
 	num("system calls ", calls); num("wrong results ", badcalls);
 	num("rounds 0: ", result[0]); num("rounds 1: ", result[1]);
+	num("asked to save ", works); num("reports ", reports);
+	{
+		/* The bell gets through with interrupts off, and all registers survive */
+		uint32_t before = nmis, ok;
+		extern char rung_here[];
+		asm volatile("cpsid i\nmov r4, #77\nstr %2, [%1]\ndsb\n.global rung_here\n.thumb_func\nrung_here: isb\nnop\nnop\nmov %0, r4\ncpsie i"
+			: "=&r"(ok) : "r"(0xE000ED04), "r"(1UL << 31) : "r4", "memory");
+		num("bells ", nmis);
+		if (ok != 77 || nmis != before + 1 || before < 10 || works < 10 || reports < 10 ||
+		    nmi_pc - ((uint32_t)rung_here & ~1) + 4 > 16) { num("bad bell ", nmi_pc); badcalls++; }
+	}
 	if (!(badcalls || result[0] != 60 || result[1] != 60 || switches < 100 || sigs < 100 || calls != 120)) {
 		extern char kernel_udf[];
 		expect_panic = (uint32_t)kernel_udf;
@@ -217,5 +239,5 @@ static void begin(void)
 	for (;;);
 }
 __attribute__((section(".vectors"), used)) static void *const vectors[16] = {
-	__StackTop, main, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault,
+	__StackTop, main, isr_nmi, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault, isr_hardfault,
 	0, 0, 0, isr_svcall, 0, 0, isr_pendsv, systick };

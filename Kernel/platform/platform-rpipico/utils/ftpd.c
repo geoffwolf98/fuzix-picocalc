@@ -678,6 +678,9 @@ int main(int argc, char *argv[])
 	signal(SIGHUP, SIG_IGN);
 	signal(SIGQUIT, SIG_IGN);
 	signal(SIGPIPE, SIG_IGN);
+	/* Who is done leaves at once, and does not keep a place in the process table
+	   until the next visitor */
+	signal(SIGCHLD, SIG_IGN);
 	for (i = 0; i < 3; i++)
 		close(i);
 	open("/dev/null", O_RDWR);

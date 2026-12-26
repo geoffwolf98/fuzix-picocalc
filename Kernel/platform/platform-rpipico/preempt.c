@@ -13,6 +13,7 @@
 #include <printf.h>
 #include "globals.h"
 #include "preempt.h"
+#include "sysrq.h"
 
 #define ICSR		(*(volatile uint32_t *)0xE000ED04)
 #define ICSR_PENDSVSET	(1UL << 28)
@@ -45,7 +46,7 @@ void preempt_init(void)
 /* At the end of the timer interrupt */
 void preempt_tick(void)
 {
-	if (!udata.u_insys && !inswap)
+	if ((!udata.u_insys && !inswap) || sysrq_show)
 		ICSR = ICSR_PENDSVSET;
 }
 
@@ -56,13 +57,15 @@ int preempt_wanted(struct exception_frame *eh)
 {
 	uint32_t sp = (uint32_t)eh;
 
+	if (sysrq_show)
+		sysrq_report(eh);
 	if (udata.u_insys || inswap || !udata.u_ptab)
 		return 0;
 	if (eh->pc < PROGLOAD || eh->pc >= PROGTOP)
 		return 0;
 	if (sp < PROGLOAD + 256 || sp >= PROGTOP)
 		return 0;
-	if (udata.u_cursig || (udata.u_ptab->p_flags & PFL_CHKSIG))
+	if (sysrq_todo || udata.u_cursig || (udata.u_ptab->p_flags & PFL_CHKSIG))
 		return 1;
 	return nready > 1 && runticks >= udata.u_ptab->p_priority;
 }
@@ -73,6 +76,7 @@ void preempt_handler(void)
 {
 	udata.u_insys = 1;
 	need_resched = 0;
+	sysrq_work();
 	di();
 	if (nready > 1 && runticks >= udata.u_ptab->p_priority) {
 		udata.u_ptab->p_status = P_READY;

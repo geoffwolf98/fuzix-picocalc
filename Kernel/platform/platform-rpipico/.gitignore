@@ -26,6 +26,8 @@
 /utils/bigtest
 /utils/less
 /utils/sdspeed
+/utils/picokeys
+/utils/memhog
 /utils/awk/awk
 /utils/ssh
 /utils/sshd

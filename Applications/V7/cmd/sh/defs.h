@@ -259,6 +259,7 @@ extern const char badopt[];
 extern const char badparam[];
 extern const char badsub[];
 extern const char nospace[];
+extern const char nofork[];
 extern const char notfound[];
 extern const char badtrap[];
 extern const char baddir[];

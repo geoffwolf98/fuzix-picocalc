@@ -256,8 +256,12 @@ int execute(TREPTR argt, int execflg, int *pf1, int *pf2)
 			if (execflg && (treeflgs & (FAMP | FPOU)) == 0)
 				parent = 0;
 			else {
+				BOOL told = 0;
 				while ((parent = fork()) == -1) {
 					sigchk();
+					/* or it would just stand still */
+					if (!told++)
+						prs(nofork);
 					alarm(10);
 					pause();
 				}

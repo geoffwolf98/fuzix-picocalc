@@ -80,7 +80,8 @@ static void update(struct socket *s)
 		s->s_state = SS_CONNECTED;
 }
 
-/* For devnet_wait() */
+/* For devnet_wait(): somebody sleeps. Not a count, as who is killed there never
+   comes back to take itself off. Who wakes up and has to wait on sets it again. */
 static uint8_t waiters;
 static uint32_t wait_ticks;
 
@@ -137,9 +138,8 @@ int devnet_wait(char *data)
 		n = now_ready(&r);
 		if (n || (w.wait >= 0 && wait_ticks - start >= (uint32_t)w.wait * TICKSPERSEC / 1000))
 			break;
-		waiters++;
+		waiters = 1;
 		n = psleep_flags(&waiters, 0);
-		waiters--;
 		if (n)
 			break;		/* a signal */
 		irqrestore(irq);
@@ -167,6 +167,7 @@ static void wake_waiters(uint_fast8_t wake)
 	if (wake) {
 		before = keys;
 		turn = 0;
+		waiters = 0;
 		wakeup(&waiters);
 	}
 }

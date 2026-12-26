@@ -406,6 +406,11 @@ ptptr ptab_alloc(void)
 		}
 	}
 	irqrestore(irq);
+#ifdef plt_no_process
+	/* A shell tries again for ever, and does not say so */
+	if (newp == NULL)
+		plt_no_process();
+#endif
 	return newp;
 }
 

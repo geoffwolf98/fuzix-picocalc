@@ -43,7 +43,8 @@ SECTIONS
         *devio.c.o(.text.kputunum* .text.kprintf* .text.kputhex* .text.kputs* .text.kputchar*)
         *main.c.o(.text.fatal_exception_handler*)
         *preempt.c.o(.text.kill_foreground* .text.fault_in_program* .text.fault_handler* .text.reset_tty* .text.preempt_init*)
-        *misc.c.o(.text.plt_reboot* .text.plt_monitor* .text.plt_dev_ioctl*)
+        *misc.c.o(.text.no_process* .text.log_text* .text.log_num* .text.plt_reboot* .text.plt_monitor* .text.plt_dev_ioctl*)
+        *sysrq.c.o(.text.say* .text.sysrq_report* .text.sysrq_frozen* .text.sysrq_init* .text.restart_now* .text.in_ram* .text.is_code* .text.stack_never* .rodata.*)
         *process.c.o(.text.fpanic* .text.exec_or_die*)
 
         /* Rare system calls */

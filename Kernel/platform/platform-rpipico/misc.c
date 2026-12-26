@@ -13,6 +13,7 @@
 #include <hardware/watchdog.h>
 #include <hardware/sync.h>
 #include "klog.h"
+#include "sysrq.h"
 #include "lcdspi.h"
 #include "i2ckbd.h"
 #ifdef CONFIG_WIFI
@@ -35,11 +36,52 @@ void map_init(void) {}
 void plt_discard(void) {}
 void program_vectors(uint16_t* pageptr) {}
 
-/* Runs with no disk I/O in progress, so it is a safe place to write the log */
+/* Runs with no disk I/O in progress, so it is a safe place to write the log
+   and to save the disks */
 void plt_idle(void)
 {
     klog_flush();
+    sysrq_work();
     __wfi();
+}
+
+static void log_text(const char *p, int max)
+{
+    while (max-- && *p)
+        klog_putc(*p++);
+}
+
+static void log_num(unsigned n)
+{
+    if (n > 9)
+        log_num(n / 10);
+    klog_putc('0' + n % 10);
+}
+
+/* Only to the log, and not all the time: who tries again may do so in a loop */
+void no_process(void)
+{
+    static uint32_t last;
+    static bool before;
+    uint32_t now = time_us_32();
+    int used = 0;
+
+    if (before && now - last < 5000000)
+        return;
+    before = true;
+    last = now;
+    for (ptptr p = ptab; p < ptab_end; p++)
+        used += p->p_status != P_EMPTY;
+    log_text(udata.u_error == ENOMEM ? "no memory" : "no process slot", 99);
+    log_text(" for a new program: ", 99);
+    log_num(used);
+    log_text(" of ", 99);
+    log_num(maxproc);
+    log_text(" slots in use, asked by ", 99);
+    log_text(udata.u_ptab->p_name, sizeof(udata.u_ptab->p_name));
+    log_text(" (", 99);
+    log_num(udata.u_ptab->p_pid);
+    log_text(")\n", 99);
 }
 
 /* pelrun's uf2loader shows its menu if it finds these in the watchdog scratch

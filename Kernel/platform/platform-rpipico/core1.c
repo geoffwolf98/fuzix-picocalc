@@ -9,6 +9,7 @@
 #include "picosdk.h"
 #include "config.h"
 #include "core1.h"
+#include "sysrq.h"
 #ifdef CONFIG_WIFI
 #include "wifi.h"
 #endif
@@ -138,6 +139,7 @@ static void core1_main(void)
 	for (;;)
 	{
 		tud_task();
+		sysrq_watch();
 #ifdef CONFIG_WIFI
 		wifi_poll();
 #endif

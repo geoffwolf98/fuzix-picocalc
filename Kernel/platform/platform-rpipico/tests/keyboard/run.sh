@@ -27,6 +27,8 @@ int i2c_read_timeout_us(i2c_inst_t *m, uint8_t a, uint8_t *p, size_t n, bool s, 
 END
 for f in pico/stdio.h pico/platform.h hardware/gpio.h hardware/i2c.h; do : > "$W/$f"; done
 echo "void klog_putc(char c);" > "$W/klog.h"
-cp ../../i2ckbd.c ../../i2ckbd.h "$W"
+cp ../../i2ckbd.c ../../i2ckbd.h ../../sysrq.c ../../sysrq.h "$W"
 ${CC:-cc} -w -g -O1 -fsanitize=address,undefined -I"$W" kbd.c "$W/i2ckbd.c" -o "$W/kbd" || exit 2
-"$W/kbd"
+"$W/kbd" || exit 1
+${CC:-cc} -w -g -O1 -DKEY_TEST -fsanitize=address,undefined -I"$W" sysrq.c -o "$W/sysrq" || exit 2
+"$W/sysrq"
