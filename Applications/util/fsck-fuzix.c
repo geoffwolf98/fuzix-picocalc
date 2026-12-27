@@ -6,6 +6,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <ctype.h>
+#include <errno.h>
+#include <mntent.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -187,6 +189,33 @@ static void panic(const char *s)
 	exit(error | 8);
 }
 
+/* Can files be written there? Then a repair would be undone, or do damage. This
+   chmod changes nothing, but is refused on a disk that is read only */
+static int writable(const char *dir, struct stat *s)
+{
+    return chmod(dir, s->st_mode & 07777) == 0 || errno != EROFS;
+}
+
+/* /etc/mtab may be from before the start: only believe what is so now */
+static int in_use(dev_t disk)
+{
+    struct mntent *m;
+    struct stat s;
+    FILE *f;
+    int found = 0;
+
+    if (stat("/", &s) == 0 && s.st_dev == disk)
+        return writable("/", &s);
+    f = setmntent("/etc/mtab", "r");
+    if (f == NULL)
+        return 0;
+    while (!found && (m = getmntent(f)) != NULL)
+        if (stat(m->mnt_dir, &s) == 0 && s.st_dev == disk)
+            found = writable(m->mnt_dir, &s);
+    endmntent(f);
+    return found;
+}
+
 static int fd_open(char *name)
 {
 	struct stat rootst;
@@ -201,6 +230,10 @@ static int fd_open(char *name)
 	    panic("stat /");
         if (fstat(dev_fd, &work) == -1)
             panic("statfd");
+        if (S_ISBLK(work.st_mode) && in_use(work.st_rdev)) {
+            fprintf(stderr, "%s is in use, so it can not be checked now. The root is checked at each start.\n", name);
+            exit(16);
+        }
 
         if (rootst.st_dev == work.st_rdev) {
             puts("Checking root file system.");
