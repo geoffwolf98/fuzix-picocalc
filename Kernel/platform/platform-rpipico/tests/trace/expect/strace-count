@@ -1,0 +1,15 @@
+ seconds    calls  errors  call
+   0.042     200       0  getpid
+   0.001       3       1  read
+   0.000       1       0  fork
+   0.000       1       0  waitpid
+   0.000       2       1  open
+   0.000       1       0  link
+   0.000       1       0  unlink
+   0.000       1       0  write
+   0.000       1       0  lseek
+   0.000       1       0  sbrk
+   0.000       1       0  signal
+   0.000       1       0  pipe
+   0.000       2       0  _exit
+   0.000       1       0  execve

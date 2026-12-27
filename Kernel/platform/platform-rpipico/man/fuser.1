@@ -1,0 +1,20 @@
+.TH FUSER 1 "PicoCalc" "FUZIX"
+.SH NAME
+fuser \- show who uses a file
+.SH SYNOPSIS
+.B fuser
+[-kmv] file ...
+.SH DESCRIPTION
+Shows the numbers of the programs that have the file open. A c after a number: it
+is the directory that the program is in.
+.PP
+.nf
+-k   end them, at once
+-m   who uses anything on the disk with this file,
+     for example when umount says it is busy
+-v   the names of the programs too
+.fi
+.PP
+Only for root.
+.SH SEE ALSO
+lsof, ps, kill

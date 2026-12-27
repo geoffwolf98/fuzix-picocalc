@@ -27,7 +27,10 @@
 #define DROPBEAR_PIDFILE "/var/run/sshd.pid"
 #define DEFAULT_PATH "/bin:/usr/bin:/usr/games"
 #define DEFAULT_ROOT_PATH "/bin:/usr/bin:/usr/games"
-#define DROPBEAR_SFTPSERVER 0
+#define DROPBEAR_SFTPSERVER 1
+#define SFTPSERVER_PATH "/bin/sftp-server"
+/* scp starts this */
+#define DROPBEAR_PATH_SSH_PROGRAM "/bin/ssh"
 #define INETD_MODE 0
 #define MAX_UNAUTH_PER_IP 2
 #define MAX_UNAUTH_CLIENTS 3

@@ -18,6 +18,7 @@
 #include "lcdspi.h"
 #include "i2ckbd.h"
 #include "devfatimg.h"
+#include "trace.h"
 #ifdef CONFIG_WIFI
 #include "wificonf.h"
 #include "devnet.h"
@@ -290,6 +291,8 @@ int plt_dev_ioctl(uarg_t request, char *data)
     if (request == PICOIOC_CARD_SECTOR)
         return card_sector(data);
 #endif
+    if (request >= PICOIOC_OPEN_LINE && request <= PICOIOC_TRACE_READ)
+        return trace_ioctl(request, data);
 #ifdef CONFIG_FLASH_PROGRAMS
     if (request == PICOIOC_FLASH_LINE)
         return flashprog_line(data);

@@ -6,6 +6,7 @@
 #include "globals.h"
 #include "psram.h"
 #include "ramdisk.h"
+#include "trace.h"
 
 #undef DEBUG
 
@@ -408,6 +409,27 @@ void clonecurrentprocess(ptptr p)
     #ifdef DEBUG
         kprintf("end clone\n");
     #endif
+}
+
+/* Its first block starts with it. Of who is on a disk we do not know */
+int peek_udata(ptptr p, uint32_t at, uint32_t *to, uint32_t bytes)
+{
+    int slot = get_slot(p);
+    struct mapentry* b = find_block(slot, 0);
+
+    if (b)
+    {
+        memcpy(to, (void*)PROGBASE + (b - allocation_map)*BLOCKSIZE + at, bytes);
+        return 0;
+    }
+    if (swap_dev == SWAP_PSRAM)
+        for (int i=0; i<POOL_BLOCKS; i++)
+            if (pool[i].slot == slot && pool[i].block == 0)
+            {
+                psram_read(i * BLOCKSIZE + at, to, bytes);
+                return 0;
+            }
+    return -1;
 }
 
 uint_fast8_t plt_canswapon(uint16_t devno)

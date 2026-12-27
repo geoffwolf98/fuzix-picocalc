@@ -1,0 +1,10 @@
+COMMAND    PID FILE TYPE      SIZE NAME
+init         1 cwd  dir        512 /
+strace      10 cwd  dir        512 /
+strace      10 0u   char           /dev/tty1
+longname    20 cwd  dir         64 /etc
+longname    20 0u   char           /dev/tty1
+longname    20 2u   char           /dev/tty1
+longname    20 3r   file        72 /etc/passwd
+longname    20 4w   pipe         5 number 77 on 0,0
+longname    20 15r  file      1000 number 99 on 0,0 (removed?)

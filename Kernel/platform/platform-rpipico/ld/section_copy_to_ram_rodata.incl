@@ -56,6 +56,10 @@ SECTIONS
         *protect.S.o(.text.signal_return*)
         *protect.c.o(.text.protect_init*)
 
+        /* strace, lsof and fuser */
+        *trace.c.o(.text.* .rodata.*)
+        *swapper.c.o(.text.peek_udata*)
+
         /* Rare system calls */
         *syscall_other.c.o(.text._umount* .text.do_umount* .text._mount* .text._uadmin* .text._nice* .text._mkdir* .text._rmdir* .text._rename* .text._profil* .text._acct* .text._setpgrp* .text._sched_yield*)
         *syscall_fs3.c.o(.text._flock* .text._uname* .text._ftruncate* .text._link*)

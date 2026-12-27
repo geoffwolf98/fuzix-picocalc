@@ -1,0 +1,19 @@
+.TH LSOF 1 "PicoCalc" "FUZIX"
+.SH NAME
+lsof \- show which programs have which files open
+.SH SYNOPSIS
+.B lsof
+[-n] [-p pid] [file ...]
+.SH DESCRIPTION
+One line for each open file: the program, its number, the number of the file in
+that program with r, w or u for read, write or both, what it is, its size and its
+name. cwd is the directory that the program is in.
+.PP
+.nf
+-n   no names, which it has to look for on the disk
+-p   only this program
+.fi
+.PP
+With files: only who has those open. Only for root.
+.SH SEE ALSO
+fuser, ps, netstat

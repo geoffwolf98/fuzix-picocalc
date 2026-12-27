@@ -33,6 +33,12 @@
 /utils/awk/awk
 /utils/ssh
 /utils/sshd
+/utils/scp
+/utils/scp-build/
+/utils/sftp-server
+/utils/strace
+/utils/lsof
+/utils/fuser
 /utils/ssh-build/
 /utils/sshd-build/
 /utils/bbcbasic

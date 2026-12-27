@@ -134,6 +134,11 @@ extern void isr_nmi(void);
 void sysrq_frozen(struct exception_frame *eh) { nmis++; nmi_pc = eh->pc; }
 void kprintf(const char *f, ...) { }
 void kputs(const char *s) { }
+/* strace is tested in tests/trace */
+uint16_t tracer;
+void trace_enter(void) { }
+void trace_leave(void) { }
+void trace_signal(uint8_t sig) { }
 void panic(char *s) { put(s); quit(1); }
 static uint32_t stack_now(void) { uint32_t sp; asm volatile("mov %0, sp" : "=r"(sp)); return sp; }
 static int on_kernel_stack(void) { uint32_t sp = stack_now(); return sp >= (uint32_t)&udata + sizeof(u_data) && sp < PROGLOAD; }

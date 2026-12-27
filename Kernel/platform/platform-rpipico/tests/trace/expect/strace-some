@@ -1,0 +1,4 @@
+open("/etc/passwd", O_RDONLY) = 3
+open("/none", O_WRONLY|O_APPEND|O_NOCTTY) = -1 (No such file or directory)
+pipe([5, 6]) = 0
+--- SIGALRM ---

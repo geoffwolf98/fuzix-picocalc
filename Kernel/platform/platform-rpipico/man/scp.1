@@ -1,0 +1,26 @@
+.TH SCP 1 "PicoCalc" "FUZIX"
+.SH NAME
+scp \- copy files to and from another computer
+.SH SYNOPSIS
+.B scp
+[-pqr] [-P port] [-i key] from ... to
+.SH DESCRIPTION
+One of the two is on the other computer, written as user@address:file. It asks
+for the password there.
+.PP
+.nf
+scp notes.txt me@192.168.0.5:
+scp me@192.168.0.5:/tmp/hello.c /root
+
+-r   directories with all that is in them
+-p   keep the dates and rights
+-P   another port than 22
+-i   a key to log in with
+.fi
+.PP
+The other way round works as well. On the other computer: scp hello.c
+root@address:/root. wifi shows the address. sshd has to run there, see man sshd.
+.SH NOTES
+This is from OpenSSH, by way of Dropbear.
+.SH SEE ALSO
+ssh, sshd, sftp-server

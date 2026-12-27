@@ -8,6 +8,8 @@ FLASH_PROGRAMS = \
 	utils/sshd \
 	utils/ftpd \
 	utils/ssh \
+	utils/sftp-server \
+	utils/scp \
 	utils/bbcbasic \
 	utils/lua \
 	utils/python \
@@ -21,6 +23,8 @@ FLASH_PROGRAMS = \
 	utils/vi \
 	utils/less \
 	utils/top \
+	utils/strace \
+	utils/lsof \
 	utils/lowbat \
 	../../../Applications/MWC/cmd/find \
 	../../../Applications/util/init \

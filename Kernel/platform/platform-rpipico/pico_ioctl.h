@@ -57,6 +57,39 @@ struct card_sector {
 	uint32_t lba;
 	uint8_t data[512];
 };
+/* These three only for root. The next open file, from index on. ENOENT: no more */
+#define PICOIOC_OPEN_LINE 0x000C
+struct open_line {
+	uint32_t index;
+	uint16_t pid, uid;
+	char name[8];
+	int16_t file;		/* -1 for the directory that it is in */
+	uint8_t access;		/* 0 read, 1 write, 2 both */
+	uint8_t shared;		/* how many have it as the same open file */
+	uint16_t dev, ino, mode, rdev;
+	uint32_t size, place;
+};
+/* Follow what a process does. The caller is the tracer or its child. pid 0: stop */
+#define PICOIOC_TRACE_START 0x000D
+struct trace_start {
+	uint16_t pid, tracer;
+	uint32_t follow;	/* its children too */
+};
+/* Waits, and fills in up to TRACE_MOST. Returns how many, 0 when all have ended */
+#define PICOIOC_TRACE_READ 0x000E
+#define TRACE_MOST 9
+#define TRACE_ENTER 0
+#define TRACE_LEAVE 1		/* arg: what it returns, and the error */
+#define TRACE_SIGNAL 2		/* arg: which one goes to its handler */
+struct trace_record {
+	uint16_t pid;
+	uint8_t call, kind;
+	uint32_t time;		/* microseconds, goes round in 71 minutes */
+	uint32_t arg[4];
+	uint16_t lost;		/* records before this one */
+	uint8_t length;		/* of text: a name, or what is read or written */
+	uint8_t text[25];
+};
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2

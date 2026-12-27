@@ -64,6 +64,7 @@ add_executable(fuzix
 	rawflash.c
 	rawuart.c
 	swapper.c
+	trace.c
 	tricks.S
 	core1.c
 	devgpio.c

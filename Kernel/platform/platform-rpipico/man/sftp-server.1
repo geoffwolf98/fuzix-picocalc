@@ -1,0 +1,11 @@
+.TH SFTP-SERVER 1 "PicoCalc" "FUZIX"
+.SH NAME
+sftp-server \- the files of the PicoCalc for sftp and scp
+.SH DESCRIPTION
+sshd starts this when another computer asks for it. There is no need to run it.
+.PP
+On the other computer: sftp root@address, or scp, or a program like WinSCP or
+FileZilla with SFTP as the protocol and 22 as the port. The name and the password
+are those of the PicoCalc, see man sshd.
+.SH SEE ALSO
+sshd, scp, ftpd

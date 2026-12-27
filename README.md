@@ -188,6 +188,8 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `loader` | shut down and go to the multi-boot loader's menu |
 | `off` | shut down and switch the PicoCalc off |
 | `watch` | run a command every two seconds: `watch free` |
+| `strace ls` | show what a program asks of the system, as it does so. `-f` with the programs it starts, `-c` only counts, `-p 23` one that runs already |
+| `lsof`, `fuser file` | who has which files open, and who has this one |
 | `setdate` | set the clock, which stops while the power is off |
 | `selftest` | check the commands, library, kernel and disk, and show the disk speed |
 
@@ -231,7 +233,7 @@ Tab completes the names of commands and files: press it twice to see the choices
   `not its memory: 0x0`. One can still go wrong inside its own memory: 4 KB of stack is
   soon full, and nothing stops it from growing into the program's data.
 - The network is new. FUZIX can not connect to its own address, and there is no
-  `scp`, `sftp` or `telnet` yet.
+  `telnet` yet.
 - There is no job control.
 
 ## For developers

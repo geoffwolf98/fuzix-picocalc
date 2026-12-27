@@ -15,6 +15,7 @@
 #include <kdata.h>
 #include <printf.h>
 #include "globals.h"
+#include "trace.h"
 #ifdef CONFIG_PROTECT
 
 #define MPU_CTRL	(*(volatile uint32_t *)0xE000ED94)
@@ -84,6 +85,8 @@ struct exception_frame *deliver_signal(struct exception_frame *eh)
 		return eh;
 	if ((uint32_t)n < PROGLOAD || (uint32_t)eh > udata.u_ptab->p_top)
 		crash();
+	if (tracer)
+		trace_signal(sig);
 	memset(n, 0, sizeof(*n));
 	n->r0 = sig;
 	n->lr = (uint32_t)signal_return | 1;
@@ -120,10 +123,14 @@ struct exception_frame *program_call(struct exception_frame *eh)
 	udata.u_argn3 = eh->r3;
 	udata.u_insys = 1;
 
+	if (tracer)
+		trace_enter();
 	unix_syscall();
 
 	eh->r0 = udata.u_retval;
 	eh->r1 = udata.u_error;
+	if (tracer)
+		trace_leave();
 	ei();
 	udata.u_insys = 0;
 	return deliver_signal(eh);

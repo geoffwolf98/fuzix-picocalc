@@ -255,6 +255,11 @@ bget utils/battery
 #bget ../../../Applications/netd/htget
 #bget ../../../Applications/netd/ifconfig
 #bget utils/ftpd
+#bget utils/scp
+#bget utils/sftp-server
+#bget utils/strace
+#bget utils/lsof
+#bget utils/fuser
 #bget utils/netstat
 #bget utils/ssh
 #bget utils/sshd
@@ -396,6 +401,11 @@ chmod 0755 battery
 #chmod 0755 htget
 #chmod 0755 ifconfig
 #chmod 0755 ftpd
+#chmod 0755 scp
+#chmod 0755 sftp-server
+#chmod 0755 strace
+#chmod 0755 lsof
+#chmod 0755 fuser
 #chmod 0755 netstat
 #chmod 0755 ssh
 #chmod 0755 sshd
@@ -573,6 +583,11 @@ chmod 0644 levee.1
 #bget man/memhog.1
 #bget man/wifi.1
 #bget man/ftpd.1
+#bget man/scp.1
+#bget man/sftp-server.1
+#bget man/strace.1
+#bget man/lsof.1
+#bget man/fuser.1
 #bget man/netstat.1
 #bget man/sshd.1
 #bget man/bbcbasic.1
@@ -586,6 +601,11 @@ chmod 0644 levee.1
 #chmod 0644 memhog.1
 #chmod 0644 wifi.1
 #chmod 0644 ftpd.1
+#chmod 0644 scp.1
+#chmod 0644 sftp-server.1
+#chmod 0644 strace.1
+#chmod 0644 lsof.1
+#chmod 0644 fuser.1
 #chmod 0644 netstat.1
 #chmod 0644 sshd.1
 #chmod 0644 bbcbasic.1

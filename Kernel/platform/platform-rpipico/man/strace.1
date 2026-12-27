@@ -1,0 +1,29 @@
+.TH STRACE 1 "PicoCalc" "FUZIX"
+.SH NAME
+strace \- show what a program asks of the system
+.SH SYNOPSIS
+.B strace
+[-cfT] [-e call,call] [-o file] command [argument ...]
+.br
+.B strace
+[-cfT] [-e call,call] [-o file] -p pid
+.SH DESCRIPTION
+Each line is one system call: its name, what it was given, and after the = what
+came back. When a program says no more than "error", this often shows which file
+it could not find.
+.PP
+.nf
+-c   no lines, but a table of how many and how long
+-f   the programs that it starts too
+-T   how long each call took, in seconds
+-e   only these calls: strace -e open,stat ls
+-o   write it to a file, not between what the program says
+-p   a program that runs already. Ctrl-C ends the
+     tracing, and the program goes on
+.fi
+.PP
+Only for root, and for one strace at a time. The program is slower meanwhile. Of
+text it shows the first 25 characters. With sshd, on the way that you are logged in
+yourself, use -o: what it shows is something for sshd to do.
+.SH SEE ALSO
+lsof, dmesg, ps

@@ -8,7 +8,7 @@ ARMM0_CPU ?= -mcpu=cortex-m33 -mfloat-abi=soft -mword-relocations
 endif
 include $(FUZIX_ROOT)/Target/rules.$(USERCPU)
 
-UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c battery.c lowbat.c cardcheck.c wifi.c ftpd.c netstat.c bench.c bigtest.c picokeys.c memhog.c less.c selftest.c
+UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c battery.c lowbat.c cardcheck.c wifi.c ftpd.c netstat.c bench.c bigtest.c picokeys.c memhog.c less.c selftest.c strace.c lsof.c fuser.c sftp-server.c
 UTILSBIN = $(UTILS:.c=)
 
 .PHONY: all clean
@@ -22,7 +22,7 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd bbcbasic lua python cc-build/files
+all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python cc-build/files
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -39,6 +39,12 @@ sshd: $(SSHSRC)
 	bash $(SSH)/build.sh server $(CURDIR)/sshd-build
 	cp sshd-build/sshd $@
 	cp sshd-build/sshd.relocs .
+
+scp: $(SSHSRC)
+	rm -rf scp-build
+	bash $(SSH)/build.sh scp $(CURDIR)/scp-build
+	cp scp-build/scp $@
+	cp scp-build/scp.relocs .
 
 # BBC BASIC and Lua
 BBC = $(ROOT)/Applications/bbcbasic
@@ -90,8 +96,8 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o *.relocs awk/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd bbcbasic lua python
-	rm -rf ssh-build sshd-build bbcbasic-build lua-build python-build
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd scp bbcbasic lua python
+	rm -rf ssh-build sshd-build scp-build bbcbasic-build lua-build python-build
 
 cardcheck: fatimg.o
 fatimg.o: ../fatimg.c ../fatimg.h
