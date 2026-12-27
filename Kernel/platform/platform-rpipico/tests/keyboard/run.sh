@@ -22,11 +22,12 @@ typedef int i2c_inst_t;
 #define PICO_ERROR_GENERIC -1
 #define PICO_ERROR_TIMEOUT -2
 uint32_t time_us_32(void);
+#define time_us_64() 0ull
 int i2c_write_timeout_us(i2c_inst_t *m, uint8_t a, const uint8_t *p, size_t n, bool s, unsigned t);
 int i2c_read_timeout_us(i2c_inst_t *m, uint8_t a, uint8_t *p, size_t n, bool s, unsigned t);
 END
 for f in pico/stdio.h pico/platform.h hardware/gpio.h hardware/i2c.h; do : > "$W/$f"; done
-echo "void klog_putc(char c);" > "$W/klog.h"
+echo "void klog_putc(char c); void log_when(uint32_t s);" > "$W/klog.h"
 cp ../../i2ckbd.c ../../i2ckbd.h ../../sysrq.c ../../sysrq.h "$W"
 ${CC:-cc} -w -g -O1 -fsanitize=address,undefined -I"$W" kbd.c "$W/i2ckbd.c" -o "$W/kbd" || exit 2
 "$W/kbd" || exit 1

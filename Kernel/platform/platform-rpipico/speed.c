@@ -25,6 +25,7 @@
 #include "psram.h"
 #include "i2ckbd.h"
 #include "sdspeed.h"
+#include "klog.h"
 extern void sd_spi_clock(bool go_fast);
 #include "speed.h"
 
@@ -230,6 +231,7 @@ static int change(uint_fast8_t mhz)
 			(int)((t & QMI_M0_TIMING_RXDELAY_BITS) >> QMI_M0_TIMING_RXDELAY_LSB));
 		if (mhz == FAST)
 			kprintf(" of %x", (int)good);
+		log_when(time_us_64() / 1000000);
 		kputs("\n");
 	}
 	return r;

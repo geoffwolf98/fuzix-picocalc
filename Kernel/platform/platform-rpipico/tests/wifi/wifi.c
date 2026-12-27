@@ -21,6 +21,7 @@ static struct wifi_status s;
 static char text[2000]; static uint32_t secs;
 void log_text(const char *p, int max) { strncat(text, p, max); }
 void log_num(unsigned n) { sprintf(text + strlen(text), "%u", n); }
+void log_when(uint32_t s) { sprintf(text + strlen(text), ", %u:%02u:%02u after the start", s / 3600, s / 60 % 60, s % 60); }
 static int run(int seconds) { int j = joins, i; for (i = 0; i < seconds * 10; i++) { now += 100001; wifi_poll(); wifi_get_link(&s); wifi_log(&s, secs + i / 10); } secs += seconds; wifi_get_link(&s); return joins - j; }
 #define OK(c) do { if (!(c)) { bad++; printf("FAIL  line %d: %s, state %d, joins %d\n", __LINE__, #c, (int)s.state, joins); } } while (0)
 int main(void) {

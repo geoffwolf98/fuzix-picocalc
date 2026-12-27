@@ -4,25 +4,14 @@
 
 extern void log_text(const char *p, int max);
 extern void log_num(unsigned n);
-
-static void log_two(unsigned n)
-{
-	if (n < 10)
-		log_text("0", 1);
-	log_num(n);
-}
+extern void log_when(uint32_t seconds);
 
 static void line(const char *what, uint32_t now, int32_t signal)
 {
 	log_text("Wi-Fi: ", 99);
 	log_text(what, 99);
-	log_text(", ", 99);
-	log_num(now / 3600);
-	log_text(":", 1);
-	log_two(now / 60 % 60);
-	log_text(":", 1);
-	log_two(now % 60);
-	log_text(" after the start, signal ", 99);
+	log_when(now);
+	log_text(", signal ", 99);
 	if (signal < 0) {
 		log_text("-", 1);
 		signal = -signal;

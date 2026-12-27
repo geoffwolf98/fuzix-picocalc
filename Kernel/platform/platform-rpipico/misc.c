@@ -61,6 +61,25 @@ void log_num(unsigned n)
     klog_putc('0' + n % 10);
 }
 
+static void log_two(unsigned n)
+{
+    if (n < 10)
+        klog_putc('0');
+    log_num(n);
+}
+
+/* Seconds since the start */
+void log_when(uint32_t s)
+{
+    log_text(", ", 2);
+    log_num(s / 3600);
+    klog_putc(':');
+    log_two(s / 60 % 60);
+    klog_putc(':');
+    log_two(s % 60);
+    log_text(" after the start", 99);
+}
+
 /* Only to the log, and not all the time: who tries again may do so in a loop */
 void no_process(void)
 {

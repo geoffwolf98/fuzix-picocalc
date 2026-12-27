@@ -528,7 +528,9 @@ static void get_termmodes(const struct ChanSess *chansess) {
 				break;
 
 			case TERMCODE_CONTROLCHAR:
-				termio.c_cc[termcode->mapcode] = value;
+				/* 255 is "no such key" (RFC 4254). For FUZIX that is 0, and
+				 * 255 would be a time limit: VEOL and VTIME are one */
+				termio.c_cc[termcode->mapcode] = value == 255 ? 0 : value;
 				break;
 
 			case TERMCODE_INPUT:

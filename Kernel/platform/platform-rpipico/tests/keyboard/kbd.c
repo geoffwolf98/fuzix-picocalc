@@ -22,6 +22,7 @@ static int asked, fail, early, head, tail, queue[64];
 
 uint32_t time_us_32(void) { return now; }
 void klog_putc(char c) { }
+void log_when(uint32_t s) { }
 bool sysrq_key(uint_fast8_t s, uint_fast8_t k, bool c, bool h) { return false; }
 void sysrq_let_go(void) { }
 

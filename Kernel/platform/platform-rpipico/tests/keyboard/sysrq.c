@@ -13,6 +13,7 @@ static char said[4000];
 
 uint32_t time_us_32(void) { return now; }
 void klog_putc(char c) { }
+void log_when(uint32_t s) { }
 static void say(const char *p) { strncat(said, p, sizeof(said) - strlen(said) - 1); }
 static void restart_now(void) { restarts++; sysrq_let_go(); }
 

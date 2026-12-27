@@ -91,6 +91,7 @@ static void kbd_log(const char *what, uint16_t reply) {
     for (const char *p = "keyboard: "; *p; p++) klog_putc(*p);
     while (*what) klog_putc(*what++);
     for (int i = 12; i >= 0; i -= 4) klog_putc("0123456789ABCDEF"[(reply >> i) & 15]);
+    log_when(time_us_64() / 1000000);
     klog_putc('\n');
 }
 
@@ -125,7 +126,9 @@ static void kbd_answered(void) {
     failures = resets = keycheck = 0;
     if (lost) {
         lost = 0;
-        for (const char *p = "keyboard: answers again\n"; *p; p++) klog_putc(*p);
+        for (const char *p = "keyboard: answers again"; *p; p++) klog_putc(*p);
+        log_when(time_us_64() / 1000000);
+        klog_putc('\n');
     }
 }
 
