@@ -8,7 +8,6 @@ extern struct graph {
 	int colour, action;
 	int top;			/* first row on the display */
 	int changed;
-	int fd;				/* the terminal to draw on. Not 1: the program is on another */
 	volatile signed char again;	/* all of it has to be sent */
 	unsigned char palette[48];
 } g_;

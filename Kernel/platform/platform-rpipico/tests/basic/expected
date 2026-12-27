@@ -98,26 +98,6 @@ more memory
 |on
 |>QUIT
 cursor 24 0 other codes ['\x1b[0m', '\x1b[?25h', '\x1b[?25l']
---- over ssh
-[99
-|BBC BASIC for FUZIX Console v0.51
-|(C) Copyright R. T. Russell, 2026
-|>MODE 1
-|>PRINT "both"
-|both
-|>GCOL 0,1:CIRCLE FILL 640,400,200
-|>PRINT "abc"
-|abc
-|>PRINT POS;VPOS
-|         06
-|>VDU 5:MOVE 640,900:PRINT "only here":VD
-|U 4
-|>VDU 5:MOVE 640,900:PRINT "only here":VD
-|U 4:PRINT 1
-|         1
-|>
-cursor 15 1 other codes []
-1862037222 307215 screen.ppm
 --- modes
 [99
 text 0

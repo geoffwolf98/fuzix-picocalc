@@ -268,8 +268,7 @@ void svc_c(uint32_t *f)
 		r = nowait && f[2] > 100 ? 100 : f[2];
 		no_room = r < f[2];
 		out((char *)f[1], r);
-		if (JOB->tty != 2)
-			text_since = 1;
+		text_since = 1;
 		break;
 	case 30: /* brk */
 	case 31: /* sbrk */
@@ -282,9 +281,8 @@ void svc_c(uint32_t *f)
 		JOB->brk = n;
 		break;
 	case 2: /* close */
-		if (f[0] < 3 || f[0] == 11) { r = 0; break; }
+		if (f[0] < 3) { r = 0; break; }
 	case 1: /* open */
-		if (call == 1 && JOB->tty == 2 && *(uint32_t *)f[0] == 0x7665642F) { r = 11; break; }	/* /dev... */
 	case 6: /* unlink */
 	case 9: /* lseek */
 		e = file_call(call, f, &r);
@@ -302,8 +300,7 @@ void svc_c(uint32_t *f)
 		r = 0;
 		break;
 	case 29: /* ioctl */
-		/* 2: over ssh, and file 11 is the display of the PicoCalc */
-		if (!JOB->tty || (f[0] > 2 && f[0] != 11) || (JOB->tty == 2 && f[0] < 3 && f[1] == 0x0F44)) { e = 25; break; }
+		if (!JOB->tty || f[0] > 2) { e = 25; break; }
 		if (f[1] == 10) {
 			((uint16_t *)f[2])[0] = 26;
 			((uint16_t *)f[2])[1] = 40;

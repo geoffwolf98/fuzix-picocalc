@@ -73,7 +73,7 @@ void gfx_show (int idle)
 		return ;			/* *REFRESH OFF */
 	if (idle)
 		cursor (1) ;
-	if (!g_.changed && !g_.again && (g_.fd == 1))
+	if (!g_.changed && !g_.again)
 		return ;
 	now = GetTicks () ;
 	if (!idle && (now - shown_at < SHOW_MS))
@@ -145,7 +145,7 @@ void gfx_need (void)
 	fflush (stdout) ;
 	if (!start (8))
 		error (255, errno == ENOMEM ? "No memory for the picture: bbcbasic -m 32" :
-			"No graphics here: only on a PicoCalc, over ssh as root") ;
+			"No graphics here: only on the screen of the PicoCalc") ;
 }
 
 /* Four or fewer colours: only so many count */
@@ -395,7 +395,7 @@ static void define (const unsigned char *b)
 static void beep (void)
 {
 	/* Not to the screen, that would end the picture */
-	ioctl (g_.fd, PICOIOC_BEEP, (void *)BEEP_ONCE) ;
+	ioctl (1, PICOIOC_BEEP, (void *)BEEP_ONCE) ;
 }
 
 /* WIDTH(a$), in units */
@@ -405,7 +405,8 @@ int gfx_width (int n)
 	return n * (mode.cw << (2 + mode.wide)) ;
 }
 
-static int vdu_picture (int code, int data1, int data2)
+/* A code with all that belongs to it. Returns 0 if it is for the text screen */
+int gfx_vdu (int code, int data1, int data2)
 {
 	int vdu = (code >> 8) & 0xFF, i ;
 	unsigned char b[9] ;
@@ -573,7 +574,7 @@ static int vdu_picture (int code, int data1, int data2)
 			    }
 			break ;
 		case 127:
-			vdu_picture (0x0800, 0, 0) ;
+			gfx_vdu (0x0800, 0, 0) ;
 			if (at_point)
 			    {
 				use (3) ;
@@ -607,21 +608,6 @@ static int vdu_picture (int code, int data1, int data2)
 	    }
 	gfx_show (0) ;
 	return 1 ;
-}
-
-/* A code with all that belongs to it. Returns 0 if it is for the text screen. Over ssh
- * the picture is not where one types, so there text is for both */
-int gfx_vdu (int code, int data1, int data2)
-{
-	int vdu = (code >> 8) & 0xFF ;
-
-	if (!vdu_picture (code, data1, data2))
-		return 0 ;
-	if (!gfx_on || (g_.fd == 1) || at_point || (vflags & VDUDIS))
-		return 1 ;
-	if ((vdu >= 32) || ((vdu >= 8) && (vdu <= 13)) || (vdu == 17) || (vdu == 20) || (vdu == 27) || (vdu == 30) || (vdu == 31))
-		return 0 ;
-	return !((vdu == 23) && ((data2 & 0xFF) == 1)) ;
 }
 
 int gfx_cursor (int *x, int *y)

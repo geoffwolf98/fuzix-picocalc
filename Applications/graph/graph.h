@@ -3,7 +3,7 @@
  *
  * The picture is in the memory of the program: 16 colours of your choice, up to 320 by
  * 320. Nothing is seen before g_show(), which sends only what has changed. 0,0 is the
- * left top corner. Over ssh it is the display of the PicoCalc too. What is outside the picture is left out.
+ * left top corner. What is outside the picture is left out.
  */
 #ifndef GRAPH_H
 #define GRAPH_H
@@ -14,7 +14,7 @@
 #define G_XOR 3
 #define G_INVERT 4		/* or the opposite of what is there */
 
-int g_open(int w, int h);	/* 0, or -1: no such screen, or no memory */
+int g_open(int w, int h);	/* 0, or -1: not on this screen, or no memory */
 void g_close(void);		/* the text comes back */
 int g_show(void);		/* 0: done, 1: the other screen is on show, -1: error */
 void g_clear(int colour);
