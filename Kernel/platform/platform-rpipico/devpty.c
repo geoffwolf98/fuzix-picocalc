@@ -18,7 +18,6 @@ struct pty {
 };
 
 static struct pty ptys[NUM_DEV_TTY_PTY];
-volatile uint8_t pty_events;
 
 #define terminal(p) (PTY_FIRST + ((p) - ptys))
 
@@ -40,7 +39,6 @@ void pty_putc(uint8_t n, uint8_t c)
 
 	if (p->used && (uint16_t)(p->head - p->tail) < RING) {
 		p->ring[p->head++ & (RING - 1)] = c;
-		pty_events++;
 		wakeup(p);
 	}
 	irqrestore(irq);

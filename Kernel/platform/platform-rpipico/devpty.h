@@ -24,7 +24,6 @@ extern int ptm_write(uint_fast8_t minor, uint_fast8_t rawflag, uint_fast8_t flag
 extern int ptm_ioctl(uint_fast8_t minor, uarg_t request, char *data);
 extern uint_fast8_t ptm_can(uint_fast8_t minor);
 
-extern volatile uint8_t pty_events;	/* changes with each byte that can be read */
 
 static inline uint_fast8_t tty_can_read(uint_fast8_t minor)
 {

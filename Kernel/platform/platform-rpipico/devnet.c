@@ -81,66 +81,127 @@ static void update(struct socket *s)
 		s->s_state = SS_CONNECTED;
 }
 
-/* For devnet_wait(): somebody sleeps. Not a count, as who is killed there never
-   comes back to take itself off. Who wakes up and has to wait on sets it again. */
-static uint8_t waiters;
+/*
+ * Those that sleep in devnet_wait(), and for what. The timer looks for them, as each
+ * time one of them runs its memory has to be moved, or even comes from the swap.
+ */
+#define WAITERS 8
+#define WAIT_FILES 6
+static struct waiter {
+	ptptr who;		/* NULL: not in use */
+	inoptr file[WAIT_FILES];	/* all that are no sockets */
+	uint8_t in, out;	/* a bit for each of those */
+	uint8_t files;
+	uint8_t socks;		/* a bit for each socket */
+	uint8_t send;		/* for room to send, too */
+	uint8_t ends;		/* there is a time */
+	uint32_t until;
+} waiter[WAITERS];
+static uint8_t others;		/* for whom there was no place: 20 times a second */
 static uint32_t wait_ticks;
 
-/* Fills in what would not have to wait. Returns how many, or -1 */
-static int now_ready(struct wait_for *w)
+/* Not for sockets. The timer uses it too */
+static uint_fast8_t file_can(inoptr ino)
+{
+	switch (getmode(ino)) {
+	case MODE_R(F_PIPE):
+		return (ino->c_node.i_size || !ino->c_writers ? NET_CAN_READ : 0) |
+			(ino->c_node.i_size < 4096 || !ino->c_readers ? NET_CAN_WRITE : 0);
+	case MODE_R(F_CDEV):
+		if (major(ino->c_node.i_addr[0]) == 2 && !tty_can_read(minor(ino->c_node.i_addr[0])))
+			return NET_CAN_WRITE;
+		if (major(ino->c_node.i_addr[0]) == PTY_MAJOR)
+			return ptm_can(minor(ino->c_node.i_addr[0]));
+	}
+	return NET_CAN_READ | NET_CAN_WRITE;
+}
+
+/* Fills in what would not have to wait. Returns how many, or -1. x is told what to
+   look for, if it is there, and has more files than it can hold if it cannot */
+static int now_ready(struct wait_for *w, struct waiter *x)
 {
 	uint16_t in = w->in, out = w->out;
-	uint_fast8_t fd, can;
+	uint_fast8_t fd, can, i, o, s;
 	int n = 0;
 	inoptr ino;
 
 	w->in = w->out = 0;
+	if (x)
+		x->in = x->out = x->files = x->socks = x->send = 0;
 	for (fd = 0; fd < UFTSIZE; fd++) {
-		if (!((in | out) >> fd & 1))
+		i = in >> fd & 1;
+		o = out >> fd & 1;
+		if (!(i | o))
 			continue;
 		ino = getinode(fd);
 		if (ino == NULLINODE)
 			return -1;
-		can = NET_CAN_READ | NET_CAN_WRITE;
-		switch (getmode(ino)) {
-		case MODE_R(F_SOCK):
-			can = ask(NET_READY, &sockets[ino->c_node.i_addr[0]]);
-			break;
-		case MODE_R(F_PIPE):
-			can = (ino->c_node.i_size || !ino->c_writers ? NET_CAN_READ : 0) |
-				(ino->c_node.i_size < 4096 || !ino->c_readers ? NET_CAN_WRITE : 0);
-			break;
-		case MODE_R(F_CDEV):
-			if (major(ino->c_node.i_addr[0]) == 2 && !tty_can_read(minor(ino->c_node.i_addr[0])))
-				can = NET_CAN_WRITE;
-			if (major(ino->c_node.i_addr[0]) == PTY_MAJOR)
-				can = ptm_can(minor(ino->c_node.i_addr[0]));
+		if (getmode(ino) == MODE_R(F_SOCK)) {
+			s = ino->c_node.i_addr[0];
+			can = ask(NET_READY, &sockets[s]);
+			if (x) {
+				x->socks |= 1 << s;
+				x->send |= o;
+			}
+		} else {
+			can = file_can(ino);
+			if (x && x->files < WAIT_FILES) {
+				x->file[x->files] = ino;
+				x->in |= i << x->files;
+				x->out |= o << x->files++;
+			} else if (x)
+				x->files = WAIT_FILES + 1;
 		}
-		if ((in >> fd & 1) && (can & NET_CAN_READ))
+		if (i && (can & NET_CAN_READ))
 			w->in |= 1 << fd, n++;
-		if ((out >> fd & 1) && (can & NET_CAN_WRITE))
+		if (o && (can & NET_CAN_WRITE))
 			w->out |= 1 << fd, n++;
 	}
 	return n;
 }
 
+/* With interrupts off. One whose program was killed there is free again */
+static struct waiter *new_waiter(void)
+{
+	struct waiter *x;
+
+	for (x = waiter; x < waiter + WAITERS; x++)
+		if (!x->who || x->who == udata.u_ptab || x->who->p_wait != x)
+			return x;
+	return NULL;
+}
+
 int devnet_wait(char *data)
 {
 	struct wait_for w, r;
-	uint32_t start = wait_ticks;
+	struct waiter *x;
+	uint32_t start = wait_ticks, ticks = 0;
 	irqflags_t irq;
 	int n;
 
 	if (uget(data, &w, sizeof(w)))
 		return -1;
+	if (w.wait >= 0)
+		ticks = (uint32_t)w.wait / 1000 * TICKSPERSEC + (uint32_t)w.wait % 1000 * TICKSPERSEC / 1000;
 	for (;;) {
 		r = w;
 		irq = di();
-		n = now_ready(&r);
-		if (n || (w.wait >= 0 && wait_ticks - start >= (uint32_t)w.wait * TICKSPERSEC / 1000))
+		x = new_waiter();
+		n = now_ready(&r, x);
+		if (n || (w.wait >= 0 && wait_ticks - start >= ticks))
 			break;
-		waiters = 1;
-		n = psleep_flags(&waiters, 0);
+		if (x && x->files <= WAIT_FILES) {
+			x->ends = w.wait >= 0;
+			x->until = start + ticks;
+			x->who = udata.u_ptab;
+			n = psleep_flags(x, 0);
+			/* Once awake its place may have gone to another already */
+			if (x->who == udata.u_ptab)
+				x->who = NULL;
+		} else {
+			others = 1;
+			n = psleep_flags(&others, 0);
+		}
 		if (n)
 			break;		/* a signal */
 		irqrestore(irq);
@@ -151,31 +212,46 @@ int devnet_wait(char *data)
 	return n;
 }
 
-/* Wakes them for a key or something from the network, and 20 times a second for
-   pipes and the time. Not more often: they may have to come back from the swap. */
-static void wake_waiters(uint_fast8_t wake)
+static bool to_wake(struct waiter *x, uint_fast8_t changed)
 {
-	static uint_fast8_t before, turn;
-	uint_fast8_t keys = pty_events, i;
+	uint_fast8_t i, can;
+
+	/* Room to send can come from any socket, or from memory that is free again */
+	if ((x->socks & changed) || (x->send && (changed || wait_ticks % (TICKSPERSEC / 20) == 0)))
+		return true;
+	if (x->ends && (int32_t)(wait_ticks - x->until) >= 0)
+		return true;
+	for (i = 0; i < x->files; i++) {
+		can = file_can(x->file[i]);
+		if (((x->in >> i & 1) && (can & NET_CAN_READ)) || ((x->out >> i & 1) && (can & NET_CAN_WRITE)))
+			return true;
+	}
+#ifndef NET_TEST
+	/* To be safe, should a change ever be missed */
+	if (wait_ticks % (TICKSPERSEC * 5) == 0)
+		return true;
+#endif
+	return false;
+}
+
+/* changed: a bit for each socket where something happened */
+static void wake_waiters(uint_fast8_t changed)
+{
+	struct waiter *x;
 
 	wait_ticks++;
-	if (!waiters)
-		return;
-	for (i = 1; i <= NUM_DEV_TTY; i++)
-		keys += (uint8_t)(uint32_t)ttyinq[i].q_tail;
-	if (keys != before || ++turn >= TICKSPERSEC / 20)
-		wake = 1;
-	if (wake) {
-		before = keys;
-		turn = 0;
-		waiters = 0;
-		wakeup(&waiters);
+	for (x = waiter; x < waiter + WAITERS; x++)
+		if (x->who && x->who->p_wait == x && to_wake(x, changed))
+			wakeup(x);
+	if (others && (changed || wait_ticks % (TICKSPERSEC / 20) == 0)) {
+		others = 0;
+		wakeup(&others);
 	}
 }
 
 void devnet_tick(void)
 {
-	uint_fast8_t wake = 0;
+	uint_fast8_t changed = 0;
 	static uint32_t old_state;
 	struct wifi_status w;
 	struct socket *s;
@@ -184,9 +260,9 @@ void devnet_tick(void)
 		if (s->s_state != SS_UNUSED && seen[s->s_num] != net_state[s->s_num].changes) {
 			update(s);
 			poke(s->s_num);
-			wake = 1;
+			changed |= 1 << s->s_num;
 		}
-	wake_waiters(wake);
+	wake_waiters(changed);
 	wifi_get_link(&w);
 	if (w.state != old_state) {
 		if (w.state == WIFI_UP)

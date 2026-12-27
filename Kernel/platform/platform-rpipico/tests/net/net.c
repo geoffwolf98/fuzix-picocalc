@@ -36,10 +36,10 @@ uint_fast8_t getmode(inoptr i) { return (i->c_node.i_mode & F_MASK) >> 8; }
 usize_t valaddr_r(const uint8_t *p, usize_t n) { return n; }
 usize_t valaddr(const uint8_t *p, usize_t n, uint_fast8_t w) { return n; }
 usize_t valaddr_w(const uint8_t *p, usize_t n) { return n; }
-void wakeup(void *p) {}
+static struct p_tab me; static void *asleep;
+void wakeup(void *p) { if (p == asleep) { asleep = 0; me.p_wait = 0; } }
 void ssig(ptptr p, uint_fast8_t s) { signals++; }
 bool esuper(void) { return 0; }
-volatile uint8_t pty_events;
 uint_fast8_t ptm_can(uint_fast8_t m) { return 0; }
 void beep_network(void) { beeps++; }
 /* The log of the Wi-Fi has its own test, tests/wifi */
@@ -52,9 +52,13 @@ static int sleeps;
 int psleep_flags(void *p, uint_fast8_t f)
 {
 	if (f & O_NDELAY) { udata.u_error = EAGAIN; return -1; }
-	if (++sleeps > 30000) { printf("asleep for ever\n"); fflush(0); exit(1); }
-	usleep(100);
-	devnet_tick();
+	/* Only until somebody calls wakeup() for it */
+	me.p_wait = asleep = p;
+	do {
+		if (++sleeps > 30000) { printf("asleep for ever\n"); fflush(0); abort(); }
+		usleep(100);
+		devnet_tick();
+	} while (asleep);
 	return 0;
 }
 
@@ -146,6 +150,7 @@ int main(int argc, char **argv)
 	uint8_t buf[2000];
 	int s, c, v, i, n, fds[20], steps = atoi(argv[1]);
 
+	udata.u_ptab = &me;
 	srand(argc > 2 ? atoi(argv[2]) : 1);
 	memset(udata.u_files, NO_FILE, UFTSIZE);
 	netdev_init();
