@@ -503,7 +503,7 @@ int16_t (*func)();
 
 arg_t _signal(void)
 {
-	int16_t retval;
+	arg_t retval;		/* an address */
 	irqflags_t irq;
 	register struct sigbits *sb = udata.u_ptab->p_sig;
 

@@ -226,16 +226,16 @@ of the protection are out of its reach: trying ends it with SIGSEGV and a messag
 
 ## Memory map
 
-For a Pico 2 W with Wi-Fi (`TOTALMEM=336`). The sizes change a little with each version.
+For a Pico 2 W with Wi-Fi (`TOTALMEM=356`). The sizes change a little with each version.
 
 | Address | Size | What |
 |---|---|---|
 | **RAM, 520 KB** | | |
-| `0x20000000` | 53 KB | the kernel's code that has to be fast, or runs while the flash is written |
-| `0x2000D280` | 9 KB | the kernel's data with a value at the start |
-| `0x2000F680` | 336 KB | programs. The one that runs is always at the bottom |
-| `0x20063680` | 111 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
-| `0x2007F4A8` | 3 KB | free |
+| `0x20000000` | 35 KB | the kernel's code that has to be fast, or runs while the flash is written |
+| `0x20008B50` | 5 KB | the kernel's data with a value at the start |
+| `0x20009EE0` | 356 KB | programs. The one that runs is always at the bottom |
+| `0x20062EE0` | 114 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
+| `0x2007F578` | 3 KB | free |
 | `0x20080000` | 8 KB | the stacks of the two cores |
 | **Flash, 4 MB** | | |
 | `0x10000000` | 395 KB | the kernel |

@@ -22,6 +22,7 @@ one from-flash arm/run.py --flash &
 one flash-loader flash/run.py &
 one basic-from-flash sh basic/run.sh --flash &
 one commands ./commands.sh -n 3 library shell commands &
+one jumps sh jumps/run.sh &
 one kernel-and-disk ./commands.sh -n 2 kernel swap disk &
 one psram sh psram/run.sh &
 one swap sh swap/run.sh &

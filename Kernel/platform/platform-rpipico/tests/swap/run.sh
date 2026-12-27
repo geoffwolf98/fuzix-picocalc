@@ -8,7 +8,7 @@ trap 'rm -rf "$W"' EXIT
 sed "/PRIMASK\|cpsi/d; s/uint32_t ps;/uint32_t ps = 0;/" "$K/cpu-armm0/cpu.h" > "$W/cpu.h"
 cp "${SWAPPER:-$P/swapper.c}" "$W/swapper_c.h"
 ${CC:-gcc} -m32 -funsigned-char -w -g -O1 -fno-builtin -fno-stack-protector -no-pie -fno-pic \
-	-DTOTALMEM=${MEM:-336} -DPICO_RP2350=1 $DEFS -I"$W" -I"$P" -I"$K/include" -I"$K/cpu-armm0" -I"$K/platform" \
+	-DTOTALMEM=${MEM:-356} -DPICO_RP2350=1 $DEFS -I"$W" -I"$P" -I"$K/include" -I"$K/cpu-armm0" -I"$K/platform" \
 	-o "$W/swap" swap.c "$K/swap.c" || exit 2
 bad=0
 for mode in psram disk none; do

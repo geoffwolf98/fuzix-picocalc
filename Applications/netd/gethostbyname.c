@@ -32,8 +32,11 @@ static uint8_t addrs[MAXADDRS][4];
 static char *list[MAXADDRS + 1];
 static struct hostent host = { NULL, NULL, AF_INET, 4, list };
 
+/* It is only good for one signal: without another, the second name server that does
+ * not answer in time ended the program */
 static void alarm_handler(int signum)
 {
+	signal(SIGALRM, alarm_handler);
 }
 
 static unsigned int get16(const uint8_t *p)

@@ -546,6 +546,9 @@ static void kernel(void)
 	caught = 0;
 	kill(getpid(), SIGUSR1);
 	result("signal to itself", caught == 1);
+	/* The kernel gave back only half of the address */
+	signal(SIGUSR1, catch);
+	result("signal() tells the old handler", signal(SIGUSR1, SIG_DFL) == catch);
 
 	/* It never makes a system call, so it has to be interrupted */
 	pid = fork();

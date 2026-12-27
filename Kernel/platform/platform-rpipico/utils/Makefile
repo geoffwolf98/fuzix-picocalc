@@ -26,7 +26,7 @@ all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz wget cc-build
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
-SSHSRC = $(SSH)/build.sh $(wildcard $(SSH)/*.h $(SSH)/port/* $(SSH)/src/*.[ch])
+SSHSRC = $(SSH)/build.sh $(wildcard $(SSH)/*.h $(SSH)/port/* $(SSH)/src/*.[ch]) $(ROOT)/Applications/netd/gethostbyname.c
 
 ssh: $(SSHSRC)
 	rm -rf ssh-build

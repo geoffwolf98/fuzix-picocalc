@@ -96,14 +96,40 @@ SECTIONS
         *pico_lwip/*.c.o(.text.* .rodata .rodata.*)
         *pico_async_context/*.c.o(.text.* .rodata .rodata.*)
 
-        /* USB: only when something is plugged in */
+        /* USB */
         *usbdescriptors.c.o(.text.* .rodata.*)
-        *usbd.c.o(.text.tud_rhport_init* .text.configuration_reset* .text.usbd_open_edpt_pair* .text.usbd_edpt_open* .text.process_*)
         *usbd_control.c.o(.text.*)
-        *cdc_device.c.o(.text.cdcd_open* .text.cdcd_control_xfer_cb* .text.cdcd_init* .text.cdcd_reset* .text.cdcd_deinit*)
-        *dcd_rp2040.c.o(.text.dcd_init* .text.dcd_edpt_open* .text.hw_endpoint_init* .text.hw_endpoint_alloc* .text.dcd_edpt_stall* .text.dcd_edpt_clear_stall*)
-        *rp2040_usb.c.o(.text.rp2040_usb_init*)
-        *tusb.c.o(.text.*init*)
+        /* USB: a console over the cable at most, and it is slower than the flash */
+        *usbd.c.o(.text.* .rodata.*)
+        *tusb_fifo.c.o(.text.* .rodata.*)
+        *cdc_device.c.o(.text.* .rodata.*)
+        *dcd_rp2040.c.o(.text.* .rodata.*)
+        *rp2040_usb.c.o(.text.* .rodata.*)
+        *tusb.c.o(.text.* .rodata.*)
+        *core1.c.o(.text.usbconsole_* .text.tud_* .text.console_buf_write*)
+
+        /* The network's side of the kernel: the rest of it is in the flash as well */
+        *devnet.c.o(.text.* .rodata.*)
+        *network.c.o(.text.* .rodata.*)
+        *devpty.c.o(.text.* .rodata.*)
+        *rand.c.o(.text.* .rodata.*)
+
+        /* System calls that wait for something slower, or come once for a program */
+        *syscall_execelf32.c.o(.text.*)
+        *syscall_fs3.c.o(.text.*)
+        *syscall_fs.c.o(.text._pipe* .text._dup* .text._unlink* .text._umask*)
+        *syscall_proc.c.o(.text._fork* .text._kill* .text._signal* .text._sigdisp* .text._waitpid* .text._pause* .text._alarm* .text._times*)
+        *process.c.o(.text.makeproc* .text.doexit*)
+        *filesys.c.o(.text.ch_link* .text.newfile* .text.emptydir* .text.unlinki* .text.i_alloc*)
+        *devsys.c.o(.text.*)
+
+        /* Now and then */
+        *sysrq.c.o(.text.sysrq_key* .text.sysrq_work* .text.sysrq_count* .text.sysrq_let_go*)
+        *klog.c.o(.text.klog_sys_write* .text.klog_flush*)
+        *i2ckbd.c.o(.text.i2c_kbd_*)
+        *fatimg.c.o(.text.fatimg_same_fats* .text.fatimg_shared* .text.map_sum* .text.fatimg_sum* .text.fatimg_intact*)
+        *lcdspi.c.o(.text.term_fonts* .text.term_pixels* .text.lcd_show* .text.SetFont* .text.sb_scroll*)
+        *runtime_init*.c.o(.text.*)
         . = ALIGN(4);
     } > TEXT_STORE
 }
