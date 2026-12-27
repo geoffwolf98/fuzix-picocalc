@@ -51,6 +51,15 @@ arg_t _open(void)
 			i_deref(ino);
 			goto idrop;
 		}
+		/* In the Unix world a creat() of a file with no permissions
+		   still produces a file which you can use so we must
+		   do this test entirely on the existing file side */
+		perm = getperm(ino);
+		if ((r && !(perm & OTH_RD)) || (w && !(perm & OTH_WR))) {
+			udata.u_error = EACCES;
+			i_deref(ino);
+			goto idrop;
+		}
 	} else {
 		/* We hold a reference to the parent possibly */
 		/* The n_open failed */
@@ -74,15 +83,6 @@ arg_t _open(void)
 		    (F_REG | (mode & MODE_MASK & ~udata.u_mask));
 		setftime(ino, A_TIME | M_TIME | C_TIME);
 		wr_inode(ino);
-		perm = getperm(ino);
-
-		/* In the Unix world a creat() of a file with no permissions
-		   still produces a file which you can use so we must
-		   do this test entirely on the existig file side */
-		if ((r && !(perm & OTH_RD)) || (w && !(perm & OTH_WR))) {
-			udata.u_error = EACCES;
-			goto ideref;
-		}
 	}
 	/* However we arrived here we hold a reference to the new inode
 	   and we have dropped the parent reference. The object exists

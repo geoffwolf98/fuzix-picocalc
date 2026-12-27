@@ -518,6 +518,30 @@ static void kernel(void)
 	}
 #endif
 
+#ifndef ON_PC
+	/* open() did not look at who asks, for a file that was there already */
+	st = -1;
+	i = open("/tmp/self.key", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	j = open("/tmp/self.all", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (i != -1 && j != -1 && getuid() == 0) {
+		pid = fork();
+		if (pid == 0) {
+			if (setuid(100))
+				_exit(9);
+			_exit((open("/tmp/self.key", O_RDONLY) != -1) |
+				(open("/tmp/self.key", O_WRONLY) != -1) << 1 |
+				(open("/tmp/self.all", O_RDWR) != -1) << 2 |
+				(open("/tmp/self.all", O_RDONLY) == -1) << 3);
+		}
+		st = pid == -1 ? -1 : child_status(pid);
+		result("a file of root's is closed to others", st == 0);
+	}
+	close(i);
+	close(j);
+	unlink("/tmp/self.key");
+	unlink("/tmp/self.all");
+#endif
+
 	signal(SIGUSR1, catch);
 	caught = 0;
 	kill(getpid(), SIGUSR1);

@@ -55,7 +55,7 @@ static int version(void)
 static int programs(void)
 {
 	struct flash_line l;
-	int fd = open("/dev/sys", O_RDWR, 0);
+	int fd = open("/dev/sys", O_RDONLY, 0);
 	uint32_t code = 0;
 
 	if (fd == -1) {
@@ -79,7 +79,7 @@ static int programs(void)
 
 static int flash(void)
 {
-	int fd = open("/dev/sys", O_RDWR, 0);
+	int fd = open("/dev/sys", O_RDONLY, 0);
 
 	if (fd == -1) {
 		perror("/dev/sys");
