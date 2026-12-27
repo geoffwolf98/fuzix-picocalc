@@ -57,7 +57,8 @@ static int is_clean(const char *path)
 	fd = open(path, O_RDONLY);
 	if (fd == -1)
 		return 0;
-	if (read(fd, &fs, sizeof(fs)) != sizeof(fs)) {
+	/* The superblock is block 1 */
+	if (lseek(fd, 512L, SEEK_SET) != 512L || read(fd, &fs, sizeof(fs)) != sizeof(fs)) {
 		close(fd);
 		return 0;
 	}
@@ -78,8 +79,10 @@ static int perform_fsck(const char *path, uint8_t search, uint8_t only)
 			path = p;
 	}
 	if (aflag) {
-		if (is_clean(path))
+		if (is_clean(path)) {
+			printf("%s is clean.\n", path);
 			return 0;
+		}
 	}
 	/* Only fsck helper we will run - so just exec it */
 	if (only)

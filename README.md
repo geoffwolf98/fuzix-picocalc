@@ -190,6 +190,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `watch` | run a command every two seconds: `watch free` |
 | `strace ls` | show what a program asks of the system, as it does so. `-f` with the programs it starts, `-c` only counts, `-p 23` one that runs already |
 | `lsof`, `fuser file` | who has which files open, and who has this one |
+| `md5sum`, `sha256sum` | checksums, to see if a copy is good. `-c` checks a list of them |
 | `setdate` | set the clock, which stops while the power is off |
 | `selftest` | check the commands, library, kernel and disk, and show the disk speed |
 

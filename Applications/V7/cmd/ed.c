@@ -967,7 +967,11 @@ void init(void)
 	iblock = -1;
 	oblock = -1;
 	ichanged = 0;
+	/* Once more for e, and nobody else needs the name */
+	strcpy(tname, "/tmp/eXXXXXX");
 	tfile = mkstemp(tname);
+	if (tfile != -1)
+		unlink(tname);
 	dot = dol = zero;
 }
 

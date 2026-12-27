@@ -5,9 +5,11 @@ fsck, fsck-fuzix \- check a filesystem
 .B fsck
 [\-a] [device]
 .SH DESCRIPTION
-Looks for mistakes and asks before it repairs them. /etc/rc checks the root at
-each start. Do not check a filesystem that is mounted for writing.
+Looks for mistakes and asks before it repairs them. /etc/rc checks the root with
+\-a at each start. Do not check a filesystem that is mounted for writing.
 .SH OPTIONS
 .TP
 \-a
-repair without asking. Alone, checks all in /etc/fstab
+look only at a disk that was not closed cleanly, and rebuild its list of free
+blocks without asking. It still asks before it changes a file. Alone, checks all
+in /etc/fstab

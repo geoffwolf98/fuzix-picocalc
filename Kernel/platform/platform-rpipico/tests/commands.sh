@@ -40,6 +40,7 @@ for p in tr cut uniq sort sed grep fgrep head tail cat wc cksum rev join comm \
 		rm -f "$W/bin/$p"
 	fi
 done
+${CC:-cc} -m32 -w -O1 -g -fsanitize=address,undefined -funsigned-char -o "$W/bin/md5sum" utils/md5sum.c && ln "$W/bin/md5sum" "$W/bin/sha256sum" || missing="$missing md5sum"
 ln "$W/bin/cp" "$W/bin/mv" && ln "$W/bin/cp" "$W/bin/ln"
 [ -n "$missing" ] && echo "not built here, so this computer's own are used:$missing"
 [ -n "$KEEP" ] && cp -r "$W" "$KEEP"

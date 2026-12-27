@@ -8,7 +8,9 @@
 #include <errno.h>
 #include <signal.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
+#include <proc.h>
 #include "../pico_ioctl.h"
 
 /* What each takes: s its name, S its second one, d a number, o octal, x hex,
@@ -354,6 +356,40 @@ static const char *why(int e)
 		e == ESRCH ? "there is no such process" : strerror(e);
 }
 
+/* The sshd that carries this session: its pid, or 0. To trace that one gives lines,
+   which it has to send, which gives more lines, for ever */
+static uint16_t carrier(void)
+{
+	static struct p_tab_buffer b;
+	int fd = open("/dev/proc", O_RDONLY), size, i, up = 16;
+	uint16_t at = getpid();
+	uint8_t *first = NULL, *want = NULL;
+
+	if (fd == -1)
+		return 0;
+	if (ioctl(fd, 2, (char *)&size) || size > sizeof(b))
+		size = 0;
+	while (size && up--) {
+		lseek(fd, 0L, SEEK_SET);
+		for (i = 0; read(fd, (char *)&b, size) == size; i++) {
+			/* The first is init, its own parent */
+			if (i == 0)
+				first = (uint8_t *)b.p_tab.p_pptr;
+			if (b.p_tab.p_status == P_EMPTY ||
+				(want ? first + i * size != want : b.p_tab.p_pid != at))
+				continue;
+			want = (uint8_t *)b.p_tab.p_pptr;
+			at = b.p_tab.p_pid;
+			break;
+		}
+		if (!want || at <= 1 || strncmp(b.p_tab.p_name, "sshd", 4) == 0 ||
+			strncmp(b.p_tab.p_name, "/bin/ssh", 8) == 0)
+			break;
+	}
+	close(fd);
+	return size && at != 1 && at != getpid() ? at : 0;
+}
+
 static int usage(void)
 {
 	fputs("usage: strace [-cfT] [-e call,call] [-o file] command [argument ...]\n"
@@ -365,6 +401,7 @@ int main(int argc, char *argv[])
 {
 	static struct trace_record r[TRACE_MOST];
 	struct trace_start t;
+	struct stat s;
 	int c, n, i, st, code = 0, begun = 0;
 	pid_t pid = 0;
 
@@ -396,6 +433,11 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 	fcntl(sys, F_SETFD, FD_CLOEXEC);
+	if (t.pid && t.pid == carrier() && (fstat(fileno(o), &s) || !S_ISREG(s.st_mode))) {
+		fprintf(stderr, "strace: process %u is the sshd of this session, and would have to send\n"
+			"what this shows, again and again. Use -o file\n", t.pid);
+		return 1;
+	}
 	t.follow = many;
 	t.tracer = getpid();
 	if (t.pid) {

@@ -260,6 +260,7 @@ bget utils/battery
 #bget utils/strace
 #bget utils/lsof
 #bget utils/fuser
+#bget utils/md5sum
 #bget utils/netstat
 #bget utils/ssh
 #bget utils/sshd
@@ -406,6 +407,8 @@ chmod 0755 battery
 #chmod 0755 strace
 #chmod 0755 lsof
 #chmod 0755 fuser
+#chmod 0755 md5sum
+#ln md5sum sha256sum
 #chmod 0755 netstat
 #chmod 0755 ssh
 #chmod 0755 sshd
@@ -503,6 +506,7 @@ chmod 0755 tty
 chmod 0755 wall
 
 ln vi levee
+ln test [
 
 cd /usr/man/man1
 bget ../../../Applications/levee/levee.1
@@ -588,6 +592,7 @@ chmod 0644 levee.1
 #bget man/strace.1
 #bget man/lsof.1
 #bget man/fuser.1
+#bget man/md5sum.1
 #bget man/netstat.1
 #bget man/sshd.1
 #bget man/bbcbasic.1
@@ -606,6 +611,8 @@ chmod 0644 levee.1
 #chmod 0644 strace.1
 #chmod 0644 lsof.1
 #chmod 0644 fuser.1
+#chmod 0644 md5sum.1
+#ln md5sum.1 sha256sum.1
 #chmod 0644 netstat.1
 #chmod 0644 sshd.1
 #chmod 0644 bbcbasic.1

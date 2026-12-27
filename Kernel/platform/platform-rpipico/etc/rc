@@ -2,7 +2,8 @@ umask 022
 # Smaller text. This clears the screen, so it comes before the messages. Put a # in
 # front of it for the larger text
 font 64
-# After an unclean stop this asks: answer y
+# After an unclean stop this rebuilds the list of free blocks and starts again. It
+# asks only before it changes a file
 fsck -a /
 # Never ask: without a clock, time carries on from the last shutdown.
 # Run setdate by hand to correct it.

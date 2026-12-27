@@ -74,7 +74,13 @@ static const char no_memory[] = { "Not enough memory.\n" };
 static const char mbidir[] = { "Missing block in directory" };
 
 static int dev = 0;
-static struct filesys superblock;
+/* Whole blocks are written from this, also from s_nfree on: keep what is behind
+   it on the disk, and room */
+static union {
+    struct filesys fs;
+    char block[512 + 8];
+} super;
+#define superblock super.fs
 static int dev_fd;
 static int error;
 static int rootfs;
@@ -115,6 +121,17 @@ static int yes_noerror(void)
             *buf = tolower(*buf);
     } while(*buf != 'n' && *buf != 'y');
     return  (*buf == 'y') ? 1 : 0;
+}
+
+/* After an unclean stop these are always asked, and yes loses nothing: with -a
+   there is no need to. What may lose something is still asked. */
+static int yes_safe(void)
+{
+    if (aflag) {
+        puts("yes");
+        return 1;
+    }
+    return yes_noerror();
 }
 
 static int yes(void) {
@@ -203,7 +220,7 @@ int perform_fsck(char *name)
     }
 
     buf = daread(1);
-    memcpy((char *) &superblock, buf, sizeof(struct filesys));
+    memcpy(super.block, buf, 512);
 
     if (superblock.s_fmod == FMOD_DIRTY) {
         puts("Filesystem was not cleanly unmounted.");
@@ -226,7 +243,7 @@ int perform_fsck(char *name)
     }
     printf("Device %u has fsize = %u and isize = %u. Continue? ",
             dev, superblock.s_fsize, superblock.s_isize);
-    if (!yes_noerror())
+    if (!yes_safe())
         return (error |= 32);
 
     linkmap = (int16_t *) calloc(8 * superblock.s_isize, sizeof(int16_t));
@@ -431,7 +448,8 @@ static void pass1(void)
         printf("Free inode count in superblock is %u, should be %u. Fix? ",
                 superblock.s_tinode, icount);
 
-        if (yes()) {
+        if (yes_safe()) {
+            error |= 1;
             superblock.s_tinode = icount;
             dwrite((blkno_t) 1, (char *) &superblock);
         }
@@ -446,7 +464,7 @@ static void pass2(void)
     uint16_t imax = superblock.s_isize;
 
     printf("Rebuild free list? ");
-    if (!yes_noerror())
+    if (!yes_safe())
         return;
 
     error |= 1;

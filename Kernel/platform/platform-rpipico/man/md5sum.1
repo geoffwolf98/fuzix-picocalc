@@ -1,0 +1,30 @@
+.TH MD5SUM 1 "PicoCalc" "FUZIX"
+.SH NAME
+md5sum, sha256sum \- checksum of files, as on other computers
+.SH SYNOPSIS
+.B md5sum
+[file ...]
+.br
+.B md5sum
+\-c list
+.br
+.B sha256sum
+[file ...]
+.br
+.B sha256sum
+\-c list
+.SH DESCRIPTION
+Prints a checksum and the name of each file. The same one on another computer
+means that a copy is good.
+.PP
+With \-c it reads such a list, looks at each file in it, and says OK or FAILED.
+.PP
+md5sum is the faster one. sha256sum also protects against a file that somebody
+changed on purpose.
+.SH EXAMPLES
+.TP
+sha256sum game.c >list
+.TP
+sha256sum \-c list
+.SH SEE ALSO
+cksum, cmp
