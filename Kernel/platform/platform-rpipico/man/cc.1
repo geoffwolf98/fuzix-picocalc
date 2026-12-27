@@ -42,8 +42,8 @@ than 32 labels, or a file with more than 1024 types and variables is refused.
 A program has 4 KB of stack: make large arrays static.
 printf does not know %lld.
 .PP
-There is no memory protection. A program that writes outside of its memory can
-stop the whole machine, so type sync before a first try.
+A program that touches memory outside of its own is stopped, and dmesg says where
+that was. Inside its own memory nothing is checked.
 .SH FILES
 /usr/include, /usr/lib, /usr/lib/cc, and /tmp while it runs
 .SH SEE ALSO
