@@ -17,7 +17,7 @@ def build(d):
     for f in ('include/regexp.h', 'include/regmagic.h', 'libs/regexp.c'):
         shutil.copy(os.path.join(ROOT, 'Library', f), inc)
     exe = os.path.join(d, 'less')
-    r = subprocess.run(['cc', '-w', '-g', '-O1', '-fsanitize=address,undefined', '-funsigned-char', '-I' + inc,
+    r = subprocess.run(['cc', '-w', '-g', '-O1', '-fsanitize=address,undefined', '-funsigned-char', '-D_GNU_SOURCE', '-Dsignal=sysv_signal', '-I' + inc,
         '-o', exe, os.path.join(HERE, '../../utils/less.c'), os.path.join(inc, 'regexp.c')], capture_output=True, text=True)
     if r.returncode: sys.exit(r.stderr[-3000:])
     return exe
@@ -130,6 +130,15 @@ def one(seed, steps, exe):
                 if got != want:
                     return 'seed %d %dx%d %s: last keys %r\n%s\n%s' % (seed, cols, rows, how, done[-6:],
                         '\n'.join('%2d|%s|%s' % (i, a, '' if a == b else ' want |%s|' % b) for i, (a, b) in enumerate(zip(got, want))), v.t.rows()[-1] + v.raw[-900:] * ('rror' in v.raw))
+                if r.random() < .06:
+                    rows, cols = r.choice([x for x in [(24, 40), (12, 41), (8, 20), (26, 80), (60, 250)] if x != (rows, cols)])
+                    v.t = Term(rows, cols); v.t.g = [['#'] * cols for _ in range(rows)]; done.append('%dx%d' % (cols, rows))
+                    fcntl.ioctl(v.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0)); v.idle(.05)
+                    at = m.rows[m.top] if m.rows else (0, True)
+                    m.h, m.c, m.old = rows - 1, cols, None; m.lay()
+                    if at[1] and m.rows: m.top = [i for i, x in enumerate(m.rows) if x[0] == at[0] and x[1]][0]
+                    else: v.key('g'); m.top = 0
+                    continue
                 n = r.choice([0, 0, 0, 0, 1, 2, 3, 7, 50]); c = str(n) if n else ''
                 k = r.random(); H = m.h
                 if k < .3:

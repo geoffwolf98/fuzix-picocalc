@@ -20,6 +20,8 @@
 #include "extern.h"
 #include <stdio.h>
 #include <unistd.h>
+#include <stdlib.h>
+#include <string.h>
 /* read in a file -- return TRUE -- read file
 			    FALSE-- file too big
 */
@@ -39,5 +41,42 @@ int PROC addfile(FILE *f, int start, int endd, int *size)
 
 bool PROC putfile(FILE *f, int start, int endd)
 {
-    write(fileno(f), core+start, endd-start);
+    int n;
+
+    while (start < endd) {
+	n = write(fileno(f), core+start, endd-start);
+	if (n <= 0)
+	    return NO;		/* the disk is full */
+	start += n;
+    }
+    return YES;
 }
+
+#ifdef GROW
+/* Room for that much text and some more, or as it was if there is not so much memory.
+ * NO if there is none at all */
+int make_room(int text)
+{
+    int more = text/4, size;
+    char *p;
+
+    if (corebuf && text < core_size - 1024)
+	return YES;
+    if (more < GROW)
+	more = GROW;
+    if (more > 2*GROW)
+	more = 2*GROW;
+    for (; more >= 1024; more /= 2) {
+	size = text + more;
+	if ((p = realloc(corebuf, size+1+2*COREMARGIN))) {
+	    if (!corebuf)
+		memset(p, 0, COREMARGIN);
+	    memset(p + COREMARGIN + (corebuf ? core_size : 0), 0, size - (corebuf ? core_size : 0) + 1 + COREMARGIN);
+	    corebuf = p;
+	    core_size = size;
+	    return YES;
+	}
+    }
+    return corebuf != 0;
+}
+#endif

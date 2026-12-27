@@ -66,6 +66,8 @@ putback(int start, int *newend)
     int siz, st;
     HANDLE f;
     
+    if (yank.size > 0)
+	make_room(yank.size+bufmax);
     if (yank.size+bufmax < SIZE && yank.size > 0) {
 	*newend = start + yank.size;
 	if (start < bufmax)
@@ -177,6 +179,8 @@ restart:
 	}
 	len = lastp-i;
 	dlen = makedest(dest, i, len, DSIZE);
+	if (dlen >= 0)
+	    make_room(bufmax+dlen);
 	if (dlen >= 0 && bufmax-len+dlen < SIZE
 		      && delete_to_undo(&undo, i, len)) {
 	    modified = TRUE;

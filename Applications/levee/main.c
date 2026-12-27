@@ -278,6 +278,12 @@ long _BLKSIZ = 4096;
 
 void main(int argc, char *argv[])
 {
+#ifdef GROW
+    if (!make_room(0)) {
+	write(2, "vi: no memory\n", 14);
+	exit(1);
+    }
+#endif
     initialize(argc, argv);
 
     diddled = TRUE;	/* force screen redraw when we enter editcore() */

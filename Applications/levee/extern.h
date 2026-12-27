@@ -73,8 +73,10 @@ int uread,			/* reading from the undo stack */
     uwrite;			/* writing to the undo stack */
 			    /* B U F F E R S */
 extern
-char rcb[], *rcp,		/* last modification command */
-     corebuf[];			/* data space */
+char rcb[], *rcp;		/* last modification command */
+#ifndef GROW
+extern char corebuf[];		/* data space */
+#endif
 
 #if WINSIZE
 extern

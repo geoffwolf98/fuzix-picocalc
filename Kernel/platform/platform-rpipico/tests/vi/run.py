@@ -24,7 +24,7 @@ LARGE = [(50, 200), (60, 250), (45, 160), (110, 60), (24, 80)]
 
 def build(src, out):
     r = subprocess.run(['cc', '-w', '-g', '-O1', '-std=gnu89', '-fcommon', '-funsigned-char',
-        '-fsanitize=address', '-DVT52=0', '-DANSI=1', '-DWINSIZE=1', '-DSIZE=12288', '-o', out] + SMALL
+        '-fsanitize=address', '-DVT52=0', '-DANSI=1', '-DWINSIZE=1', '-DSIZE=12288' if out.endswith('old') else '-DGROW=%s' % os.environ.get('GROW', '8192'), '-o', out] + SMALL
         + [os.path.join(src, m + '.c') for m in MODS], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[-3000:])
@@ -256,6 +256,34 @@ def backspaces(exe, one, two):
         os.kill(v.pid, 9); os.waitpid(v.pid, 0)
         return got
 
+def files(exe):
+    """Large files, more text than there was room for, a full disk, and a file too large"""
+    bad = []
+    big = ''.join('%d %s\n' % (i, 'some words ' * (i % 9)) for i in range(4000)) + 'z' * 50000 + '\n'
+    with tempfile.TemporaryDirectory() as d:
+        def go(keys, text='', env={}, args=()):
+            p = os.path.join(d, 'f'); open(p, 'w').write(text); os.environ.update(env)
+            v = Vi(exe, p, 24, 80)
+            for k in env: del os.environ[k]
+            for k in keys: v.key(k); v.idle(.05)
+            time.sleep(.2); v.idle(); s = v.t.rows()[-1]; alive = v.asleep() and 'Sanit' not in v.raw
+            os.kill(v.pid, 9); os.waitpid(v.pid, 0); os.close(v.fd)
+            return open(p).read(), s, alive
+        def ok(what, r, text):
+            if r[0] != text or not r[2]: bad.append('%s: %d and not %d bytes, %r' % (what, len(r[0]), len(text), r[1]))
+        ok('large', go(['itop', '\x1b', 'G', 'Aq', '\x1b', ':w\r'], big), 'top' + big[:-1] + 'q\n')
+        half = big[:90000] + '\n'
+        ok('copy', go(['yG', 'P', ':w\r'], half), half[:-1] + half)    # G is at the end of the last line
+        ok('undo', go(['dG', 'u', ':w\r'], big), big)
+        ok('in the middle', go(['j', 'o'] + ['0123456789' * 40 + '\r'] * 60 + ['end', '\x1b', ':w\r'], 'one\ntwo\nthree\n' * 900), 'one\ntwo\n' + ('0123456789' * 40 + '\n') * 60 + 'end\nthree\n' + 'one\ntwo\nthree\n' * 899)
+        ok('typed', go(['i'] + ['0123456789' * 40 + '\r'] * 60 + ['\x1b', ':w\r']), ('0123456789' * 40 + '\n') * 60)
+        r = go(['x', ':w /dev/full\r'], 'one\n')
+        if 'not saved' not in r[1]: bad.append('full disk: %r' % (r[1],))
+        open(d + '/huge', 'w').write('q' * 1500000)
+        r = go([':e huge\r', ':w!\r'], 'one\n')
+        if os.path.getsize(d + '/huge') != 1500000 or 'part' not in r[1]: bad.append('too large: %r' % (r[1],))
+    return '; '.join(bad)
+
 if __name__ == '__main__':
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     steps = int(sys.argv[2]) if len(sys.argv) > 2 else 60
@@ -266,7 +294,7 @@ if __name__ == '__main__':
         if len(sys.argv) > 3: other = os.path.join(d, 'old'); build(sys.argv[3], other)
         with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as ex:
             out = list(ex.map(lambda s: one(s, steps, exe, other), range(first, first + seeds)))
-        out.append(backspace(exe))
+        out.append(backspace(exe)); out.append(files(exe))
     fails = [o for o in out if o]
     for f in fails[:3]: print(f)
     print('%d runs of %d steps, %d failed' % (seeds, steps, len(fails)))

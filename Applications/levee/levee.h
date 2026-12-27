@@ -346,6 +346,16 @@ extern int LINES, COLS;
 		/* various sizes */
 #define INSSIZE	 ((int)80)		/* Insert string size */
 #define FSIZE	 ((int)39)		/* File string size */
+#ifdef GROW
+/* The buffer is as large as the file, and this much more to type in. make_room() has to
+ * come before a check against SIZE, and not while somebody holds a pointer into core */
+extern int core_size;
+extern char *corebuf;
+extern int make_room(int text);
+# define SIZE	 core_size
+#else
+# define make_room(n)
+#endif
 #ifndef SIZE
 # define SIZE	 ((int)4096)		/* Edit buffer size */
 #endif

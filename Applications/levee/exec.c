@@ -19,6 +19,7 @@
 #include "levee.h"
 #include "extern.h"
 #include <ctype.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -439,6 +440,25 @@ inputf(char *fname, bool newbuf)
 	readonly = NO;
 
     zerostack(&undo);
+#ifdef GROW
+    {	struct stat st;
+
+	if (stat(fname, &st) == 0 && st.st_size < 1000000L) {
+	    if (newbuf) {	/* what was there is not needed */
+		free(corebuf);
+		corebuf = NULL;
+		if (!make_room((int)st.st_size))
+		    make_room(0);
+		if (!corebuf) {
+		    prints("[no memory]");
+		    exit(1);
+		}
+	    }
+	    else
+		make_room(bufmax + (int)st.st_size);
+	}
+    }
+#endif
     if (newbuf) {
 	modified = NO;
 	low = 0;
@@ -474,7 +494,8 @@ inputf(char *fname, bool newbuf)
 	}
 	else {
 	    prints("[overflow]");
-	    readonly = YES;
+	    if (newbuf)			/* after a :read the text is still all there */
+		readonly = YES;
 	}
 	fclose(f);
 	if (newbuf)
@@ -531,6 +552,10 @@ outputf(char *fname)
     bool whole;
     register FILE *f;
     int status;
+    if (readonly && strcmp(fname, filenm) == 0) {	/* not even with a ! */
+	prints("Only a part was read, so it stays as it is");
+	return NO;
+    }
     zerostack(&undo);		/* undo doesn't survive past write */
     if (high < 0)
 	high = (low < 0) ? bufmax : (1+fseekeol(low));
@@ -552,7 +577,7 @@ outputf(char *fname)
 	    return(YES);
 	}
 	else {
-	    prints("[write error]");
+	    prints("[write error] not saved");
 	    unlink(fname);
 	}
     }

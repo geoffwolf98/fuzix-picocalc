@@ -191,7 +191,10 @@ putin(struct undostack *save_undo, int *curp)
 {
     int lump;
     
-    if (popw(&undo,curp) && popw(&undo,&lump) && (bufmax+lump < SIZE)) {
+    if (!popw(&undo,curp) || !popw(&undo,&lump))
+	return FALSE;
+    make_room(bufmax+lump);
+    if (bufmax+lump < SIZE) {
 	moveright(&core[*curp], &core[*curp+lump], bufmax-*curp);
 	insert_to_undo(save_undo, *curp, lump);
 	if (popmem(&undo, *curp, lump))
@@ -221,7 +224,7 @@ fixcore(int *topp)
 	    if (uread < 0)
 		return -1;
 	}
-	*topp = SIZE+1;
+	*topp = 0x7fffffff;
 	curp = -MAGICNUMBER;
 	save_undo.blockp = save_undo.ptr = 0;
 	ok = TRUE;

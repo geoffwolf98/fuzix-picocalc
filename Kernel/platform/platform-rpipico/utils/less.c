@@ -30,6 +30,7 @@ static int tty = -1;
 static struct termios oldterm;
 static int termset;
 static volatile int stopped;		/* Ctrl-C */
+static volatile char resized;
 
 static char **files;			/* the names on the command line */
 static int nfiles, filen;
@@ -89,6 +90,32 @@ static void go(int row)
 
 	sprintf(b, "\033[%d;1H", row + 1);
 	put(b);
+}
+
+/* The window. The last row is for the status */
+static void getsize(void)
+{
+	struct winsize ws;
+
+	if (ioctl(1, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 1 && ws.ws_col > 0) {
+		rows = ws.ws_row;
+		cols = ws.ws_col;
+	}
+	if (rows > MAXROWS)
+		rows = MAXROWS;
+	if (rows < 3)
+		rows = 3;
+	if (cols > MAXCOLS)
+		cols = MAXCOLS;
+	if (cols < 20)
+		cols = 20;
+	rows--;
+}
+
+static void onresize(int sig)
+{
+	resized = 1;
+	signal(SIGWINCH, onresize);
 }
 
 static void restore(void)
@@ -160,6 +187,7 @@ static int soon(void)
 #define PAGEUP	263
 #define PAGEDOWN 264
 #define NOKEY	265
+#define RESIZED	266
 
 static int key(void)
 {
@@ -168,6 +196,10 @@ static int key(void)
 
 	flush();
 	do {
+		if (resized) {
+			resized = 0;
+			return RESIZED;
+		}
 		n = read(tty, &c, 1);
 		if (n < 0 && errno == EINTR) {
 			if (stopped)
@@ -825,7 +857,6 @@ int main(int argc, char *argv[])
 {
 	char line[80], *start = NULL, *p;
 	char temp[] = "/tmp/lessXXXXXX";
-	struct winsize ws;
 	long n;
 	int c, i, bad;
 
@@ -883,19 +914,7 @@ int main(int argc, char *argv[])
 	tty = open("/dev/tty", O_RDONLY);
 	if (tty < 0)
 		tty = 2;
-	if (ioctl(1, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 1 && ws.ws_col > 0) {
-		rows = ws.ws_row;
-		cols = ws.ws_col;
-	}
-	if (rows > MAXROWS)
-		rows = MAXROWS;
-	if (rows < 3)
-		rows = 3;
-	if (cols > MAXCOLS)
-		cols = MAXCOLS;
-	if (cols < 20)
-		cols = 20;
-	rows--;
+	getsize();
 
 	if (onescreen) {
 		off_t o = 0;
@@ -910,6 +929,7 @@ int main(int argc, char *argv[])
 	signal(SIGINT, onsignal);
 	signal(SIGTERM, onsignal);
 	signal(SIGHUP, onsignal);
+	signal(SIGWINCH, onresize);
 	setterm();
 	draw(0);
 	if (start) {
@@ -934,6 +954,17 @@ int main(int argc, char *argv[])
 		}
 		status();
 		c = key();
+		if (c == RESIZED) {
+			off_t o = at[0];
+
+			getsize();
+			put("\033[H\033[J");
+			/* In a long line, rows begin elsewhere now */
+			if (o > 0 && byte(o - 1) != '\n')
+				o = before(o);
+			draw(o);
+			continue;
+		}
 		n = 0;
 		if (c >= '0' && c <= '9') {
 			go(rows);

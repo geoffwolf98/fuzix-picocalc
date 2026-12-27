@@ -76,7 +76,12 @@ HANDLE uread,			/* reading from the undo stack */
 		/* B U F F E R S */
 char rcb[256];			/* last modification command */
 char *rcp;			/* this points at the end of the redo */
+#ifdef GROW
+char *corebuf;			/* data space */
+int core_size;
+#else
 char corebuf[SIZE+1+2*COREMARGIN]; /* data space */
+#endif
 
 struct ybuf yank;		/* last deleted/yanked text */
 

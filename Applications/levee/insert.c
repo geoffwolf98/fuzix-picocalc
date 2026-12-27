@@ -36,6 +36,7 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
     int	len;		/* full insert size */
     bool Dflag;
 
+    make_room(bufmax + 2048);
     if (bufmax > SIZE-INSROOM-2*INSSIZE)	/* no room to work in */
 	return(-1);
 
@@ -96,6 +97,16 @@ insertion(int count, int openflag, int *dp, int *yp, bool visual)
 #endif
     do {				/* Insert loop */
 	Dflag = (cp==0 || core[cp-1]==EOL);
+#ifdef GROW
+	if (endd-cp < GROW/2) {		/* close the gap, and make a larger one */
+	    if (rsize > 0)
+		moveleft(&core[endd], &core[cp], rsize);
+	    make_room(cp+rsize+GROW/2);
+	    endd = SIZE - rsize;
+	    if (rsize > 0)
+		moveright(&core[cp], &core[endd], rsize);
+	}
+#endif
 	do {
 #if WINSIZE
 	    if (painting) {

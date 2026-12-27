@@ -55,6 +55,7 @@ adjuster(bool sleft, int endd, int sw)
 	    ts = DLEnum / tabsize;
 	    ss = DLEnum % tabsize;
 	    adjp = ts+ss+ip;
+	    make_room(bufmax+COLS);
 	    if (bufmax+adjp-np >= SIZE) {
 		noerror = FALSE;	/* no room */
 		break;
@@ -146,6 +147,7 @@ bigreplace(void)
 
     tsiz = lend-curr;
     if (move_to_undo(&undo, curr, tsiz))
+	make_room(bufmax+tsiz+1024);
 	if (SIZE - bufmax > tsiz) {	/* enough room for temp copy? */
 	    moveleft(&core[curr], &core[bufmax],lend-curr);
 #if WINSIZE

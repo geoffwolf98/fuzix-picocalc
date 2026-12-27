@@ -106,7 +106,7 @@ awk/awk: $(AWKOBJ)
 	$(STRIP) $(STRIP_OPT) $@
 
 vi-%.o: $(LEVEE)/%.c $(LEVEE)/levee.h
-	$(CC) $(CFLAGS) $(CCOPTS) -c -DVT52=0 -DANSI=1 -DWINSIZE=1 -DSIZE=12288 -o $@ $<
+	$(CC) $(CFLAGS) $(CCOPTS) -c -DVT52=0 -DANSI=1 -DWINSIZE=1 -DGROW=8192 -o $@ $<
 
 vi: $(LEVEEOBJ)
 	$(LINKER) $(CRT0) $^ -o $@ $(LINKER_OPT) $(LINKER_TAIL)
