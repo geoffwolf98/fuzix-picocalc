@@ -50,6 +50,13 @@ It also uses the PicoCalc's own screen, keyboard, battery reading and SD card sl
   [releases page](https://github.com/geoffwolf98/fuzix-picocalc/releases), or a
   Linux computer to build them.
 
+- If the keys ever stop working while the rest goes on: the keyboard chip in
+  the PicoCalc has firmware of its own, and from version 1.6 it can put this
+  right by itself. `picoctl version` shows which one you have. The
+  [maker's instructions](https://github.com/clockworkpi/PicoCalc/wiki/Setting-Up-Arduino-Development-for-PicoCalc-keyboard)
+  tell how to update it. The switch for it is inside the case, where the screen
+  can come loose: tape it down first.
+
 ## Build
 
 On Debian or Ubuntu:
