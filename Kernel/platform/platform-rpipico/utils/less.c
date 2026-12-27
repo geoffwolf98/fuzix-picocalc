@@ -19,7 +19,7 @@
 #include <regexp.h>
 
 #define MAXROWS	100
-#define MAXCOLS	160
+#define MAXCOLS	250		/* as vi */
 #define BLOCK	512
 #define BLOCKS	4
 #define LONGEST	2000		/* go back at most this far for a line's start,

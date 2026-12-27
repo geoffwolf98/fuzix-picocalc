@@ -116,7 +116,7 @@ class Model:
 
 def one(seed, steps, exe):
     r = random.Random(seed)
-    rows, cols = r.choice([(24, 40), (32, 64), (12, 40), (40, 53), (8, 20), (26, 80)])
+    rows, cols = r.choice([(24, 40), (32, 64), (12, 40), (40, 53), (8, 20), (26, 80), (50, 211), (60, 250)])
     text = makefile(r); m = Model(text, rows, cols); back = False
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'f'); open(p, 'w', newline='', encoding='latin-1').write(text)
