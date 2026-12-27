@@ -100,6 +100,7 @@ int main(void)
 		int c = -1, i;
 		queue[head++ % 64] = none[round];
 		for (i = 0; i < 20 && c == -1; i++) { now += 5000; c = read_i2c_kbd(); }
+		i2c_kbd_ctrl = i2c_kbd_alt = i2c_kbd_shift = 0;	/* let go */
 		if (c != (round < 5 ? -1 : 'x')) { printf("key %x gives %x\n", none[round], c); bad = 1; }
 	}
 	/* It gets stuck, and has to come back by itself */
