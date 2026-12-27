@@ -271,6 +271,7 @@ bget utils/battery
 #bget utils/bbcbasic
 #bget utils/lua
 #bget utils/python
+#bget utils/frotz
 #bget utils/cc-build/cc
 #bget utils/bench
 bget utils/selftest
@@ -420,6 +421,7 @@ chmod 0755 battery
 #chmod 0755 bbcbasic
 #chmod 0755 lua
 #chmod 0755 python
+#chmod 0755 frotz
 #chmod 0755 cc
 #ln ifconfig ipconfig
 #chmod 0755 bench
@@ -893,6 +895,8 @@ chmod 0644 levee.1
 #chmod 0644 fish.6
 #bget man/fortune.6
 #chmod 0644 fortune.6
+#bget man/frotz.6
+#chmod 0644 frotz.6
 #bget man/hamurabi.6
 #chmod 0644 hamurabi.6
 #bget man/invaders.6

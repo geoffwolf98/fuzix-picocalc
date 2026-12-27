@@ -22,7 +22,7 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python cc-build/files
+all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz cc-build/files
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -71,6 +71,15 @@ python: $(PY)/build.sh $(wildcard $(PY)/ports/fuzix/* $(PY)/ports/fuzix/port/*)
 	cp python-build/python $@
 	cp python-build/python.relocs .
 
+# Frotz
+FROTZ = $(ROOT)/Applications/frotz
+
+frotz: $(FROTZ)/build.sh $(wildcard $(FROTZ)/src/* $(FROTZ)/port/*)
+	rm -rf frotz-build
+	sh $(FROTZ)/build.sh $(CURDIR)/frotz-build
+	cp frotz-build/frotz $@
+	cp frotz-build/frotz.relocs .
+
 # The C compiler, with the headers and libraries for the image
 CCOMP = $(ROOT)/Applications/cc
 
@@ -96,8 +105,8 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o *.relocs awk/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd scp bbcbasic lua python
-	rm -rf ssh-build sshd-build scp-build bbcbasic-build lua-build python-build
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd scp bbcbasic lua python frotz
+	rm -rf ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
 
 cardcheck: fatimg.o
 fatimg.o: ../fatimg.c ../fatimg.h

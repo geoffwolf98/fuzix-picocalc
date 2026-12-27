@@ -52,3 +52,5 @@
 /etc/release
 /utils/cc-build/
 __pycache__/
+/utils/frotz
+/utils/frotz-build/

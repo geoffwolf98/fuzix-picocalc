@@ -1,0 +1,61 @@
+.TH FROTZ 6 "PicoCalc" "FUZIX"
+.SH NAME
+frotz \- play text adventures for the Z-machine
+.SH SYNOPSIS
+.B frotz
+[\-m] [\-x] [\-s number] [\-u number] [\-L saved] [story]
+.SH DESCRIPTION
+It plays the games by Infocom, such as Zork, and the many newer ones for the same
+machine. The files end in .z3 to .z8, or .zblorb. No stories come with it: put
+yours in a folder Stories on the SD card. Without a story it lists them.
+.PP
+The end of the name can be left out. As the stories are read from the card while you
+play, they can be larger than the memory.
+.TP
+\-m
+no [MORE] when the screen is full
+.TP
+\-x
+g, x and z are short for again, examine and wait, also in old games
+.TP
+\-s number
+the same random numbers each time
+.TP
+\-u number
+how many turns can be undone, 20 without it
+.TP
+\-L saved
+go on with this saved game
+.SH KEYS
+.TP
+Up, Down
+earlier lines
+.TP
+Ctrl-U
+empty the line
+.TP
+Ctrl-Y
+undo a turn, also in games that know no undo
+.TP
+Esc, then h
+more of them
+.TP
+Ctrl-C
+leave at once, without saving
+.SH SAVED GAMES
+Type save and restore in the game. They are in the folder frotz in your home folder, as
+the SD card can only be read.
+.SH LIMITS
+There are no pictures, sounds and colours. The games with pictures, such as Arthur and
+Journey, can be played as text, but do not look good. If a game asks if this is a
+VT220, answer no.
+.SH EXAMPLES
+.TP
+frotz zork1
+.TP
+frotz \-L zork1 zork1
+.PP
+Frotz is by Stefan Jokisch, David Griffith and others, and free software: GNU General
+Public License 2 or later.
+.SH SEE ALSO
+sd(1), adventures(6)

@@ -1,0 +1,129 @@
+
+Transcript: ON
+Sherlock: The Riddle of the Crown Jewels
+Copyright 1987 Infocom, Inc.
+Sherlock: The Riddle of the Crown Jewels is a trademark of Infocom, Inc.
+Release 26 Interpreter 1 Version F Serial Number 880127
+
+>open mailbox
+[You can play the game from start to finish, solve all the puzzles, get all the
+points, and STILL never need to use the word "mailbox".]
+
+>read leaflet
+[You can play the game from start to finish, solve all the puzzles, get all the
+points, and STILL never need to use the word "leaflet".]
+
+>north
+You start off into the fog, but think better of it when you realize you have no
+light to guide your way.
+
+>east
+You cannot go that way.
+
+>open window
+The window is too high.
+
+>enter house
+The door is not open.
+
+>take all
+[To what are you referring?]
+
+>inventory
+You are wearing:
+  your hat.
+  your coat.
+  a whistle.
+Your pocket contains:
+  a pound note.
+You are holding:
+  a black bag.
+
+>west
+The door is not open.
+
+>examine sword
+You cannot see any sword here.
+
+>take lamp
+The streetlight is too high.
+
+>move rug
+[You can play the game from start to finish, solve all the puzzles, get all the
+points, and STILL never need to use the word "rug".]
+
+>open trap door
+[You don't need to use the word "trap".]
+
+>turn on lamp
+The streetlight is too high.
+
+>down
+You cannot go that way.
+
+>look
+221-B Baker Street
+
+You are standing in the spill of a gas streetlight outside Holmes's house. The
+street disappears into the fog to the north and south. The door to the house is
+to the west.
+
+>wait
+Time passes...
+
+>diagnose
+[What do you want to diagnose?]
+
+>undo
+Warning: @play_sound called but sound resources are missing (PC = d3d9) (will
+ignore further occurrences)
+221-B Baker Street
+
+You are standing in the spill of a gas streetlight outside Holmes's house. The
+street disappears into the fog to the north and south. The door to the house is
+to the west.
+[UNDO completed.]
+
+>jump
+That would not do anything useful.
+
+>xyzzy
+[You don't need to use the word "xyzzy".]
+
+>examine me
+You do not see anything unusual about yourself.
+
+>score
+[You have 0 out of 100 points, which earns you a ranking of Chief Superintendent
+of Scotland Yard.]
+
+>verbose
+[Verbose descriptions]
+
+>south
+You start off into the fog, but think better of it when you realize you have no
+light to guide your way.
+
+>take everything
+[To what are you referring?]
+
+>drop all
+The black bag: Dropped.
+
+>wait
+Time passes...
+
+>ask man about book
+Those things aren't here.
+
+>examine all
+[You cannot refer to more than one object at a time with "examine."]
+
+>unscript
+[Scripting off]
+
+Transcript: OFF
+Sherlock: The Riddle of the Crown Jewels
+Copyright 1987 Infocom, Inc.
+Sherlock: The Riddle of the Crown Jewels is a trademark of Infocom, Inc.
+Release 26 Interpreter 1 Version F Serial Number 880127

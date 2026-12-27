@@ -227,6 +227,10 @@ in as root without a password. See `/etc/inittab` to change that.
 
 Tab completes the names of commands and files: press it twice to see the choices. Log in as `top` to see what is running. There are games in `/usr/games`.
 
+`frotz` plays text adventures: Zork and the others by Infocom, and the many newer ones
+for the same Z-machine. Put the stories in a folder `Stories` on the SD card. `frotz` lists
+them, and `frotz zork1` plays one. No stories come with it.
+
 ## Limits
 
 - A program can use up to 320 KB when swap is in the PSRAM, but only 4 KB of it is
@@ -284,6 +288,9 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   others. See [its licence](Applications/ssh/LICENSE).
 - `bbcbasic` is [BBC BASIC](https://github.com/rtrussell/BBCSDL) by R. T. Russell. See
   [its licence](Applications/bbcbasic/LICENSE).
+- `frotz` is [Frotz](https://gitlab.com/DavidGriffith/frotz) by Stefan Jokisch, David
+  Griffith and others, GNU General Public License 2 or later. See
+  [its licence](Applications/frotz/COPYING).
 - `lua` is [Lua](https://www.lua.org) by PUC-Rio. See
   [its licence](Applications/lua/LICENSE).
 - `python` is [MicroPython](https://github.com/micropython/micropython) by Damien P.

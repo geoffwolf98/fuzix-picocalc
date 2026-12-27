@@ -5,6 +5,7 @@ memory that FUZIX would give them. Needs qemu-system-arm. Build first.
 run.py                     all the tests
 run.py PROGRAM [ARG...]    one program, with standard input
 run.py --tty PROGRAM ...   the same, as if that was typed on a keyboard
+run.py --big ...           with 320 KB of memory, also for a small program
 run.py --flash ...         its code in the flash, where nothing can be written, as
                            flashprogs.py puts it there
 """
@@ -17,7 +18,7 @@ BIG = 320 * 1024 - 1536                 # what a larger program can get
 sys.path.insert(0, P)
 sys.dont_write_bytecode = True
 import flashprogs
-in_flash = False
+in_flash = big = False
 W = tempfile.TemporaryDirectory()
 
 def build():
@@ -29,7 +30,7 @@ def load(path, args, inp, tty=False, files=None):
     f = open(path, "rb").read()
     entry, phoff = struct.unpack_from("<II", f, 24)
     phsize, phnum = struct.unpack_from("<HH", f, 42)
-    space = SPACE if len(f) < 60000 and not files else BIG
+    space = SPACE if len(f) < 60000 and not files and not big else BIG
     m = bytearray(b"\xA5" * space)
     if in_flash:
         text, data, at, end, entry = flashprogs.place(path, flashprogs.FLASH, BASE)
@@ -117,8 +118,11 @@ def awk_tests():
         yield prog, inp, out, int(code)
 
 def main():
-    global in_flash
+    global in_flash, big
     build()
+    if sys.argv[1:2] == ["--big"]:
+        big = True
+        del sys.argv[1]
     if sys.argv[1:2] == ["--flash"]:
         in_flash = True
         del sys.argv[1]

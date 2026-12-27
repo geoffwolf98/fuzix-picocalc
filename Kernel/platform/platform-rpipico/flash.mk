@@ -13,6 +13,7 @@ FLASH_PROGRAMS = \
 	utils/bbcbasic \
 	utils/lua \
 	utils/python \
+	utils/frotz \
 	utils/cc-build/cc \
 	utils/cc-build/cpp \
 	utils/cc-build/cc0 \
