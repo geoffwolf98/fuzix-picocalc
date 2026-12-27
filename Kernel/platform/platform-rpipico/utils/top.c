@@ -66,7 +66,7 @@ int main(int argc, char *argv[])
 		}
 		atexit(restore);
 		t = saved;
-		t.c_lflag &= ~(ICANON | ECHO);
+		t.c_lflag &= ~(ICANON | ECHO | ISIG);	/* ^C as a key: it must not end without restore() */
 		t.c_cc[VMIN] = 0;
 		t.c_cc[VTIME] = 20;	/* wait two seconds for a key */
 		tcsetattr(0, TCSANOW, &t);

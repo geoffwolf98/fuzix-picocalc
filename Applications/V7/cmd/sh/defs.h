@@ -379,6 +379,7 @@ extern void execa(const char **at);
 extern void postclr(void);
 extern void post(int pcsid);
 extern void await(int i);
+extern void fix_terminal(void);
 extern void trim(char *at);
 extern char *mactrim(char *s);
 extern char **scan(int argn);

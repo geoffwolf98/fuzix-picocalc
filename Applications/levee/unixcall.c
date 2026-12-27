@@ -104,6 +104,8 @@ void initcon(void)
 	new.c_iflag &= ~(IXOFF|IXANY|ICRNL|INLCR);
 	new.c_lflag &= ~(ICANON|ISIG|ECHO);
 	new.c_oflag = 0;
+	new.c_cc[VMIN] = 1;	/* a program that was killed can have left others */
+	new.c_cc[VTIME] = 0;
 
 	tcsetattr(0, TCSANOW, &new);	/* terminal setup for editor */
         ioset=1;

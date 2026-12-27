@@ -21,6 +21,7 @@
 #include	<sys/stat.h>
 #include	<setjmp.h>
 #include	<readline/readline.h>
+#include	<termios.h>
 
 UFD output = 2;
 static BOOL beenhere = FALSE;
@@ -58,11 +59,22 @@ const char *complete_builtin(int n)
 }
 #endif
 
+static struct termios sane;	/* the terminal as it was for the last line typed */
+static BOOL have_sane = FALSE;
+
+/* A command was killed: it may not have put the terminal back */
+void fix_terminal(void)
+{
+	if (have_sane)
+		tcsetattr(0, TCSANOW, &sane);
+}
+
 static int line_input(const char *prmpt)
 {
 	register int l;
 	if (!isatty(standin->fdes))
 		return -1;	/* Not a tty */
+	have_sane = !tcgetattr(0, &sane);
 	do {
 		l = rl_edit(standin->fdes, output,
 			prmpt,

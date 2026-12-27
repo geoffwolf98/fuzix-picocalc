@@ -264,6 +264,10 @@ void await(int i)
 		wx |= w;
 	}
 
+#ifdef BUILD_FSH
+	if (wx & 0177)
+		fix_terminal();
+#endif
 	if (wx && flags & errflg)
 		exitsh(rc);
 	exitval = rc;
