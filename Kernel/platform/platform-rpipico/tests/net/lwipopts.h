@@ -1,6 +1,7 @@
 /* The real ones, with a loopback to talk to */
 #include "../../lwipopts.h"
 /* Here the loopback keeps every packet in that memory */
+enum { DEVICE_MEM_SIZE = MEM_SIZE };
 #undef MEM_SIZE
 #define MEM_SIZE 64000
 #define LWIP_HAVE_LOOPIF 1

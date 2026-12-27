@@ -189,6 +189,19 @@ int main(int argc, char **argv)
 	ok(rw(c, "hello", 5, 1) == 5 && rw(v, buf, 100, 0) == 5 && !memcmp(buf, "hello", 5), "one way");
 	ok(rw(v, "you", 3, 1) == 3 && rw(c, buf, 2, 0) == 2 && rw(c, buf + 2, 9, 0) == 1 && !memcmp(buf, "you", 3), "and back, in pieces");
 	i = pump(c, v, 60000); ok(!i, "60 kB both ways"); if (i) printf("pump %d\n", i);
+	{	/* nothing gets through: a byte at a time, and "ready" has to agree with write() */
+		int keys = 0, tries = 0, wrong = 0; long start = ms();
+		slow(c, 0); slow(v, 0); little_memory(1); bad_link(1);
+		while (ms() - start < 1500) {
+			if (ready(0, 1 << c, 0) != 1000 << c) { usleep(500); devnet_tick(); continue; }
+			tries++;
+			if (rw(c, "k", 1, 1) == 1) keys++; else wrong++;
+		}
+		bad_link(0); little_memory(0);
+		for (start = ms(), i = 0; i < keys && ms() - start < 10000; ) { if ((n = rw(v, got[0], 999, 0)) > 0) i += n; usleep(500); devnet_tick(); }
+		slow(c, 1); slow(v, 1); lost_packets = 0;
+		printf("no link: %d bytes taken, %d of %d tries for nothing\n", keys, wrong, tries);
+		ok(i == keys && keys >= 10 && wrong < 20, "ready to write"); }
 	{	/* typing over a bad link: 60 keys, 30 ms apart, and each comes back */
 		long sent[60], worst = 0, sum = 0; int k = 0, back = 0, held = 0, refused = 0; char echo[60]; long start = ms();
 		slow(c, 0); slow(v, 0); bad_link(10);

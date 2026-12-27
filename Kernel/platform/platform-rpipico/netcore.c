@@ -31,6 +31,7 @@ struct conn {
 	uint8_t eof;
 	uint8_t connected;
 	uint8_t shut;		/* nothing more is to be sent */
+	uint8_t no_mem;		/* lwIP refused to take more: wait before the next try */
 	uint8_t listening;
 	int8_t sock;		/* -1 while it waits to be accepted */
 	int8_t error;
@@ -136,6 +137,7 @@ static err_t tcp_went(void *arg, struct tcp_pcb *pcb, u16_t len)
 {
 	(void)pcb;
 	(void)len;
+	((struct conn *)arg)->no_mem = 0;
 	tell(arg);
 	return ERR_OK;
 }
@@ -145,6 +147,7 @@ static err_t tcp_went(void *arg, struct tcp_pcb *pcb, u16_t len)
 static err_t tcp_now_and_then(void *arg, struct tcp_pcb *pcb)
 {
 	tcp_output(pcb);
+	((struct conn *)arg)->no_mem = 0;
 	tell(arg);
 	return ERR_OK;
 }
@@ -402,7 +405,11 @@ static int do_send(struct conn *c, struct net_request *r)
 			n /= 2;		/* maybe there is room for less */
 		}
 		tcp_output(pcb);
-		return n || !r->len ? (int)n : NET_AGAIN;
+		if (n || !r->len)
+			return n;
+		/* do_ready() has to say the same, or who asks it tries for ever */
+		c->no_mem = 1;
+		return NET_AGAIN;
 	}
 	if (n > 1472)
 		return NET_TOOBIG;
@@ -488,7 +495,7 @@ static int do_ready(struct conn *c)
 	if (!c->connected)
 		return 0;
 	return (c->rx || c->eof ? NET_CAN_READ : 0) |
-		(c->shut || (tcp_sndbuf(c->pcb.tcp) && send_room() &&
+		(c->shut || (!c->no_mem && tcp_sndbuf(c->pcb.tcp) && send_room() &&
 		tcp_sndqueuelen(c->pcb.tcp) < TCP_SND_QUEUELEN - 1) ? NET_CAN_WRITE : 0);
 }
 
