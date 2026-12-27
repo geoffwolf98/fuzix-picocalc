@@ -16,6 +16,7 @@
 #include "lcdspi.h"
 #include "i2ckbd.h"
 #include "beep.h"
+#include "pico_ioctl.h"
 #include "pico/multicore.h"
 ////////////////////**************************************fonts
 #define FONT_TABLE_SIZE 16
@@ -528,6 +529,7 @@ struct screen {
     bool cursor_hidden;    // by request
     bool used;             // something was written to it
     bool esc_private;
+    bool picture;          // a program draws on it: the text waits
     enum { TEXT, ESC, VT52_ROW, VT52_COL, SKIP, CSI } term_state;
     uint8_t esc_row;
     uint8_t esc_count;
@@ -593,6 +595,8 @@ static void term_paint(int y1, int y2) {
 
 // Go back this many lines, or forward if negative
 static void sb_scroll(int lines) {
+    if (scr->picture)
+        return;
     int view = scr->sb_view + lines;
     int max = scr->sb_top < SB_LINES - TERM_ROWS ? scr->sb_top : SB_LINES - TERM_ROWS;
 
@@ -823,7 +827,7 @@ static void cursor_draw(bool on) {
 }
 
 static void cursor_tick(void) {
-    if (scr->sb_view || (scr->cursor_hidden && !scr->cursor_on) || --cursor_ticks)
+    if (scr->picture || scr->sb_view || (scr->cursor_hidden && !scr->cursor_on) || --cursor_ticks)
         return;
     cursor_ticks = CURSOR_FLASH;
     cursor_draw(!scr->cursor_on);
@@ -841,6 +845,68 @@ static void term_repaint(void) {
     term_paint(0, LCD_HEIGHT - 1);
 }
 
+static void picture_start(void) {
+    offsetY = 0;
+    HWScroll(0);
+    scr->cursor_on = false;
+    DrawRectangleSPI(0, 0, LCD_WIDTH - 1, LCD_HEIGHT - 1, BLACK);
+}
+
+// The picture of a program, which has checked all its addresses. One row at a time, so
+// that keys and sound do not have to wait: anything can happen to the screen in between.
+int lcd_draw(uint8_t devn, const struct lcd_picture *p) {
+    struct screen *s = &screens[devn - 1];
+    bool begun = false;
+    irqflags_t irq = di();
+    if (!p) {
+        if (s->picture) {
+            scr = s;
+            s->picture = false;
+            term_repaint();
+        }
+        irqrestore(irq);
+        return 0;
+    }
+    if (!s->picture) {
+        scr = s;
+        s->used = s->picture = begun = true;
+        s->sb_view = 0;
+        if (s == shown)
+            picture_start();
+    }
+    irqrestore(irq);
+    for (int y = 0; y < p->h; y++) {
+        int from = 0, to = p->w;
+        const uint8_t *row = p->pixels + y * p->stride;
+        if (p->rows) {
+            from = p->rows[2 * y];
+            if (to > p->rows[2 * y + 1])
+                to = p->rows[2 * y + 1];
+        }
+        if (from >= to)
+            continue;
+        irq = di();
+        if (s != shown || !s->picture) {
+            irqrestore(irq);
+            return 1;
+        }
+        unsigned char *q = LCDBuffer;
+        for (int x = from; x < to; x++) {
+            uint8_t c = p->bits == 8 ? row[x] : x & 1 ? row[x >> 1] & 15 : row[x >> 1] >> 4;
+            const uint8_t *rgb = p->palette + 3 * c;
+            *q++ = rgb[0];
+            *q++ = rgb[1];
+            *q++ = rgb[2];
+        }
+        DefineRegionSPI(p->x + from, p->y + y, p->x + to - 1, p->y + y, 1);
+        spi_write_fast(Pico_LCD_SPI_MOD, LCDBuffer, q - LCDBuffer);
+        spi_finish(Pico_LCD_SPI_MOD);
+        lcd_spi_raise_cs();
+        irqrestore(irq);
+    }
+    return s != shown ? 1 : begun ? 2 : 0;
+}
+
 int lcd_shown(void) {
     return shown - screens + 1;
 }
@@ -852,7 +918,11 @@ void lcd_show(uint8_t devn) {
     irqflags_t irq = di();
     shown->cursor_on = false;
     shown = scr = &screens[devn - 1];
-    term_repaint();
+    if (scr->picture) {
+        picture_start();
+        tty_picture(devn);
+    } else
+        term_repaint();
     irqrestore(irq);
 }
 
@@ -863,6 +933,10 @@ void lcd_putc(uint8_t devn, uint8_t c) {
     irqflags_t irq = di();
     scr = &screens[devn - 1];
     scr->used = true;
+    if (scr->picture) {
+        scr->picture = false;
+        term_repaint();
+    }
     sb_scroll(-SB_LINES); // new output always shows the latest lines
     if (scr->cursor_on)
         cursor_draw(false);
@@ -882,7 +956,7 @@ static void term_reset(const struct term_font *font) {
     scr->sb_top = scr->sb_view = 0;
     scr->term_row = scr->term_col = 0;
     scr->term_state = TEXT;
-    scr->cursor_on = scr->cursor_hidden = false;
+    scr->cursor_on = scr->cursor_hidden = scr->picture = false;
 }
 
 // Change to the text size with this many columns, clearing the screen. The

@@ -9,7 +9,8 @@ rm -f "$O/failed"
 FAST="-O2 -fno-inline-functions -fno-inline-small-functions -ffast-math -fno-finite-math-only -fno-signed-zeros"
 c bbmain src/bbmain.c -Os -Wno-attributes & c bbexec src/bbexec.c $FAST & c bbeval src/bbeval.c $FAST &
 c bbasmb src/bbasmb_arm_v6m.c -Os & c bbdata src/bbdata_arm_32.s & c bbccos src/bbccos.c -Os &
-c port port/port.c -Os & c bbcfuzix port/bbcfuzix.c -Os & c format ../lua/port/format.c -Os & wait
+c port port/port.c -Os & c bbcfuzix port/bbcfuzix.c -Os & c bbcgraph port/bbcgraph.c -Os &
+c graph ../graph/graph.c -O2 & c format ../lua/port/format.c -Os & wait
 [ -e "$O/failed" ] && exit 1
 sh $R/Target/ld-relocs.sh $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/bbcbasic" --gc-sections -u bbc_more_stack \
 	-L$R/Library/libs -lmarmm0 -lcarmm0 -lmarmm0 -lcarmm0 -pie -static -no-dynamic-linker -z max-page-size=4 \

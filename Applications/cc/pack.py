@@ -52,6 +52,18 @@ for n in ("c", "m", "curses", "termcap", "readline"):
     for has, wants in symbols(t).values():
         wanted |= wants
     files.append((t, "lib/lib%s.a" % n))
+# For drawing: Applications/graph
+G = ROOT + "/Applications/graph/"
+subprocess.run(["arm-none-eabi-gcc", *CPU, "-O2", "-w", "-mword-relocations", "-fno-builtin", "-fno-common", "-isystem", ROOT + "/Library/include",
+    "-c", G + "graph.c", "-o", SYS + "/graph.o"], check=True)
+t = SYS + "/lib/libgraph.a"
+if os.path.exists(t):
+    os.remove(t)
+subprocess.run(["arm-none-eabi-ar", "rcs", t, SYS + "/graph.o"], check=True)
+tidy(t)
+for has, wants in symbols(t).values():
+    wanted |= wants
+files += [(t, "lib/libgraph.a"), (G + "graph.h", "include/graph.h"), (G + "rose.c", "lib/graph/rose.c")]
 shutil.copyfile(ROOT + "/Library/libs/crt0_armm0.o", SYS + "/lib/crt0.o")
 tidy(SYS + "/lib/crt0.o")
 files.append((SYS + "/lib/crt0.o", "lib/crt0.o"))

@@ -175,6 +175,41 @@ ttyready_t tty_writeready(uint_fast8_t minor)
     return drv->ready(map->tty);
 }
 
+/* The screen with a picture is on show again */
+void tty_picture(uint8_t devn)
+{
+    for (uint_fast8_t m = 1; m <= NUM_DEV_TTY; m++)
+        if (ttymap[m].tty == devn && ttymap[m].drv == TTYDRV_LCD)
+            sgrpsig(ttydata[m].pgrp, SIGWINCH);
+}
+
+static int draw_ioctl(uint_fast8_t lcd, const uint8_t *data)
+{
+    struct lcd_picture p;
+    usize_t row;
+
+    if (!data)
+        return lcd_draw(lcd, NULL);
+    if (valaddr_r(data, sizeof(p)) != sizeof(p))
+        return -1;
+    memcpy(&p, data, sizeof(p));
+    row = p.bits == 4 ? (p.w + 1) / 2 : p.w;
+    if ((p.bits != 4 && p.bits != 8) || !p.w || !p.h || p.x + p.w > 320 || p.y + p.h > 320
+        || p.stride < row || p.stride > 4096 || ((size_t)p.rows & 1))
+    {
+        udata.u_error = EINVAL;
+        return -1;
+    }
+    row += (p.h - 1) * p.stride;
+    if (valaddr_r(p.pixels, row) != row || valaddr_r(p.palette, 3 << p.bits) != 3 << p.bits
+        || (p.rows && valaddr_r((const uint8_t *)p.rows, 4 * p.h) != 4 * p.h))
+    {
+        udata.u_error = EFAULT;
+        return -1;
+    }
+    return lcd_draw(lcd, &p);
+}
+
 /* Tell getty and the editors about the size of the LCD */
 int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
 {
@@ -183,6 +218,8 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
     {
         if (request == VTSIZE)
             return lcd_text_size(ttymap[m].tty);
+        if (request == PICOIOC_DRAW)
+            return draw_ioctl(ttymap[m].tty, (const uint8_t *)data);
         if (request == PICOIOC_BEEP)
             return beep_ioctl((int)data);
         if (request == PICOIOC_BATTERY)

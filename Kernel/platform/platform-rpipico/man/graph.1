@@ -1,0 +1,56 @@
+.TH GRAPH 1 "PicoCalc" "FUZIX"
+.SH NAME
+graph \- drawing on the screen from C programs
+.SH SYNOPSIS
+.B cc
+\-o prog prog.c \-lgraph
+.SH DESCRIPTION
+With #include <graph.h>. The picture is in the memory of the program, up to 320 by
+320 with 16 colours, and takes 57 KB. 0,0 is the left top corner. Nothing is seen
+before g_show(), which sends what has changed: all of it takes a tenth of a second,
+small changes much less.
+.TP
+g_open(w, h)
+start. Returns \-1 if this is not the screen of the PicoCalc
+.TP
+g_show()
+show what was drawn. Call it now and then also when nothing was: after Ctrl+F1 or
+Ctrl+F2 the display is black until then
+.TP
+g_close()
+the text comes back
+.TP
+g_colour(c), g_palette(c, red, green, blue)
+draw with colour 0 to 15, and what that colour is (0 to 255 each). At first 0 to 7
+are black, red, green, yellow, blue, magenta, cyan and white, and 8 to 15 the same
+but bright
+.TP
+g_action(G_SET)
+or G_OR, G_AND, G_XOR, G_INVERT: together with what is there
+.TP
+g_window(x1, y1, x2, y2)
+draw only in here
+.TP
+g_clear(c), g_plot(x, y), g_point(x, y)
+.TP
+g_line(x1, y1, x2, y2), g_box(x, y, w, h), g_fillbox(x, y, w, h)
+.TP
+g_triangle(x1, y1, x2, y2, x3, y3)
+.TP
+g_circle(x, y, r), g_disc(x, y, r), g_ellipse(x, y, a, b, filled)
+.TP
+g_fill(x, y)
+all that has the colour of x,y and touches it
+.TP
+g_text(x, y, "text"), g_letter(x, y, rows, w, h, back)
+letters of 8 by 8, or your own of up to 8 wide, a byte for each row. back is the
+colour around it, or \-1
+.TP
+g_copy(x, y, w, h, to_x, to_y)
+.PP
+Anything written to the screen ends the picture and shows the text.
+.SH EXAMPLE
+.TP
+cc \-o rose /usr/lib/graph/rose.c \-lgraph \-lm
+.SH SEE ALSO
+cc(1), bbcbasic(1)

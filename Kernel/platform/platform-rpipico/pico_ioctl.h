@@ -135,5 +135,22 @@ struct wifi_status {
 #define BATTERY_CHARGING 128
 #define KEYBOARD_ASK 2		/* the same for the version of the chip's firmware */
 #define KEYBOARD_GET 3		/* 0x16 is 1.6. 0: older, those do not tell */
+/* On a tty: show a picture that the program keeps, in place of the text. With a NULL
+ * the text comes back, as it does when anything is written to the screen. The answer
+ * is 1 if the other screen is on show: SIGWINCH comes when it is this one again, and
+ * then all of it has to be drawn. It is 2 if there was text before: the display was
+ * made black first. The display is 320 by 320, black around the picture */
+#define PICOIOC_DRAW 0x0F44
+struct lcd_picture {
+	uint16_t x, y;		/* where on the display its left top corner is */
+	uint16_t w, h;
+	uint16_t stride;	/* bytes from one row to the next */
+	uint8_t bits;		/* for a pixel: 4 (the left one is high) or 8 */
+	uint8_t spare;
+	const uint8_t *pixels;
+	const uint8_t *palette;	/* 16 or 256 times red, green, blue */
+	const uint16_t *rows;	/* for each row the first pixel to draw, and the one
+				 * after the last. NULL: all of them */
+};
 
 #endif

@@ -86,6 +86,15 @@ unsigned int rnd (void) ;	// Return a pseudo-random number
 // Interpreter entry point:
 int basic (void *, void *, void *) ;
 
+// Declared in bbcgraph.c:
+extern int gfx_on ;
+void gfx_show (int) ;
+void gfx_close (void) ;
+int gfx_cursor (int *, int *) ;
+int gfx_point (int, int, int) ;
+int gfx_letter (int, int) ;
+int gfx_width (int) ;
+
 // Forward references:
 unsigned char osbget (void*, int*) ;
 void osbput (void*, unsigned char) ;
@@ -104,9 +113,10 @@ static volatile int inpqr = 0, inpqw = 0 ;
 // that may take in tenths of a second. How the terminal reads only changes if it must.
 static int is_tty, console, nowait = -1 ;
 
+static struct termios raw ;
+
 static void fill (int tenths)
 {
-	static struct termios raw ;
 	unsigned char b[QSIZE / 2] ;
 	int n, i, room ;
 
@@ -130,8 +140,11 @@ static void fill (int tenths)
 	    {
 		if (nowait != (tenths <= 0))
 		    {
+			// Not with O_NDELAY: the screen is the same open file, and what
+			// does not fit at once would be lost
 			nowait = (tenths <= 0) ;
-			fcntl (STDIN_FILENO, F_SETFL, nowait ? O_NDELAY : 0) ;
+			raw.c_cc[VTIME] = !nowait ;
+			tcsetattr (STDIN_FILENO, TCSANOW, &raw) ;
 		    }
 		n = read (STDIN_FILENO, b, sizeof (b)) ;
 	    }
@@ -236,10 +249,13 @@ int getkey (unsigned char *pkey)
 	return 0 ;
 }
 
-// Get millisecond tick count, in steps of 100:
+// Get millisecond tick count. An older kernel only has steps of 100
 unsigned int GetTicks (void)
 {
 	struct timespec ts ;
+	__ktime_t us ;
+	if (_time (&us, 2) == 0)
+		return (((unsigned long long)us.high << 32) | us.low) / 1000 ;
 	clock_gettime (CLOCK_MONOTONIC, &ts) ;
 	return (unsigned int)ts.tv_sec * 1000 + ts.tv_nsec / 1000000 ;
 }
@@ -345,6 +361,8 @@ void getcsr(int *px, int *py)
 {
 	extern int curcol, currow ;
 	stdin_handler (NULL, NULL) ;
+	if (gfx_cursor (px, py))
+		return ;
 	if (px != NULL) *px = curcol ;
 	if (py != NULL) *py = currow ;
 }
@@ -367,8 +385,7 @@ void quiet (void)
 // Get pixel RGB colour:
 int vtint (int x, int y)
 {
-	error (255, "Sorry, not implemented") ;
-	return -1 ;
+	return gfx_point (x, y, 1) ;
 }
 
 // Get current MODE number:
@@ -380,14 +397,12 @@ int getmodeno (void)
 // Get nearest palette index:
 int vpoint (int x, int y)
 {
-	error (255, "Sorry, not implemented") ;
-	return -1 ;
+	return gfx_point (x, y, 0) ;
 }
 
 int vgetc (int x, int y)
 {
-	error (255, "Sorry, not implemented") ;
-	return -1 ;
+	return gfx_letter (x, y) ;
 }
 
 int osbyte (int al, int xy)
@@ -405,8 +420,7 @@ void osword (int al, void *xy)
 // Get string width in graphics units:
 int widths (unsigned char *s, int l)
 {
-	error (255, "Sorry, not implemented") ;
-	return -1 ;
+	return gfx_width (l) ;
 }
 
 // ADVAL(n)
@@ -469,11 +483,12 @@ heapptr xtrap (void)
 
 	trap () ;
 	now = GetTicks () ;
-	if (now != shown)
+	if (now - shown >= 100)
 	    {
 		shown = now ;
 		fflush (stdout) ;
 	    }
+	gfx_show (0) ;
 	if (timtrp && (now - rang >= (unsigned int)tickperiod))
 	    {
 		rang = now ;
@@ -539,12 +554,15 @@ int oskey (int wait)
 		while (1)
 		    {
 			unsigned char key ;
+			gfx_show (wait > 0) ;
 			trap () ;
 			if (rdkey (&key))
 				return (int) key ;
-			if ((unsigned int)(GetTicks () - start) >= wait * 10)
+			int left = wait * 10 - (int)(GetTicks () - start) ;
+			if (left <= 0)
 				return -1 ;
-			fill (1) ;
+			// A read waits a tenth of a second. What is left after that is spent here
+			fill (left >= 100) ;
 		    }
 	    }
 
@@ -572,6 +590,7 @@ unsigned char osrdch (void)
 	fflush (stdout) ;
 	while (!rdkey (&key))
 	{
+		gfx_show (1) ;
 		fill (1) ;
 		trap () ;
 	}
@@ -742,6 +761,8 @@ void osline (char *buffer)
 
 			case 134:
 				vflags ^= IOFLAG ;
+				if (gfx_on)
+					break ;
 				if (vflags & IOFLAG)
 					printf ("\033[1 q") ;
 				else
@@ -919,8 +940,12 @@ void oswait (int cs)
 	fflush (stdout) ;
 	do
 	    {
+		int left ;
 		trap () ;
-		if ((unsigned int)(GetTicks () - start) < cs)
+		gfx_show (1) ;
+		// The kernel sleeps in tenths of a second. The rest is spent here
+		left = cs - (int)(GetTicks () - start) ;
+		if (left >= 200)
 			usleep (100000) ;
 	    }
 	while ((unsigned int)(GetTicks () - start) < cs) ;
@@ -1437,10 +1462,10 @@ void SystemIO (int flag)
 {
 	struct termios tmp ;
 	fflush (stdout) ;
+	if (flag)
+		gfx_close () ;
 	if (!is_tty)
 		return ;
-	if (nowait == 1)
-		fcntl (STDIN_FILENO, F_SETFL, 0) ;
 	nowait = -1 ;
 	if (flag)
 		tcsetattr (STDIN_FILENO, TCSADRAIN, &orig_termios) ;
@@ -1454,6 +1479,7 @@ void SystemIO (int flag)
 		tmp.c_cc[VMIN] = 0 ;
 		tmp.c_cc[VTIME] = 1 ;
 		tcsetattr (STDIN_FILENO, TCSADRAIN, &tmp) ;
+		raw = tmp ;
 	    }
 }
 
@@ -1513,6 +1539,7 @@ int main (int argc, char* argv[])
 	    }
 	MaximumRAM = 0x50000 ; // brk() says no long before that
 	platform = 1 ;
+	modeno = 7 ;
 	userTOP = userRAM + n ;
 	progRAM = userRAM + PAGE_OFFSET ; // Will be raised if @cmd$ exceeds 255 bytes
 	szCmdLine = progRAM - 0x100 ;     // Must be immediately below default progRAM

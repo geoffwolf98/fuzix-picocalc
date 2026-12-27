@@ -11,7 +11,7 @@ awk '/^void __not_in_flash_func\(spi_write_fast\)/ {
 	!skip { print }
 	/^}/ { skip = 0 }
 	END { exit n != 1 }' ../../lcdspi.c > "$W/lcd.c" || { echo "lcdspi.c has changed"; exit 2; }
-cp ../../lcdspi.h "$W"
+cp ../../lcdspi.h ../../pico_ioctl.h "$W"
 ln -s "$PWD/../../fonts" "$W/fonts"
 ${CC:-cc} -w -g -O1 -DNUM_DEV_TTY_LCD=2 -fsanitize=address,undefined -DSRC='"'"$W/lcd.c"'"' -I"$W" -Istub -o "$W/screen" screen.c || exit 2
 "$W/screen"

@@ -13,6 +13,13 @@ F=; [ "$1" = --flash ] && F=$1
 		echo "--- $i"
 		python3 $HERE/../arm/run.py $F $B -quit $i.bas < /dev/null
 	done
+	echo "--- loop"	# what goes out while a key is looked for must not get lost
+	python3 $HERE/../arm/run.py --big $F --tty $B -quit loop.bas < /dev/null | tail -n 2
+	for i in 1 2 3 4 5; do
+		echo "--- picture $i"	# with KEEP=folder they are there to look at
+		printf '\0 \0 ' | python3 $HERE/../arm/run.py --big --flash --tty $B -quit pic$i.bas
+		echo; cksum screen.ppm; [ -z "$KEEP" ] || mv screen.ppm "$KEEP/pic$i.ppm"
+	done
 	for i in keys1 keys2 keys3; do
 		echo "--- $i"
 		python3 $HERE/../arm/run.py $F --tty $B < $i | python3 -I screen.py | sed "s/^.aaa*\$/|aaa.../" | uniq

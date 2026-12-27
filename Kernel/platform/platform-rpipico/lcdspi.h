@@ -122,6 +122,9 @@ extern int  lcd_text_size(uint8_t devn); // rows << 8 | columns
 extern int  lcd_set_columns(uint8_t devn, int cols);
 extern int  lcd_shown(void); // which one is on the display
 extern void lcd_show(uint8_t devn);
+struct lcd_picture;
+extern int  lcd_draw(uint8_t devn, const struct lcd_picture *p); // 1: not on show, 2: black before
+extern void tty_picture(uint8_t devn); // tell the program to draw it again
 extern void lcd_sleeping(uint8_t devn);
 extern ttyready_t lcd_ready(uint8_t devn);
 

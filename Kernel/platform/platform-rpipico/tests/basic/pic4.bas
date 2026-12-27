@@ -1,0 +1,5 @@
+10 MODE 0:PRINT "80 letters in a row: ";STRING$(59,"m")
+20 PRINT "The quick brown fox jumps over the lazy dog. 0123456789 !#$%&'()*+,-./:;<=>?@"
+30 FOR X=0 TO 1279 STEP 4:DRAW X,500+300*SIN(X/100):NEXT
+40 GCOL 4,1:RECTANGLE FILL 300,200,600,600:GCOL 0,0:ELLIPSE FILL 600,500,100,200
+50 PRINT TAB(0,30);:FOR I=1 TO 4:PRINT "line ";I:NEXT:A=GET

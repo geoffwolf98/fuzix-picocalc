@@ -37,11 +37,41 @@ leave
 bbcbasic /usr/lib/bbcbasic/guess.bas
 a small game
 .TP
+bbcbasic /usr/lib/bbcbasic/shapes.bas
+lines, balls and colours
+.TP
 INSTALL @lib$+"datelib"
 use a library. There are also arraylib, stringlib and fnusing
+.SH GRAPHICS
+On the screen of the PicoCalc, not over ssh. MODE starts them, and so does the first
+MOVE, DRAW, CIRCLE or the like, with MODE 8. Text goes in the same picture.
+.TP
+MODE 1 or 4, 6
+320 by 256 points, 40 letters in a line. 4 colours in MODE 1, else 2
+.TP
+MODE 0 or 3
+the same with small letters, 80 in a line. 2 colours
+.TP
+MODE 2 or 5
+160 by 256 points, 20 letters in a line. 16 colours in MODE 2, 4 in MODE 5
+.TP
+MODE 8
+the whole display: 320 by 320 points, 40 letters in a line, 16 colours
+.TP
+MODE 7
+back to text, which is also how BASIC starts
+.PP
+0,0 is the left bottom corner, and 4 units are one point: so the right top corner is
+1279,1023, or 1279,1279 in MODE 8. All of PLOT, GCOL, COLOUR (also with red, green and
+blue), POINT, TINT, FILL, ORIGIN, VDU 5, 23, 24 and 28 work. Parts of circles are too
+wide in MODE 2 and 5.
+.TP
+*REFRESH OFF, *REFRESH
+show the picture only when told to, so that things that move do not flicker
+.PP
+The picture takes 57 KB. Set HIMEM before MODE if a program needs more memory.
 .SH LIMITS
-This is the version for a terminal: no graphics, sound or mouse, and no SYS.
-TIME goes up in steps of 10. A FN can call itself about 30 times deep, a PROC
+There is no sound, no mouse and no SYS. A FN can call itself about 30 times deep, a PROC
 about 1000 times. [ and ] hold Thumb machine code.
 .PP
 The full manual is at www.bbcbasic.co.uk/bbcsdl/manual

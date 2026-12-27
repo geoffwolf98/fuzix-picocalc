@@ -42,6 +42,7 @@ one sftp sh sftp/run.sh &
 one signals sh signals/run.sh &
 one c-library sh libc/run.sh &
 one basic sh basic/run.sh &
+one drawing sh graph/run.sh &
 one frotz frotz/run.py 150 &
 one python sh python/run.sh &
 one python-from-flash sh python/run.sh --flash &

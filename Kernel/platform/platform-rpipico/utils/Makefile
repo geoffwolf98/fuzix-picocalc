@@ -50,7 +50,7 @@ scp: $(SSHSRC)
 BBC = $(ROOT)/Applications/bbcbasic
 LUA = $(ROOT)/Applications/lua
 
-bbcbasic: $(BBC)/build.sh $(wildcard $(BBC)/src/* $(BBC)/port/*) $(LUA)/port/format.c
+bbcbasic: $(BBC)/build.sh $(wildcard $(BBC)/src/* $(BBC)/port/* $(ROOT)/Applications/graph/*.[ch]) $(LUA)/port/format.c
 	rm -rf bbcbasic-build
 	sh $(BBC)/build.sh $(CURDIR)/bbcbasic-build
 	cp bbcbasic-build/bbcbasic $@
@@ -83,7 +83,7 @@ frotz: $(FROTZ)/build.sh $(wildcard $(FROTZ)/src/* $(FROTZ)/port/*)
 # The C compiler, with the headers and libraries for the image
 CCOMP = $(ROOT)/Applications/cc
 
-cc-build/files: $(CCOMP)/build.sh $(CCOMP)/pack.py $(CCOMP)/Makefile $(wildcard $(CCOMP)/src/* $(CCOMP)/cpp/* $(CCOMP)/include/*) \
+cc-build/files: $(CCOMP)/build.sh $(CCOMP)/pack.py $(CCOMP)/Makefile $(wildcard $(CCOMP)/src/* $(CCOMP)/cpp/* $(CCOMP)/include/* $(ROOT)/Applications/graph/*.[ch]) \
 		$(wildcard $(ROOT)/Library/include/*.h $(ROOT)/Library/include/sys/*.h $(ROOT)/Library/libs/*armm0.[ao])
 	sh $(CCOMP)/build.sh $(CURDIR)/cc-build
 

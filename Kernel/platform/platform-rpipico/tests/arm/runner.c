@@ -35,10 +35,14 @@ static void out(const char *s, uint32_t n)
 }
 
 /* The result goes after the output, for run.py to take off */
+static uint32_t drawn;
+static void save_screen(void);
 static void quit(char kind, uint32_t v)
 {
 	char b[14] = "\n@@", *p = b + 3;
 	int i;
+	if (drawn)
+		save_screen();
 	*p++ = kind;
 	for (i = 28; i >= 0; i -= 4)
 		*p++ = "0123456789abcdef"[v >> i & 15];
@@ -144,7 +148,7 @@ static uint32_t stat_call(char *name, uint8_t *to)
 /* With --tty: a screen of 40 by 26, and a keyboard read with VMIN 0 and VTIME 1.
    A 0 in the input is half a second without a key. Two seconds after the last one
    the program is stopped, if it did not end. */
-static uint32_t nowait, quiet;
+static uint32_t nowait, poll, quiet, no_room;
 
 static int32_t keyboard(char *to, uint32_t size)
 {
@@ -171,9 +175,54 @@ static int32_t keyboard(char *to, uint32_t size)
 		}
 		if (nowait)
 			return -1;
+		if (poll)
+			return 0;
 		if (now - start >= 10)
 			return 0;
 	}
+}
+
+/* The picture on the display, for a program that draws. It is in screen.ppm at the end */
+#define FB ((uint8_t *)0x80000000)
+static uint32_t text_since = 1;
+struct picture {
+	uint16_t x, y, w, h, stride;
+	uint8_t bits, spare;
+	const uint8_t *pixels, *palette;
+	const uint16_t *rows;
+};
+
+static uint32_t draw(const struct picture *p)
+{
+	uint32_t x, y, i, was = text_since;
+
+	if (!p)
+		return 0;
+	if (was)
+		for (i = 0; i < 320 * 320 * 3; i++)
+			FB[i] = 0;
+	text_since = 0;
+	drawn = 1;
+	for (y = 0; y < p->h; y++)
+		for (x = p->rows[2 * y]; x < p->rows[2 * y + 1] && x < p->w; x++) {
+			uint8_t c = p->pixels[y * p->stride + x / 2];
+			c = x & 1 ? c & 15 : c >> 4;
+			for (i = 0; i < 3; i++)
+				FB[((p->y + y) * 320 + p->x + x) * 3 + i] = p->palette[c * 3 + i];
+		}
+	return was ? 2 : 0;
+}
+
+static void save_screen(void)
+{
+	static const char name[] = "screen.ppm", head[] = "P6 320 320 255\n";
+	uint32_t a[3] = { (uint32_t)name, 5, 10 }, h = semi(1, a);
+
+	a[0] = h; a[1] = (uint32_t)head; a[2] = 15;
+	semi(5, a);
+	a[0] = h; a[1] = (uint32_t)FB; a[2] = 320 * 320 * 3;
+	semi(5, a);
+	semi(2, &h);
 }
 
 void svc_c(uint32_t *f)
@@ -213,8 +262,13 @@ void svc_c(uint32_t *f)
 		break;
 	case 8:	/* write */
 		if (f[0] != 2 && (f[0] != 1 || JOB->to)) { e = file_call(call, f, &r); break; }
-		out((char *)f[1], f[2]);
-		r = f[2];
+		/* The screen is the same open file as the keyboard. If that does not wait,
+		   only so much goes out, as over ssh */
+		if (nowait && no_room) { no_room = 0; e = 11; break; }
+		r = nowait && f[2] > 100 ? 100 : f[2];
+		no_room = r < f[2];
+		out((char *)f[1], r);
+		text_since = 1;
 		break;
 	case 30: /* brk */
 	case 31: /* sbrk */
@@ -251,7 +305,9 @@ void svc_c(uint32_t *f)
 			((uint16_t *)f[2])[0] = 26;
 			((uint16_t *)f[2])[1] = 40;
 		}
-		r = 0;
+		if (f[1] >= 2 && f[1] <= 4)	/* c_cc[VMIN] and [VTIME] */
+			poll = !((uint8_t *)f[2])[8] && !((uint8_t *)f[2])[9];
+		r = f[1] == 0x0F44 ? draw((void *)f[2]) : 0;
 		break;
 	case 47: /* fcntl */
 		if (f[0] == 0 && f[1] == 1)

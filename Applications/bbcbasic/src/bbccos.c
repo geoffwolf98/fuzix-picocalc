@@ -271,6 +271,12 @@ void xeqvdu (int code, int data1, int data2)
 		return ;
 	    }
 
+#ifdef FUZIX
+	extern int gfx_vdu (int, int, int) ;
+	if (gfx_vdu (code, data1, data2))
+		return ;
+#endif
+
 	if ((vflags & VDUDIS) && (vdu != 6))
 		return ;
 
@@ -1063,6 +1069,21 @@ void oscli (char *cmd)
 			return ;
 
 		case REFRESH:
+#ifdef FUZIX
+			{
+			extern void gfx_refresh (void) ;
+
+			while (*p == ' ') p++ ;
+			if (((p[0] | 32) == 'o') && ((p[1] | 32) == 'f'))
+				reflag = 1 ;	// only when told to
+			else
+			    {
+				if ((p[0] | 32) == 'o')
+					reflag = 0 ;
+				gfx_refresh () ;
+			    }
+			}
+#endif
 			return ;
 
 		case REN:

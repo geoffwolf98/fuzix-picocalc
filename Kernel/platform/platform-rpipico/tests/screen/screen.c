@@ -13,7 +13,7 @@ void feed(const uint8_t*b,size_t n){ while(n--){uint8_t v=*b++;
 }}
 
 #include <stdlib.h>
-int KEY=-1; static void put(const char*s){for(;*s;s++){if(*s=='\n')lcd_putc(1,'\r');lcd_putc(1,*s);for(int n=rand()%9;n--;)lcd_getc(1);}if(scr->cursor_on&&scr==shown)cursor_draw(false);}
+int KEY=-1,AGAIN; void tty_picture(uint8_t d){AGAIN=d;} static void put(const char*s){for(;*s;s++){if(*s=='\n')lcd_putc(1,'\r');lcd_putc(1,*s);for(int n=rand()%9;n--;)lcd_getc(1);}if(scr->cursor_on&&scr==shown)cursor_draw(false);}
 static int same(void){int bad=0;unsigned char b[64];for(int r=0;r<TERM_ROWS;r++)for(int c=0;c<TERM_COLS;c++)for(int y=0;y<CHAR_H;y++){term_pixels(b,term_line(r-scr->sb_view+SB_LINES)[c],y,GREEN,BLACK);
  for(int x=0;x<CHAR_W;x++)bad+=(b[x*3+1]>0)!=fb[(r*CHAR_H+y+top)%480][c*CHAR_W+x];}
  for(int y=TERM_ROWS*CHAR_H;y<320;y++)for(int x=0;x<320;x++)bad+=fb[(y+top)%480][x];return bad;}
@@ -47,4 +47,18 @@ int main(int argc,char**argv){lcd_init();memset(fb,0,sizeof fb);top=0;static con
   if(i%150==0){scr=shown;if(scr->cursor_on)cursor_draw(false);if(same()){chk("display matches the shown screen",0);break;}}}
  lcd_show(2);KEY='z';int a=lcd_getc(1);chk("hidden gets no keys",a==-1&&lcd_getc(2)=='z');lcd_show(1);lcd_show(9);chk("bad screen",lcd_shown()==1);
  scr=shown;put("\033x\033[H\033[J");lcd_set_columns(1,40);scr=shown;}
+ /* a picture: only on its own screen, only the pixels asked for, and text ends it */
+ {static uint8_t px8[100*120],px4[160*320],pal[768],want[320][320];static uint16_t span[640];struct lcd_picture p={30,40,100,100,120,8,0,px8,pal,span};
+  for(int i=1;i<256;i++)pal[i*3+1]=255; put("some text\n"); int r=0;
+  for(int round=0;round<60;round++){for(int i=0;i<sizeof px8;i++)px8[i]=rand()%2*(rand()%256);if(!round)memset(want,0,sizeof want);
+   for(int y=0;y<100;y++){span[2*y]=rand()%130;span[2*y+1]=rand()%130;for(int x=span[2*y];x<span[2*y+1]&&x<100;x++)want[40+y][30+x]=px8[y*120+x]>0;}
+   p.rows=span;if(round%7==6){p.rows=0;for(int y=0;y<100;y++)for(int x=0;x<100;x++)want[40+y][30+x]=px8[y*120+x]>0;}
+   int q0=lcd_draw(1,&p);r|=q0!=(round?0:2);for(int i=0;i<300;i++)lcd_getc(1);KEY=0xD6;lcd_getc(1);
+   if(memcmp(want,fb,sizeof want)){chk("picture",0);break;}} chk("picture on show",!r&&top==0);
+  AGAIN=0;lcd_show(2);chk("text on the other screen",!same()&&!AGAIN);chk("not on show",lcd_draw(1,&p)==1&&!same());for(char*s="hello";*s;s++)lcd_putc(2,*s);
+  lcd_show(1);int bad=0;for(int y=0;y<320;y++)for(int x=0;x<320;x++)bad+=fb[y][x];chk("back again",AGAIN==1&&!bad);
+  struct lcd_picture q={0,0,319,320,160,4,0,px4,pal,0};for(int i=0;i<sizeof px4;i++)px4[i]=rand();lcd_draw(1,&q);
+  for(int y=0;y<320;y++)for(int x=0;x<320;x++)bad+=fb[y][x]!=(x<319&&(x&1?px4[y*160+x/2]&15:px4[y*160+x/2]>>4)!=0);chk("4 bits",!bad);
+  put("more");chk("text ends it",at(scr->term_row,0,"more")&&!same()&&!scr->picture);lcd_draw(1,&q);lcd_draw(1,0);chk("ended",!scr->picture&&!same());
+  lcd_show(2);lcd_draw(1,&q);lcd_putc(1,'x');scr=shown;chk("ended while hidden",!same());lcd_show(1);chk("and back",AGAIN==1&&!same());}
  chk("bad size refused",lcd_set_columns(1,41)==-1&&TERM_COLS==40); printf("%d failures\n",fails);return fails;}

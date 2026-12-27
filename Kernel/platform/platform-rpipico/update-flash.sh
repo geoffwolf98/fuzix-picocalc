@@ -606,6 +606,8 @@ chmod 0644 levee.1
 #bget man/md5sum.1
 #bget man/netstat.1
 #bget man/sshd.1
+#bget man/graph.1
+#chmod 0644 graph.1
 #bget man/bbcbasic.1
 #bget man/lua.1
 #bget man/python.1
@@ -1096,6 +1098,8 @@ chmod 0644 makeactions
 #chmod 0644 fnusing.bbc
 #bget ../../../Applications/bbcbasic/examples/guess.bas
 #chmod 0644 guess.bas
+#bget ../../../Applications/bbcbasic/examples/shapes.bas
+#chmod 0644 shapes.bas
 #bget ../../../Applications/bbcbasic/examples/sieve.bas
 #chmod 0644 sieve.bas
 #cd /usr/lib
