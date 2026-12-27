@@ -1,6 +1,9 @@
 #include <kernel.h>
 #include <version.h>
 #include <kdata.h>
+#ifdef CONFIG_FATFS
+#include "devfatfs.h"
+#endif
 #include <printf.h>
 
 /*
@@ -336,7 +339,11 @@ arg_t _mount(void)
 
 	dev = (int) sino->c_node.i_addr[0];
 
-	if (!validdev(dev) || d_open(dev, (flags & MS_RDONLY) ? O_RDONLY : O_RDWR)) {
+	if (!validdev(dev) ||
+#ifdef CONFIG_FATFS
+		(dev != FATFS_DEV) &&
+#endif
+		d_open(dev, (flags & MS_RDONLY) ? O_RDONLY : O_RDWR)) {
 		udata.u_error = ENXIO;
 		goto nogood;
 	}
@@ -386,6 +393,13 @@ static int do_umount(uint16_t dev)
 		return -1;
 	}
 
+#ifdef CONFIG_FATFS
+	if (dev == FATFS_DEV && rm) {
+		udata.u_error = EROFS;
+		return -1;
+	}
+#endif
+
 	/* If anything on this file system is open for write then you
 	   can't remount it read only */
 	if ((flags & (MS_RDONLY|MS_REMOUNT)) == (MS_RDONLY|MS_REMOUNT)) {
@@ -419,6 +433,10 @@ static int do_umount(uint16_t dev)
 		}
 	}
 
+#ifdef CONFIG_FATFS
+	/* That one has no superblock, and must never get one */
+	if (dev != FATFS_DEV)
+#endif
 	if (!rm)
 		mnt->m_fs.s_fmod = FMOD_GO_CLEAN;
 
@@ -434,6 +452,10 @@ static int do_umount(uint16_t dev)
 		return 0;
 	}
 
+#ifdef CONFIG_FATFS
+	if (dev == FATFS_DEV)
+		fatfs_umount();
+#endif
 	i_deref(mnt->m_mntpt);
 	/* Vanish the entry */
 	mnt->m_dev = NO_DEVICE;

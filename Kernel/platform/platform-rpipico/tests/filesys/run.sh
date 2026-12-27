@@ -11,7 +11,7 @@ sed "/PRIMASK\|cpsi/d; s/uint32_t ps;/uint32_t ps = 0;/" "$K/cpu-armm0/cpu.h" > 
 sh -c "${CC:-gcc} -m32 -funsigned-char -w -g -O1 -fno-builtin -fno-stack-protector -no-pie -fno-pic \
 	-DTOTALMEM=256 -DPICO_RP2350=1 -I$W -I$P -I$K/include -I$K/cpu-armm0 -I$K/platform \
 	-o $W/fs fs.c none.c $K/filesys.c $K/devio.c $K/inode.c $K/blk512.c $K/syscall_fs.c $K/syscall_fs2.c \
-	$K/syscall_fs3.c $K/syscall_other.c" || exit 2
+	$K/syscall_fs3.c $K/syscall_other.c $P/devfatfs.c $P/fatfs.c $P/fatimg.c" || exit 2
 dd if=/dev/zero of="$W/new" bs=512 count=8000 2>/dev/null
 "$S/mkfs" "$W/new" 64 8000 > "$W/mkfs" 2>&1 || { cat "$W/mkfs"; exit 2; }
 # The second one is made like /tmp in /etc/rc

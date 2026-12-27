@@ -24,6 +24,9 @@ if echo y | mkfs -f /dev/hdd 96 6720 >/dev/null 2>&1 && mount /dev/hdd /tmp
 then chmod 1777 /tmp
 else echo "/tmp is on the card"
 fi
+# The SD card itself, read only, as /sd (see man sd). Only root can look at it, as the
+# password of the Wi-Fi is there. Put a # in front of the line to go without it
+mount /dev/sd /sd ro 2>/dev/null
 # The kernel and this image have to be of the same release
 if grep " `uname -v`$" /etc/release >/dev/null
 then :

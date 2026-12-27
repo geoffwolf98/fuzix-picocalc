@@ -43,6 +43,8 @@ include_directories(
 add_executable(fuzix
 	devices.c
 	devfatimg.c
+	devfatfs.c
+	fatfs.c
 	fatimg.c
 	flashprog.c
 	klog.c

@@ -3,6 +3,9 @@
 #include <printf.h>
 #include <tty.h>
 #include <netdev.h>
+#ifdef CONFIG_FATFS
+#include "devfatfs.h"
+#endif
 
 #if defined(CONFIG_LARGE_IO_DIRECT)
 #define read_direct(dev, flag)		(!udata.u_sysio && CONFIG_LARGE_IO_DIRECT(dev))
@@ -76,6 +79,12 @@ void readi(regptr inoptr ino, uint_fast8_t flag)
 	bool ispipe;
 
 	dev = ino->c_dev;
+#ifdef CONFIG_FATFS
+	if (dev == FATFS_DEV) {
+		fatfs_readi(ino);
+		return;
+	}
+#endif
 	ispipe = false;
 	udata.u_done = 0;
 

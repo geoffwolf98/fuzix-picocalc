@@ -134,6 +134,17 @@ static int card_read(uint32_t lba, uint8_t *buf)
 	return card.transfer() == 0;
 }
 
+/* For /sd */
+int fatimg_card_read(uint32_t lba, uint8_t *buf)
+{
+	return card_sum != sum_of_card() || card_read(lba, buf);
+}
+
+uint32_t fatimg_card_size(void)
+{
+	return card.transfer ? card.drive_lba_count : 0;
+}
+
 /* Has one of the first n images some of the space of this one? */
 static bool taken(const struct fatimg_file *f, uint_fast8_t n)
 {

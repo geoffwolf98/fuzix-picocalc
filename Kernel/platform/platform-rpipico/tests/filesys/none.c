@@ -9,3 +9,6 @@ NONE(ssig)
 NONE(swapmap_init)
 NONE(tty_post)
 void no_file(int inodes) { (void)inodes; }
+/* No card: that is in tests/sd */
+int fatimg_card_read(unsigned lba, unsigned char *b) { return 1; }
+unsigned fatimg_card_size(void) { return 0; }

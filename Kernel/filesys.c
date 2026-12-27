@@ -2,6 +2,9 @@
 #include <kernel.h>
 #include <kdata.h>
 #include <printf.h>
+#ifdef CONFIG_FATFS
+#include "devfatfs.h"
+#endif
 
 /*
  * There are only two places in the core kernel that know about buffer
@@ -206,6 +209,10 @@ inoptr srch_dir(register inoptr wd, uint8_t *compname)
     int nblocks;
     uint16_t inum;
 
+#ifdef CONFIG_FATFS
+    if (wd->c_dev == FATFS_DEV)
+        return fatfs_lookup(wd, (const char *)compname);
+#endif
     i_lock(wd);
 
     nblocks = inode_blocks(wd);
@@ -269,6 +276,12 @@ inoptr i_open(register uint16_t dev, uint16_t ino)
     bool isnew = false;
 
     validchk(dev, PANIC_IOPEN);
+
+#ifdef CONFIG_FATFS
+    /* Only for the root of it. newfile() asks for no others, as it is read only */
+    if (dev == FATFS_DEV)
+        return fatfs_root();
+#endif
 
     if(!ino){        /* ino==0 means we want a new one */
         isnew = true;
@@ -1218,6 +1231,9 @@ struct mount *fmount(uint16_t dev, register inoptr ino, uint16_t flags)
     register struct filesys *fp;
     register bufptr buf;
 
+#ifdef CONFIG_FATFS
+    if (dev != FATFS_DEV)
+#endif
     if(d_open(dev, 0) != 0)
         return NULL;    /* Bad device */
 
@@ -1229,12 +1245,22 @@ struct mount *fmount(uint16_t dev, register inoptr ino, uint16_t flags)
 
     fp = &m->m_fs;
 
+#ifdef CONFIG_FATFS
+    if (dev == FATFS_DEV) {
+        if (fatfs_mount(m, ino))
+            return NULL;
+        flags |= MS_RDONLY | MS_NOSUID | MS_NOATIME;
+    } else {
+#endif
     /* Get the buffer with the superblock (block 1) */
     buf = bread(dev, 1, 0);
     if (buf == NULL)
         return NULL;
     blktok(fp, buf, 0, sizeof(struct filesys));
     brelse(buf);
+#ifdef CONFIG_FATFS
+    }
+#endif
 
 #ifdef DEBUG
     kprintf("fp->s_mounted=0x%x, fp->s_isize=0x%x, fp->s_fsize=0x%x\n",
@@ -1242,8 +1268,12 @@ struct mount *fmount(uint16_t dev, register inoptr ino, uint16_t flags)
 #endif
 
     /* See if there really is a filesystem on the device */
-    if(fp->s_mounted != SMOUNTED  ||  fp->s_isize >= fp->s_fsize ||
-        fp->s_shift > FS_MAX_SHIFT) {
+    if(
+#ifdef CONFIG_FATFS
+        dev != FATFS_DEV &&
+#endif
+        (fp->s_mounted != SMOUNTED  ||  fp->s_isize >= fp->s_fsize ||
+        fp->s_shift > FS_MAX_SHIFT)) {
         udata.u_error = EINVAL;
         return NULL;
     }

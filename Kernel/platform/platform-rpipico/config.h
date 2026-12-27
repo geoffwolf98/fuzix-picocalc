@@ -201,6 +201,7 @@ extern void no_process(void);
 /* Look for /FUZIX/FUZIX.IMG on a FAT32 SD card, and use it as the root
    filesystem. Without one, fall back to partitions. See devfatimg.c */
 #define CONFIG_SD_FATIMG
+#define CONFIG_FATFS		/* the card itself, read only, see devfatfs.c */
 /* Root in partition mode: the SD card is hda (CONFIG_PICO_FLASH is off), so
    this is hda2 */
 #define FATIMG_DEFAULT_ROOT 2

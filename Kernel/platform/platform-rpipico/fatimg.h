@@ -91,6 +91,12 @@ uint32_t fatimg_translate(struct fatimg_file *f, uint32_t lba);
    as fatimg_map made it? To be asked before each transfer. */
 int fatimg_intact(const struct fatimg_file *f);
 
+/* For fatfs.c. What comes back from the first has to be checked: it is the end from
+   FATIMG_LAST on */
+#define FATIMG_LAST	0x0FFFFFF8UL
+int fatimg_next_cluster(struct fatimg_vol *vol, uint32_t cluster, uint32_t *next);
+int fatimg_valid_cluster(struct fatimg_vol *vol, uint32_t cluster);
+
 /* Do two mapped files have a cluster in common? */
 int fatimg_shared(const struct fatimg_file *a, const struct fatimg_file *b);
 

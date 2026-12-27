@@ -63,6 +63,16 @@ static int next_cluster(struct fatimg_vol *vol, uint32_t cluster, uint32_t *next
 	return FATIMG_OK;
 }
 
+int fatimg_next_cluster(struct fatimg_vol *vol, uint32_t cluster, uint32_t *next)
+{
+	return next_cluster(vol, cluster, next);
+}
+
+int fatimg_valid_cluster(struct fatimg_vol *vol, uint32_t cluster)
+{
+	return valid_cluster(vol, cluster);
+}
+
 /* Parse the boot sector at start, in a space of size sectors. */
 static int parse_bpb(struct fatimg_vol *vol, uint32_t start, uint32_t size)
 {

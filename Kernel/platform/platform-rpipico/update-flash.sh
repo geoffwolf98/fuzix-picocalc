@@ -26,6 +26,7 @@ mkdir dev
 mkdir etc
 mkdir mnt
 mkdir root
+mkdir sd
 mkdir tmp
 mkdir usr
 mkdir var
@@ -37,6 +38,7 @@ chmod 01777 tmp
 chmod 0755 usr
 chmod 0755 var
 chmod 0700 root
+chmod 0700 sd
 
 mkdir /usr/man
 mkdir /usr/man/man1
@@ -83,6 +85,7 @@ mknod hdb1  60660 17
 mknod hdb2  60660 18
 mknod hdc   60660 32
 mknod hdd   60660 48
+mknod sd    60600 64
 mknod null  20666 1024
 mknod kmem  20660 1025
 mknod zero  20444 1026
@@ -580,8 +583,10 @@ chmod 0644 levee.1
 #bget man/beep.1
 #bget man/sdspeed.1
 #bget man/speed.1
+#bget man/sd.1
 #chmod 0644 sdspeed.1
 #chmod 0644 speed.1
+#chmod 0644 sd.1
 #bget man/battery.1
 #bget man/lowbat.1
 #chmod 0644 lowbat.1

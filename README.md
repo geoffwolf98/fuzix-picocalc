@@ -182,6 +182,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `memhog` | take all the memory, to test that FUZIX survives it |
 | `battery` | show how much of the battery is left and used |
 | `lowbat` | started by `/etc/rc`: a low beep at 20%, messages at 10%, and a clean shutdown at 5%, unless it is charging. Change the levels there |
+| `ls /sd`, `cp /sd/notes.txt .` | the SD card itself, with the files you put on it on a computer. Only for reading, and only for root: `man sd` |
 | `cardcheck` | look for damage on the SD card. It only reads |
 | `beep on`, `beep off` | beep for each key, or not. `/etc/rc` has `beep on`. `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
