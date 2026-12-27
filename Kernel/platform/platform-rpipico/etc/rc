@@ -2,6 +2,9 @@ umask 022
 # Smaller text. This clears the screen, so it comes before the messages. Put a # in
 # front of it for the larger text
 font 64
+# The processor at 200 MHz, a third over what it is made for: see man speed. Take the
+# first # away to have it
+#speed 200
 # After an unclean stop this rebuilds the list of free blocks and starts again. It
 # asks only before it changes a file
 fsck -a /

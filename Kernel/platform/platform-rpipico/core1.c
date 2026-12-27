@@ -10,6 +10,7 @@
 #include "config.h"
 #include "core1.h"
 #include "sysrq.h"
+#include "speed.h"
 #ifdef CONFIG_WIFI
 #include "wifi.h"
 #endif
@@ -138,6 +139,7 @@ static void core1_main(void)
 
 	for (;;)
 	{
+		speed_wait_here();
 		tud_task();
 		sysrq_watch();
 #ifdef CONFIG_WIFI

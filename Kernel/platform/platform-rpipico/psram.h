@@ -12,4 +12,11 @@ extern uint32_t psram_init(uint32_t *buf);
 extern uint32_t psram_write(uint32_t addr, const uint32_t *from, uint32_t bytes);
 extern uint32_t psram_read(uint32_t addr, uint32_t *to, uint32_t bytes);
 
+/* When the processor's clock changes. First keep what is in two places, then find
+   what works at the new one, which puts it back. False if nothing does */
+#define PSRAM_KEEP 32
+extern void psram_keep(uint32_t *keep);
+extern bool psram_speed(uint_fast8_t mhz, const uint32_t *keep);
+extern bool psram_has(const void *pio, uint_fast8_t sm);
+
 #endif

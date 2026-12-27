@@ -56,6 +56,7 @@ add_executable(fuzix
 	lcdspi.c
 	i2ckbd.c
 	psram.c
+	speed.c
 	ramdisk.c
 	devtty.c
 	elf.c 
@@ -129,7 +130,7 @@ target_link_libraries(fuzix
 option(WIFI "Wi-Fi" OFF)
 if (WIFI)
 	target_sources(fuzix PRIVATE wifi.c wifilog.c wificonf.c netcore.c devnet.c devpty.c)
-	target_compile_definitions(fuzix PRIVATE CONFIG_WIFI PICO_CORE1_STACK_SIZE=0x1000)
+	target_compile_definitions(fuzix PRIVATE CONFIG_WIFI CYW43_PIO_CLOCK_DIV_DYNAMIC=1 PICO_CORE1_STACK_SIZE=0x1000)
 	target_link_libraries(fuzix pico_cyw43_arch_lwip_poll pico_lwip_sntp)
 endif()
 

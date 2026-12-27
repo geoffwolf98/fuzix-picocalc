@@ -103,6 +103,8 @@ uint32_t psram_read(uint32_t addr, uint32_t *to, uint32_t bytes)
 	return sum;
 }
 
+static uint8_t divider_150, wait_now;	/* what works, 0 if there is none */
+
 static void start_pio(uint_fast8_t divider, uint_fast8_t wait)
 {
 	pio_sm_config c = psram_program_get_default_config(0);
@@ -217,6 +219,8 @@ uint32_t psram_init(uint32_t *buf)
 	kputs("PSRAM: none that works\n");
 	return 0;
 found:
+	divider_150 = dividers[i];
+	wait_now = waits[j];
 	t = time_us_32();
 	for (w = 0; w < 16; w++)
 		psram_write(w * PSRAM_BLOCK, buf, PSRAM_BLOCK);
@@ -230,4 +234,68 @@ found:
 		(int)(clock_get_hz(clk_sys) / 2000000 / dividers[i]), waits[j] + 2,
 		(int)(64000000 / (w + 1)), (int)(64000000 / (r + 1)));
 	return SIZE_KB;
+}
+
+bool psram_has(const void *pio, uint_fast8_t sm)
+{
+	return pio == PSRAM_PIO && sm == SM;
+}
+
+/* The first bytes, and some far away */
+static uint32_t place(int i)
+{
+	return i ? (SIZE_KB - 4) * 1024UL : 0;
+}
+
+void psram_keep(uint32_t *keep)
+{
+	int i;
+
+	if (divider_150)
+		for (i = 0; i < 2; i++)
+			psram_read(place(i), keep + i * PIECE, PIECE * 4);
+}
+
+static bool short_test(void)
+{
+	uint32_t b[PIECE], x = 0x9E3779B9;
+	int round, i, j;
+
+	for (round = 0; round < 40; round++)
+		for (i = 0; i < 2; i++) {
+			uint32_t from = x;
+			for (j = 0; j < PIECE; j++)
+				b[j] = round & 1 ? (x = rnd(x)) : 0xF0F0F0F0 ^ -(uint32_t)(j & 1);
+			psram_write(place(i), b, sizeof(b));
+			psram_read(place(i), b, sizeof(b));
+			for (j = 0; j < PIECE; j++)
+				if (b[j] != (round & 1 ? (from = rnd(from)) : 0xF0F0F0F0 ^ -(uint32_t)(j & 1)))
+					return false;
+		}
+	return true;
+}
+
+/* Never faster than what the long test at the start found, so that this can be short */
+bool psram_speed(uint_fast8_t mhz, const uint32_t *keep)
+{
+	uint_fast8_t divider = (divider_150 * mhz + 149) / 150;
+	int i, j;
+
+	if (!divider_150)
+		return true;
+	/* A slow chip would be selected for more than 8 us */
+	if (mhz > 150 && PIECE * 9 * 2 * divider > 8 * mhz)
+		return false;
+	for (j = -1; j < (int)sizeof(waits); j++) {
+		start_pio(divider, j < 0 ? wait_now : waits[j]);
+		if (short_test())
+			break;
+	}
+	if (j == sizeof(waits))
+		return false;
+	if (j >= 0)
+		wait_now = waits[j];
+	for (i = 0; i < 2; i++)
+		psram_write(place(i), keep + i * PIECE, PIECE * 4);
+	return true;
 }

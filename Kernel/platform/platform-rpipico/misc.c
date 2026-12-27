@@ -2,6 +2,7 @@
 #include <kdata.h>
 #include <printf.h>
 #include <exec.h>
+#include "speed.h"
 #include "picosdk.h"
 #if PICO_RP2350
 #include <hardware/structs/trng.h>
@@ -291,6 +292,8 @@ int plt_dev_ioctl(uarg_t request, char *data)
     if (request == PICOIOC_CARD_SECTOR)
         return card_sector(data);
 #endif
+    if (request == PICOIOC_SPEED)
+        return speed_ioctl((int)data);
     if (request >= PICOIOC_OPEN_LINE && request <= PICOIOC_TRACE_READ)
         return trace_ioctl(request, data);
 #ifdef CONFIG_FLASH_PROGRAMS

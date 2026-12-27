@@ -1,0 +1,24 @@
+.TH SPEED 1 "PicoCalc" "FUZIX"
+.SH NAME
+speed \- show or set the speed of the processor
+.SH SYNOPSIS
+.B speed
+[150|200]
+.SH DESCRIPTION
+Without a number it shows the speed in MHz. It is 150 after each start, which is
+what the chip is made for. At 200, programs that calculate run up to a third
+faster. The SD card, the screen and the network stay as fast as they are.
+.PP
+Most chips can do 200, but none has to. It checks the flash and the PSRAM, and goes
+back to 150 if one of them does not work. If you see crashes or errors at 200, go
+back to 150.
+.PP
+Only root can change it. To have 200 always, take the # away in front of speed 200
+in /etc/rc.
+.SH EXAMPLES
+.TP
+speed
+.TP
+speed 200
+.SH SEE ALSO
+bench, selftest, sdspeed

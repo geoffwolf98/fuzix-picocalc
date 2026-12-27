@@ -90,6 +90,9 @@ struct trace_record {
 	uint8_t length;		/* of text: a name, or what is read or written */
 	uint8_t text[25];
 };
+/* The clock of the processor. Returns it in MHz. 0: only that, or 150 or 200 for
+   root. EIO: a memory does not work so fast, and it is 150 again */
+#define PICOIOC_SPEED 0x000F
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2

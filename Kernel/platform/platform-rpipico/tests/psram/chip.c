@@ -20,6 +20,7 @@ static uint8_t drive, out;		/* the host's four wires */
 static bool cs = true, sck;
 static uint64_t clocks;			/* of the processor, 150 MHz */
 
+static int mhz = 150;
 /* The chip */
 static uint8_t mem[8 << 20];
 static bool present, qpi, reset_ok;
@@ -71,7 +72,7 @@ static void chip_edge(bool new_cs, bool new_sck)
 	if (!new_cs && !new_sck && sck && qpi && cmd == 0xEB && count >= 14) {	/* down */
 		uint32_t a = (address & ~1023) | ((address + (count - 14) / 2) & 1023);
 		chip_out[0] = (count - 14) & 1 ? mem[a] & 15 : mem[a] >> 4;
-		if (150 / 2 / cfg.divider > max_mhz && rand() % 3000 == 0) { chip_out[0] ^= 1 << rand() % 4; corrupt++; }
+		if (mhz / 2 / cfg.divider > max_mhz && rand() % 3000 == 0) { chip_out[0] ^= 1 << rand() % 4; corrupt++; }
 		chip_drive[0] = true;
 	}
 }
@@ -238,6 +239,32 @@ static int test_damage(void)
 	present = true;
 	return bad;
 }
+/* Another clock: what is in the memory stays, and it works. back is what it falls to */
+static int change(int to, bool works)
+{
+	static uint32_t keep[PSRAM_KEEP];
+	static uint8_t all[sizeof(mem)];
+	int bad = 0, i, was;
+
+	for (i = 0; i < sizeof(mem); i++) mem[i] = rand();
+	memcpy(all, mem, sizeof(mem));
+	psram_keep(keep);
+	sleep_us(20);
+	was = mhz; mhz = to; longest = 0; shortest = ~0ull;
+	if (psram_speed(to, keep) != works) { printf("  %d MHz: not as it should\n", to); return 1; }
+	if (!works) { mhz = was; return 0; }
+	sleep_us(20);	/* for the last write */
+	if (memcmp(all, mem, sizeof(mem))) { printf("  %d MHz: memory changed\n", to); bad++; }
+	for (i = 0; i < 100; i++) {
+		int a = rand() % 2048 * 4096, j;
+		uint32_t sum;
+		for (j = 0; j < 1024; j++) buf[j] = rand() * 2u;
+		sum = psram_write(a, buf, 4096);
+		if (psram_read(a, buf + 1024, 4096) != sum || memcmp(buf, buf + 1024, 4096)) bad++;
+	}
+	printf("  at %d MHz: %d MHz, selected at most %d ns, %d wrong\n", to, to / 2 / cfg.divider, (int)(longest * 1000 / to), bad);
+	return bad || problems || longest * 1000 / to > 8000 || shortest * 1000 / to < 50 || to / 2 / cfg.divider > 37;
+}
 static int one(const char *name, bool chip, bool in_qpi, int late, int fastest, int want_mhz)
 {
 	uint32_t size, a, b, sum;
@@ -265,7 +292,15 @@ static int one(const char *name, bool chip, bool in_qpi, int late, int fastest, 
 	bad += i;
 	printf("  selected at most %d ns, apart at least %d ns, %d blocks wrong, %d problems\n",
 		(int)(longest * 20 / 3), (int)(shortest * 20 / 3), bad, problems);
-	return bad || problems || longest * 20 / 3 > 8000 || shortest * 20 / 3 < 50;
+	bad += problems || longest * 20 / 3 > 8000 || shortest * 20 / 3 < 50;
+	sleep_us(20);
+	bad += change(200, want_mhz > 20);
+	sleep_us(20);
+	bad += change(150, true);
+	/* A chip that can not be read any more, and then can */
+	sleep_us(20); present = false; bad += change(200, false); present = true;
+	mhz = 150;
+	return bad;
 }
 
 int main(void)

@@ -176,6 +176,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | Command | What it does |
 |---|---|
 | `font 32`, `40`, `53`, `64` or `80` | change the number of columns. `/etc/rc` sets 64 at each start: change it there to keep another |
+| `speed`, `speed 200` | show the speed of the processor, or set it to 150 or 200 MHz. It starts at 150 |
 | `sdspeed`, `sdspeed 12` | show or set the speed of the SD card in MHz (starts at 25) |
 | `picokeys` | list the special keys |
 | `memhog` | take all the memory, to test that FUZIX survives it |

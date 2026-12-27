@@ -244,6 +244,7 @@ bget utils/watch
 bget utils/font
 bget utils/beep
 #bget utils/sdspeed
+#bget utils/speed
 #bget utils/picokeys
 #bget utils/memhog
 bget utils/battery
@@ -391,6 +392,7 @@ chmod 0755 watch
 chmod 0755 font
 chmod 0755 beep
 #chmod 0755 sdspeed
+#chmod 0755 speed
 #chmod 0755 picokeys
 #chmod 0755 memhog
 chmod 0755 battery
@@ -577,7 +579,9 @@ chmod 0644 levee.1
 #chmod 0644 sh.1
 #bget man/beep.1
 #bget man/sdspeed.1
+#bget man/speed.1
 #chmod 0644 sdspeed.1
+#chmod 0644 speed.1
 #bget man/battery.1
 #bget man/lowbat.1
 #chmod 0644 lowbat.1
