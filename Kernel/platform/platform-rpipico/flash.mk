@@ -25,6 +25,7 @@ FLASH_PROGRAMS = \
 	utils/less \
 	utils/top \
 	utils/strace \
+	utils/wget \
 	utils/lsof \
 	utils/lowbat \
 	../../../Applications/MWC/cmd/find \

@@ -58,8 +58,9 @@ int net_syscall(void)
 			s->s_state = SS_BOUND;
 		}
 		if (s->s_state == SS_BOUND) {
-			netproto_begin_connect(s);
-			return 1;
+			/* 0 if it was refused or, as with UDP, is done: nothing
+			   would come to wake us */
+			return netproto_begin_connect(s);
 		}
 		if (s->s_state == SS_CONNECTED || s->s_state == SS_CLOSEWAIT)
 			return 0;

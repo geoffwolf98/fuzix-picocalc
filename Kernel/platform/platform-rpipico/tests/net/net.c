@@ -245,6 +245,7 @@ int main(int argc, char **argv)
 	/* UDP */
 	s = sock(SOCK_DGRAM); c = sock(SOCK_DGRAM);
 	ok(bind_(s, 53) == 0 && conn_(c, 53) == 0, "UDP");
+	ok(sleeps == 0, "UDP connects without a wait: nothing would wake it");
 	ok(rw(c, "one", 3, 1) == 3 && rw(c, "three", 5, 1) == 5, "UDP send"); settle();
 	n = sizeof(a); i = call(7, s, (int)buf, 100, 0, (int)&a, (int)&n);
 	ok(i == 3 && a.sin_addr.s_addr == LOOP && n == sizeof(a), "recvfrom");
