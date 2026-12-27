@@ -130,7 +130,7 @@ def main():
     if tty:
         del sys.argv[1]
     if len(sys.argv) > 1:
-        o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read(), tty=tty)
+        o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read(), tty=2 if os.environ.get("RUN_SSH") else tty)
         sys.stdout.buffer.write(o)
         print("[%s, %d of the 4096 bytes of stack never used]" % (code, left), file=sys.stderr)
         return code != 0

@@ -8,6 +8,8 @@
 #include <string.h>
 #include <signal.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <sys/ioctl.h>
 #include "graph.h"
 #include "graph_in.h"
@@ -42,6 +44,29 @@ static void first_palette(void)
 	g_palette(8, 85, 85, 85);
 }
 
+/* The screen that this runs on, or over ssh the one that is on show */
+static int find_screen(void)
+{
+	static const char *const screens[] = { "/dev/tty1", "/dev/tty2" };
+	int i, r, fd;
+
+	g_.fd = 1;
+	if (ioctl(1, PICOIOC_DRAW, NULL) != -1)
+		return 0;
+	for (i = 0; i < 2; i++) {
+		fd = open(screens[i], O_RDWR | O_NOCTTY);
+		if (fd == -1)
+			continue;
+		r = ioctl(fd, PICOIOC_DRAW, NULL);
+		if (r == 0) {
+			g_.fd = fd;
+			return 0;
+		}
+		close(fd);
+	}
+	return -1;
+}
+
 int g_open2(int w, int h, int wide)
 {
 	struct lcd_picture none;
@@ -51,8 +76,7 @@ int g_open2(int w, int h, int wide)
 		return -1;
 	}
 	if (!g_.pixels) {
-		/* An empty one: is this the screen of the PicoCalc? */
-		if (ioctl(1, PICOIOC_DRAW, NULL) == -1)
+		if (find_screen())
 			return -1;
 		/* It is kept when the picture is closed. Something small would take a part
 		 * of it otherwise, and then the next picture needs as much again */
@@ -60,6 +84,8 @@ int g_open2(int w, int h, int wide)
 			room = malloc(320 * G_STRIDE + 320 * 4 + FILL_ROOM * 4);
 		g_.pixels = room;
 		if (!g_.pixels) {
+			if (g_.fd != 1)
+				close(g_.fd);
 			errno = ENOMEM;
 			return -1;
 		}
@@ -84,7 +110,7 @@ int g_open2(int w, int h, int wide)
 	first_palette();
 	g_window(0, 0, w - 1, h - 1);
 	memset(g_.pixels, 0, 320 * G_STRIDE);
-	g_all();
+	g_.again = 1;
 	signal(SIGWINCH, winch);
 	return g_show() == -1 ? -1 : 0;
 }
@@ -99,7 +125,9 @@ void g_close(void)
 	if (!g_.pixels)
 		return;
 	signal(SIGWINCH, SIG_DFL);
-	ioctl(1, PICOIOC_DRAW, NULL);
+	ioctl(g_.fd, PICOIOC_DRAW, NULL);
+	if (g_.fd != 1)
+		close(g_.fd);
 	g_.pixels = NULL;
 }
 
@@ -117,7 +145,7 @@ void g_all(void)
 int g_show(void)
 {
 	struct lcd_picture p;
-	int r, n;
+	int r, n, all;
 
 	if (!g_.pixels)
 		return -1;
@@ -132,16 +160,17 @@ int g_show(void)
 	p.rows = g_.rows;
 	/* 2: something else had been on the screen, which is black now. It may be again */
 	for (n = 0; n < 3; n++) {
-		if (g_.again) {
+		all = g_.again;
+		if (all) {
 			g_.again = 0;
 			g_all();
 		}
-		if (!g_.changed)
+		if (!g_.changed && g_.fd == 1)
 			return 0;
-		r = ioctl(1, PICOIOC_DRAW, &p);
+		r = ioctl(g_.fd, PICOIOC_DRAW, &p);
 		if (r == -1)
 			return -1;
-		if (r != 2)
+		if (r != 2 || all)
 			break;
 		g_.again = 1;
 	}

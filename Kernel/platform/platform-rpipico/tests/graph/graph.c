@@ -6,19 +6,31 @@
 #include <errno.h>
 #include <sys/ioctl.h>
 static int fake_ioctl(int fd, unsigned long req, void *p);
+static int fake_open(const char *n, int f);
+static int fake_close(int fd);
+#include <fcntl.h>
+#include <unistd.h>
 #define ioctl fake_ioctl
+#define open fake_open
+#define close fake_close
 #include "../../../../../Applications/graph/graph.c"
 #undef ioctl
+#undef open
+#undef close
 
 static unsigned char lcd[320][320], ref[320][320];
-static int hidden, text = 1, fails, refuse;
+static int hidden, text = 1, fails, refuse, ssh, screen, opened, black;
+static int fake_open(const char *n, int f) { if (refuse) return -1; opened++; return n[8] == '1' ? 11 : 12; }
+static int fake_close(int fd) { opened--; return 0; }
 
 static int fake_ioctl(int fd, unsigned long req, void *data)
 {
 	struct lcd_picture *p = data;
-	int x, y, was = text;
+	int x, y, was = text | black;
 
 	if (refuse) { errno = ENOTTY; return -1; }
+	if (ssh && fd == 1) { errno = ENOTTY; return -1; }
+	if (ssh ? fd != screen : fd != 1) return 1;
 	if (!p) { text = 1; return 0; }
 	if (p->x + p->w > 320 || p->y + p->h > 320 || p->bits != 4) { printf("FAIL bad call\n"); exit(1); }
 	if (text)
@@ -26,6 +38,7 @@ static int fake_ioctl(int fd, unsigned long req, void *data)
 	text = 0;
 	if (hidden)
 		return 1;
+	black = 0;
 	for (y = 0; y < p->h; y++)
 		for (x = p->rows[2 * y]; x < p->rows[2 * y + 1] && x < p->w; x++)
 			lcd[p->y + y][p->x + x] = p->pixels[y * p->stride + x / 2] >> (x & 1 ? 0 : 4) & 15;
@@ -85,6 +98,7 @@ int main(void)
 	chk("too big", g_open(321, 1) == -1 && g_open(1, 0) == -1 && g_open2(161, 9, 1) == -1);
 	for (round = 0; round < 60; round++) {
 		int wide = round % 3 == 2;
+		if (!g_.pixels) { ssh = R(2); screen = 11 + R(2); }
 		W = round % 2 ? 1 + R(320 >> wide) : 320 >> wide; H = round % 2 ? 1 + R(320) : 320;
 		chk("open", g_open2(W, H, wide) == 0);
 		memset(ref, 0, sizeof ref);
@@ -147,7 +161,7 @@ int main(void)
 			if (!same()) { char t[60]; sprintf(t, "same picture, kind %d round %d", what, round); chk(t, 0); for (y = 0; y < H; y++) for (x = 0; x < W; x++) ref[y][x] = g_point(x, y); }
 			if (!R(4)) { chk("show", g_show() == 0); chk("only what changed is enough", shown()); }
 			if (Y1 <= Y2 && X1 <= X2 && !R(60)) { text = 1; memset(lcd, 7, sizeof lcd); g_plot(X1, Y1); { dot1(X1, Y1); g_show(); chk("after text", shown()); } }
-			if (!R(60)) { hidden = 1; g_plot(0, 0); if (X1 <= X2) dot1(0, 0); g_show(); hidden = 0; memset(lcd, 0, sizeof lcd); winch(0); g_show(); chk("after the other screen", shown()); }
+			if (!R(60)) { hidden = 1; g_plot(0, 0); if (X1 <= X2) dot1(0, 0); g_show(); hidden = 0; memset(lcd, 0, sizeof lcd); black = 1; if (!ssh) winch(0); g_show(); chk("after the other screen", shown()); }
 		}
 		/* arcs: with all of the parts together it is the whole circle */
 		g_window(0, 0, W - 1, H - 1); X1 = Y1 = 0; X2 = W - 1; Y2 = H - 1; A = 0;
@@ -168,7 +182,7 @@ int main(void)
 				if (none > 2 * r || both) chk("parts of a circle", 0);
 			}
 		}
-		if (R(2)) { g_close(); chk("closed", text); }
+		if (R(2)) { g_close(); chk("closed", text && !opened); }
 	}
 	printf("%d failures\n", fails);
 	return fails != 0;

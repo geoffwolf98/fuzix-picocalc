@@ -530,6 +530,7 @@ struct screen {
     bool used;             // something was written to it
     bool esc_private;
     bool picture;          // a program draws on it: the text waits
+    bool black;            // and the display was cleared since it did
     enum { TEXT, ESC, VT52_ROW, VT52_COL, SKIP, CSI } term_state;
     uint8_t esc_row;
     uint8_t esc_count;
@@ -849,6 +850,7 @@ static void picture_start(void) {
     offsetY = 0;
     HWScroll(0);
     scr->cursor_on = false;
+    scr->black = true;
     DrawRectangleSPI(0, 0, LCD_WIDTH - 1, LCD_HEIGHT - 1, BLACK);
 }
 
@@ -856,7 +858,7 @@ static void picture_start(void) {
 // that keys and sound do not have to wait: anything can happen to the screen in between.
 int lcd_draw(uint8_t devn, const struct lcd_picture *p) {
     struct screen *s = &screens[devn - 1];
-    bool begun = false;
+    bool black;
     irqflags_t irq = di();
     if (!p) {
         if (s->picture) {
@@ -865,15 +867,18 @@ int lcd_draw(uint8_t devn, const struct lcd_picture *p) {
             term_repaint();
         }
         irqrestore(irq);
-        return 0;
+        return s != shown;
     }
     if (!s->picture) {
         scr = s;
-        s->used = s->picture = begun = true;
+        s->used = s->picture = true;
         s->sb_view = 0;
         if (s == shown)
             picture_start();
     }
+    black = s->black;
+    if (s == shown)
+        s->black = false;
     irqrestore(irq);
     for (int y = 0; y < p->h; y++) {
         int from = 0, to = p->w;
@@ -904,7 +909,7 @@ int lcd_draw(uint8_t devn, const struct lcd_picture *p) {
         lcd_spi_raise_cs();
         irqrestore(irq);
     }
-    return s != shown ? 1 : begun ? 2 : 0;
+    return s != shown ? 1 : black ? 2 : 0;
 }
 
 int lcd_shown(void) {
