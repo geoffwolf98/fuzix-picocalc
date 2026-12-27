@@ -152,5 +152,20 @@ struct lcd_picture {
 	const uint16_t *rows;	/* for each row the first pixel to draw, and the one
 				 * after the last. NULL: all of them */
 };
+/* On a tty: sounds as BBC BASIC has them. Channel 0 is noise, 1 to 3 are tones. Each has
+ * a queue for 5 notes: with more than that it is EAGAIN */
+#define PICOIOC_SOUND 0x0F45
+struct sound {
+	uint8_t what;
+	uint8_t a[14];
+};
+#define SOUND_OFF 0
+#define SOUND_NOTE 1		/* channel, loudness (0 to -15, or the number of an
+				 * envelope), pitch, length in 1/20 s, and these: */
+#define SOUND_NOW 1		/* stop what is there */
+#define SOUND_HOLD 2		/* only the length counts, the one before can fade out */
+#define SOUND_SYNC(n) ((n) << 2) /* start together with n others of the same n */
+#define SOUND_ENVELOPE 2	/* the 14 numbers of ENVELOPE */
+#define SOUND_ROOM 3		/* channel. Returns how many notes still fit */
 
 #endif

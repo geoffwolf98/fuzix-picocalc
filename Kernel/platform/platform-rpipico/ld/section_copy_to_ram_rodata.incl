@@ -42,7 +42,7 @@ SECTIONS
         *klog.c.o(.text.klog_start* .text.klog_sys_read* .text.blank* .text.slot_number*)
         *devtty.c.o(.text.devtty_init* .text.devtty_early_init* .text.devtty_defconfig* .text.plt_tty_ioctl* .text.draw_ioctl* .text.tty_picture* .text.tty_setup*)
         *rawuart.c.o(.text.rawuart_setup* .text.rawuart_init* .text.rawuart_early_init* .rodata.*)
-        *beep.c.o(.text.beep_ioctl* .text.beep_setup*)
+        *beep.c.o(.text.beep_ioctl* .text.beep_setup* .text.sound_ioctl* .text.sound_tick* .text.set_voices* .text.next_note* .text.envelope_step* .text.silence* .text.over* .text.set_running* .text.step_of* .text.set_tone* .text.beep_start* .text.beep_network* .text.sound_core1* .rodata.*)
         *core1.c.o(.text.core1_init*)
 
         /* Starting a program, but not the check of its addresses */

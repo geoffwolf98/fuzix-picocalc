@@ -294,6 +294,8 @@ int plt_dev_ioctl(uarg_t request, char *data)
     used(data);
     if (request == PICOIOC_FLASH)
     {
+        if (esuper())
+            return -1;
         reset_usb_boot(0, 0);
         return 0;
     }

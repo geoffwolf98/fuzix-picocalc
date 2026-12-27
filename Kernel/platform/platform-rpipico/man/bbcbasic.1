@@ -72,8 +72,22 @@ wide in MODE 2 and 5.
 show the picture only when told to, so that things that move do not flicker
 .PP
 The picture takes 57 KB. Set HIMEM before MODE if a program needs more memory.
+.SH SOUND
+From the speaker of the PicoCalc, not over ssh.
+.TP
+SOUND 1,\-15,53,20
+channel 1 to 3, or 0 for noise. Loudness 0 to \-15, or an envelope from 1 to 16. The C in
+the middle is 53, and 4 more is a semitone. The length is in 1/20 s, \-1 has no end.
+Five notes can wait on each channel, then SOUND waits too. ADVAL(\-6) is how many still
+fit on channel 1. Esc and SOUND OFF make it quiet
+.TP
+SOUND &11,..., SOUND &201,...
+at once, and together with 2 others that have the same 2
+.TP
+ENVELOPE 1,1,4,\-4,4,10,20,10,126,0,0,\-10,126,100
+as on the BBC Micro
 .SH LIMITS
-There is no sound, no mouse and no SYS. A FN can call itself about 30 times deep, a PROC
+There is no mouse and no SYS. A FN can call itself about 30 times deep, a PROC
 about 1000 times. [ and ] hold Thumb machine code.
 .PP
 The full manual is at www.bbcbasic.co.uk/bbcsdl/manual

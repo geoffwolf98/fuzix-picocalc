@@ -18,7 +18,9 @@
 #include <termios.h>
 #include <sys/stat.h>
 #include <sys/ioctl.h>
+#include <errno.h>
 #include "bbccon.h"
+#include "../../../Kernel/platform/platform-rpipico/pico_ioctl.h"
 #define HISTORY 20   // Number of items in command history
 #define ESCTIME 200  // Milliseconds to wait for escape sequence
 #define QSIZE 32     // Twice longest expected escape sequence
@@ -382,18 +384,38 @@ void getcsr(int *px, int *py)
 }
 
 // SOUND Channel,Amplitude,Pitch,Duration
+// Chan is &HSFC: hold, how many others to start with, flush, and which of the four.
+// Only on the PicoCalc itself: elsewhere the call fails and there is no sound.
 void sound (short chan, signed char ampl, unsigned char pitch, unsigned char duration)
 {
+	struct sound s = { SOUND_NOTE, { chan & 3, ampl, pitch, duration,
+		(chan & 0xF0 ? SOUND_NOW : 0) | (chan & 0xF000 ? SOUND_HOLD : 0) | SOUND_SYNC ((chan >> 8) & 3) } } ;
+
+	// With five notes waiting it waits for room, as it always did
+	while ((ioctl (STDOUT_FILENO, PICOIOC_SOUND, &s) == -1) && (errno == EAGAIN))
+	    {
+		fflush (stdout) ;
+		gfx_show (1) ;
+		trap () ;
+		usleep (100000) ;
+	    }
 }
 
 // ENVELOPE N,T,PI1,PI2,PI3,PN1,PN2,PN3,AA,AD,AS,AR,ALA,ALD
 void envel (signed char *env)
 {
+	struct sound s = { SOUND_ENVELOPE } ;
+
+	memcpy (s.a, env, 14) ;
+	ioctl (STDOUT_FILENO, PICOIOC_SOUND, &s) ;
 }
 
 // Disable sound generation:
 void quiet (void)
 {
+	struct sound s = { SOUND_OFF } ;
+
+	ioctl (STDOUT_FILENO, PICOIOC_SOUND, &s) ;
 }
 
 // Get pixel RGB colour:
@@ -442,6 +464,14 @@ int adval (int n)
 {
 	if (n == -1)
 	    	return (kbdqr - kbdqw - 1) & 0xFF ;
+	if ((n <= -5) && (n >= -8))
+	    {
+		// Room for notes on channel 0 to 3
+		struct sound s = { SOUND_ROOM, { -5 - n } } ;
+
+		n = ioctl (STDOUT_FILENO, PICOIOC_SOUND, &s) ;
+		return n < 0 ? 0 : n ;
+	    }
 	error (255, "Sorry, not implemented") ;
 	return -1 ;
 }

@@ -9,6 +9,7 @@
 #include "picosdk.h"
 #include "config.h"
 #include "core1.h"
+#include "beep.h"
 #include "sysrq.h"
 #include "speed.h"
 #ifdef CONFIG_WIFI
@@ -136,6 +137,7 @@ void tud_umount_cb(void)
 static void core1_main(void)
 {
 	tusb_init();
+	sound_core1();
 
 	for (;;)
 	{

@@ -47,6 +47,11 @@ letters of 8 by 8, or your own of up to 8 wide, a byte for each row. back is the
 colour around it, or \-1
 .TP
 g_copy(x, y, w, h, to_x, to_y)
+.TP
+g_note(channel, loud, pitch, length), g_quiet()
+a note on channel 1 to 3, or noise on 0. loud is 0 to 15, a pitch of 53 the C in the
+middle and 4 more a semitone up, and length in 1/20 s. Five notes can wait on each
+channel, then it returns \-1. Works without a picture too
 .PP
 Anything written to the screen ends the picture and shows the text.
 .SH EXAMPLE

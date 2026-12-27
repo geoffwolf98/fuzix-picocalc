@@ -566,3 +566,24 @@ void g_copy(int x, int y, int w, int h, int tx, int ty)
 				span(tx + m, tx + m, ty + n, c, G_SET);
 		}
 }
+
+int g_note(int channel, int loud, int pitch, int length)
+{
+	struct sound s;
+
+	s.what = SOUND_NOTE;
+	s.a[0] = channel;
+	s.a[1] = -loud;
+	s.a[2] = pitch;
+	s.a[3] = length;
+	s.a[4] = 0;
+	return ioctl(1, PICOIOC_SOUND, &s) == -1 ? -1 : 0;
+}
+
+void g_quiet(void)
+{
+	struct sound s;
+
+	s.what = SOUND_OFF;
+	ioctl(1, PICOIOC_SOUND, &s);
+}

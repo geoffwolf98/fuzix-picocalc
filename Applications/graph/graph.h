@@ -36,4 +36,10 @@ void g_fill(int x, int y);	/* all that has the colour of x,y and touches it */
 void g_text(int x, int y, const char *s);	/* letters of 8 by 8 */
 void g_letter(int x, int y, const unsigned char *rows, int w, int h, int back);
 void g_copy(int x, int y, int w, int h, int to_x, int to_y);
+
+/* A note, as SOUND of BBC BASIC, also without a picture. channel: 1 to 3, or 0 for noise.
+ * loud: 0 to 15. pitch: 0 to 255, 4 for a semitone, 53 is the C in the middle. length: in
+ * 1/20 s. Up to 5 wait on each channel, with more it is -1 and nothing is done */
+int g_note(int channel, int loud, int pitch, int length);
+void g_quiet(void);
 #endif

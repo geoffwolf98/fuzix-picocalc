@@ -308,6 +308,20 @@ void svc_c(uint32_t *f)
 		if (f[1] >= 2 && f[1] <= 4)	/* c_cc[VMIN] and [VTIME] */
 			poll = !((uint8_t *)f[2])[8] && !((uint8_t *)f[2])[9];
 		r = f[1] == 0x0F44 ? draw((void *)f[2]) : 0;
+		if (f[1] == 0x0F45) {	/* the sounds are told in the output */
+			static uint32_t notes;
+			uint8_t *a = (uint8_t *)f[2];
+			char b[3] = "00 ";
+			if (a[0] == 1 && ++notes % 7 == 0) { e = 11; r = -1; break; }
+			if (a[0] == 0 && !notes) break;
+			if (a[0] == 3) r = 5;
+			out("{", 1);
+			for (n = 0; n < (a[0] == 1 ? 6 : a[0] == 2 ? 15 : a[0] == 3 ? 2 : 1); n++) {
+				b[0] = "0123456789abcdef"[a[n] >> 4]; b[1] = "0123456789abcdef"[a[n] & 15];
+				out(b, 3);
+			}
+			out("}", 1);
+		}
 		break;
 	case 47: /* fcntl */
 		if (f[0] == 0 && f[1] == 1)

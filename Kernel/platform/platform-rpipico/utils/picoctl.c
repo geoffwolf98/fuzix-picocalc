@@ -80,9 +80,21 @@ static int programs(void)
 static int flash(void)
 {
 	int fd = open("/dev/sys", O_RDONLY, 0);
+	char answer[16];
 
 	if (fd == -1) {
 		perror("/dev/sys");
+		return 1;
+	}
+	if (geteuid() != 0) {
+		fputs("picoctl: only root can do this\n", stderr);
+		return 1;
+	}
+	fputs("This stops FUZIX, and the Pico waits as a USB drive for a new kernel.\n"
+	      "The screen and Wi-Fi are off until then. Go on? (y/n) ", stdout);
+	fflush(stdout);
+	if (!fgets(answer, sizeof(answer), stdin) || (answer[0] != 'y' && answer[0] != 'Y')) {
+		puts("Nothing done.");
 		return 1;
 	}
 	sync();

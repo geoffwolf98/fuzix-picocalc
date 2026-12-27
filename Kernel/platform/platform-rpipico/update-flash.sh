@@ -1100,6 +1100,8 @@ chmod 0644 makeactions
 #chmod 0644 guess.bas
 #bget ../../../Applications/bbcbasic/examples/shapes.bas
 #chmod 0644 shapes.bas
+#bget ../../../Applications/bbcbasic/examples/tune.bas
+#chmod 0644 tune.bas
 #bget ../../../Applications/bbcbasic/examples/sieve.bas
 #chmod 0644 sieve.bas
 #cd /usr/lib
