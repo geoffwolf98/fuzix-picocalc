@@ -1,4 +1,8 @@
 umask 022
+# Smaller text. This clears the screen, so it comes before the messages. Put a # in
+# front of it for the larger text
+font 64
+# After an unclean stop this asks: answer y
 fsck -a /
 # Never ask: without a clock, time carries on from the last shutdown.
 # Run setdate by hand to correct it.
@@ -22,9 +26,7 @@ then :
 else echo "fuzix.uf2 and FUZIX.IMG are not of the same version:"
 	picoctl version
 fi
-# Smaller text, the charge, and a beep for each key. Put a # in front of what you
-# do not want
-font 64
+# The charge, and a beep for each key. Put a # in front of what you do not want
 battery
 beep on
 # Watch the battery: a low beep at 20%, messages at 10%, and at 5% a clean shutdown,
