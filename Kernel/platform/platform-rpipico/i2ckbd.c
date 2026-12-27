@@ -219,6 +219,7 @@ int read_i2c_kbd(){
                 case 0xA3:
                 case 0xA4:
                 case 0xA5:
+                case 0xC1: // caps lock: the keyboard does it by itself
                     realc = -1;//skip shift alt ctrl keys
                     break;
                 default:

@@ -73,7 +73,7 @@ def start(m, dyn, top, path, args, inp, tty, entry, files):
         struct.pack_into("<%dI" % (len(ptr) + 1), m, p, *ptr, 0)
         return p
     argv = put([os.path.basename(path)] + args)
-    put(["PATH=/bin", "TZ=UTC"])
+    put(["PATH=/bin", "TZ=UTC"] + ["TERM=" + t for t in [os.environ.get("RUN_TERM")] if t])
     p -= 8
     struct.pack_into("<II", m, p, len(args) + 1, BASE + argv)
     # A program can have its own room for more stack below that

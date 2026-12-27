@@ -71,6 +71,33 @@ more memory
 [0
 [H[J[0m
 427031499 307215 screen.ppm
+--- keys of the PicoCalc
+[0
+|BBC BASIC for FUZIX Console v0.51
+|(C) Copyright R. T. Russell, 2026
+|>PRINT 12
+|        12
+|>PRINT 34
+|        34
+|>PRINT 12
+|        12
+|>PRINT 56
+|        56
+|>PRINT 79
+|        79
+|>10 PRINT "ab"
+|>EDIT 10
+|   10 PRINT "aXb"
+|>LIST
+|   10 PRINT "aXb"
+|>10 GOTO 10
+|>RUN
+|
+|Escape at line 10
+|>PRINT "on"
+|on
+|>QUIT
+cursor 24 0 other codes ['\x1b[0m', '\x1b[?25h', '\x1b[?25l']
 --- modes
 [99
 text 0

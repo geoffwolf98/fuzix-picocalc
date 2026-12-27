@@ -114,6 +114,7 @@ static volatile int inpqr = 0, inpqw = 0 ;
 static int is_tty, console, nowait = -1 ;
 
 static struct termios raw ;
+static int vt52 ; // how the arrow keys come
 
 static void fill (int tenths)
 {
@@ -306,6 +307,19 @@ int stdin_handler (int *px, int *py)
 			    {
 				if (p < report + sizeof(report))
 					*p++ = ch ;
+				if (vt52 && (p == q + 2))
+				    {
+					// The keyboard of the PicoCalc: Esc and one letter
+					static const char keys[] = "ABCDHNM" ;
+					char *k = strchr (keys, ch) ;
+					if (ch && k)
+					    {
+						putkey ("\213\212\211\210\202\203\207"[k - keys]) ;
+						p = report ;
+						q = report ;
+						continue ;
+					    }
+				    }
 				if ((ch >= 'A') && (ch <= '~') && (ch != '[') && (ch != 'O') &&
 					((*(q + 1) == '[') || (*(q + 1) == 'O')))
 				    {
@@ -1551,6 +1565,8 @@ int main (int argc, char* argv[])
 
 	strcpy (szLibrary, "/usr/lib/bbcbasic/") ;
 	strcpy (szTempDir, "/tmp/") ;
+	env = getenv ("TERM") ;
+	vt52 = env && !strcmp (env, "vt52") ;
 	env = getenv ("HOME") ;
 	if (env && (strlen (env) < 250))
 		strcpy (szUserDir, env) ;

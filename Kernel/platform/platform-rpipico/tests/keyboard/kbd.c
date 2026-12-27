@@ -93,6 +93,15 @@ int main(void)
 			fail, sent, got, asks, answers, wrong, early);
 		if (wrong || early || got != sent || !answers || !fail && answers != asks) bad = 1;
 	}
+	/* Caps lock, shift and the like are no characters */
+	fail = 0;
+	for (round = 0; round < 6; round++) {
+		static const uint8_t none[] = { 0xC1, 0xA1, 0xA2, 0xA3, 0xA5, 'x' };
+		int c = -1, i;
+		queue[head++ % 64] = none[round];
+		for (i = 0; i < 20 && c == -1; i++) { now += 5000; c = read_i2c_kbd(); }
+		if (c != (round < 5 ? -1 : 'x')) { printf("key %x gives %x\n", none[round], c); bad = 1; }
+	}
 	/* It gets stuck, and has to come back by itself */
 	fail = 0;
 	for (round = 0; round < 50; round++) {
