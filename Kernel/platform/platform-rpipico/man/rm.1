@@ -3,9 +3,16 @@
 rm \- remove files
 .SH SYNOPSIS
 .B rm
-file...
+[-fir] file ...
 .SH DESCRIPTION
 Removes each file. There is no way to get them back.
 .PP
-This small version ignores all options. It never asks, and does not remove
-directories: use rmdir when they are empty.
+.nf
+-r   directories too, with all that is in them
+-i   ask before each one: y for yes
+-f   say nothing about files that are not there
+.fi
+.PP
+With -r it does not take / or the directory that you are in.
+.SH SEE ALSO
+rmdir

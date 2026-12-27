@@ -189,6 +189,7 @@ static const struct check commands[] = {
 	{"tar -cf t.tar dir; tar -tf t.tar", "dir/\ndir/b\n"},
 	{"rm dir/b; tar -xf t.tar 2>/dev/null; cat dir/b", "a\nb\n"},
 	{"rm dir/b; rmdir dir; ls dir 2>/dev/null", ""},
+	{"mkdir d2; mkdir d2/e; echo x >d2/e/f; rm d2 2>/dev/null; ls d2; rm -r d2; ls d2 2>/dev/null; rm -f none", "e\n"},
 	{"touch m; chmod 640 m; ls -l m | cut -c1-10", "-rw-r-----\n"},
 	{"chmod u+x,g-r m; ls -l m | cut -c1-10", "-rwx------\n"},
 	{"ln m m2; rm m; ls m2", "m2\n"},

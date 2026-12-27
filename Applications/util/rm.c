@@ -1,34 +1,150 @@
-#include <string.h>
+/* rm: remove files, and with -r directories and all that is in them */
 #include <stdio.h>
-#include <sys/stat.h>
+#include <string.h>
+#include <errno.h>
+#include <dirent.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
-/* FIXME: need -r -v -i etc */
-static void writes(int fd, const char *p)
+static char path[512];		/* where we are now */
+static char recurse, force, ask;
+static int bad;
+
+static void writes(const char *p)
 {
-    write(fd, p, strlen(p));
+    write(2, p, strlen(p));
 }
 
-char *basename(char *name)
+static void wrong(void)
 {
-    char *base = rindex(name, '/');
-    return base ? base + 1 : name;
+    const char *why = strerror(errno);
+
+    writes("rm: cannot remove '");
+    writes(path);
+    writes("': ");
+    writes(why);
+    writes("\n");
+    bad = 1;
 }
 
-
-int main(int argc, const char *argv[])
+static int yes(const char *what)
 {
-    int i /*, recurse = 0, interact =0 */ ;
+    char c, first = 0;
 
-    for (i = 1; i < argc; i++) {
-	if (argv[i][0] != '-') {
-	    if (unlink(argv[i])) {
-	        writes(2, argv[0]);
-	        writes(2, ": cannot remove '");
-	        writes(2, argv[i]);
-	        perror("'");
-	    }
-	}
+    if (!ask)
+        return 1;
+    writes(what);
+    writes(path);
+    writes("'? ");
+    while (read(0, &c, 1) == 1 && c != '\n')
+        if (!first)
+            first = c;
+    return first == 'y' || first == 'Y';
+}
+
+static void rm(void)
+{
+    struct stat s;
+    struct dirent *e;
+    DIR *d;
+    unsigned len = strlen(path);
+    int before = bad;
+
+    if (lstat(path, &s) == -1) {
+        if (!force || errno != ENOENT)
+            wrong();
+        return;
     }
-    return 0;
+    if (!S_ISDIR(s.st_mode)) {
+        if (yes("remove '") && unlink(path))
+            wrong();
+        return;
+    }
+    if (!recurse) {
+        errno = EISDIR;
+        wrong();
+        return;
+    }
+    if (!yes("remove all in '"))
+        return;
+    d = opendir(path);
+    if (d == NULL) {
+        wrong();
+        return;
+    }
+    while ((e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
+            continue;
+        if (len + strlen(e->d_name) + 2 > sizeof(path)) {
+            errno = ENAMETOOLONG;
+            wrong();
+            continue;
+        }
+        path[len] = '/';
+        strcpy(path + len + 1, e->d_name);
+        rm();
+        path[len] = 0;
+    }
+    closedir(d);
+    /* What is still in it has been said */
+    if (bad == before && yes("remove '") && rmdir(path))
+        wrong();
+}
+
+int main(int argc, char *argv[])
+{
+    const char *p;
+    int i;
+
+    for (i = 1; i < argc && argv[i][0] == '-' && argv[i][1]; i++) {
+        if (strcmp(argv[i], "--") == 0) {
+            i++;
+            break;
+        }
+        for (p = argv[i] + 1; *p; p++)
+            switch (*p) {
+            case 'r':
+            case 'R':
+                recurse = 1;
+                break;
+            case 'f':
+                force = 1;
+                ask = 0;
+                break;
+            case 'i':
+                ask = 1;
+                break;
+            default:
+                i = argc + 1;
+                p = "x";
+            }
+    }
+    if (i > argc || (i == argc && !force)) {
+        writes("usage: rm [-fir] file ...\n");
+        return 1;
+    }
+    for (; i < argc; i++) {
+        unsigned n = strlen(argv[i]);
+
+        if (n >= sizeof(path)) {
+            writes("rm: name too long\n");
+            bad = 1;
+            continue;
+        }
+        strcpy(path, argv[i]);
+        while (n > 1 && path[n - 1] == '/')
+            path[--n] = 0;
+        p = strrchr(path, '/');
+        p = p ? p + 1 : path;
+        /* The top, and what we are in, are never meant */
+        if (recurse && (*p == 0 || strcmp(p, ".") == 0 || strcmp(p, "..") == 0)) {
+            writes("rm: not '");
+            writes(path);
+            writes("'\n");
+            bad = 1;
+            continue;
+        }
+        rm();
+    }
+    return bad;
 }
