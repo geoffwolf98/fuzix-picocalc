@@ -21,6 +21,7 @@
 #define FILL_ROOM 1280			/* seeds to fill with, of two numbers each */
 
 struct graph g_;
+static unsigned char *room;
 const unsigned char *const g_font8 = font8[0], *const g_font4 = font4[0];
 
 static void winch(int n)
@@ -53,7 +54,11 @@ int g_open2(int w, int h, int wide)
 		/* An empty one: is this the screen of the PicoCalc? */
 		if (ioctl(1, PICOIOC_DRAW, NULL) == -1)
 			return -1;
-		g_.pixels = malloc(320 * G_STRIDE + 320 * 4 + FILL_ROOM * 4);
+		/* It is kept when the picture is closed. Something small would take a part
+		 * of it otherwise, and then the next picture needs as much again */
+		if (!room)
+			room = malloc(320 * G_STRIDE + 320 * 4 + FILL_ROOM * 4);
+		g_.pixels = room;
 		if (!g_.pixels) {
 			errno = ENOMEM;
 			return -1;
@@ -95,7 +100,6 @@ void g_close(void)
 		return;
 	signal(SIGWINCH, SIG_DFL);
 	ioctl(1, PICOIOC_DRAW, NULL);
-	free(g_.pixels);
 	g_.pixels = NULL;
 }
 

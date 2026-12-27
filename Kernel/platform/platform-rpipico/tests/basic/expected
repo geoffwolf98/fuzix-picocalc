@@ -71,6 +71,15 @@ more memory
 [0
 [H[J[0m
 427031499 307215 screen.ppm
+--- modes
+[99
+text 0
+text 1
+text 2
+text 3
+text 4
+text 5
+3275651750 307215 screen.ppm
 --- keys1
 [0
 |BBC BASIC for FUZIX Console v0.51

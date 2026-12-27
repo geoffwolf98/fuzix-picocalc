@@ -1,0 +1,1 @@
+MODE 0PRINT "picture 0"MODE 7PRINT "text 0"MODE 1PRINT "picture 1"MODE 7PRINT "text 1"MODE 2PRINT "picture 2"MODE 7PRINT "text 2"MODE 0PRINT "picture 3"MODE 7PRINT "text 3"MODE 1PRINT "picture 4"MODE 7PRINT "text 4"MODE 2PRINT "picture 5"MODE 7PRINT "text 5"MODE 0PRINT "last";MODE

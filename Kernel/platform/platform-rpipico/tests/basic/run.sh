@@ -20,6 +20,9 @@ F=; [ "$1" = --flash ] && F=$1
 		printf '\0 \0 ' | python3 $HERE/../arm/run.py --big --flash --tty $B -quit pic$i.bas
 		echo; cksum screen.ppm; [ -z "$KEEP" ] || mv screen.ppm "$KEEP/pic$i.ppm"
 	done
+	echo "--- modes"	# in and out of graphics: only what is typed for text may be seen here
+	python3 $HERE/../arm/run.py --big --flash --tty $B < modes | grep -a "^text\|^picture\|^last"
+	cksum screen.ppm
 	for i in keys1 keys2 keys3; do
 		echo "--- $i"
 		python3 $HERE/../arm/run.py $F --tty $B < $i | python3 -I screen.py | sed "s/^.aaa*\$/|aaa.../" | uniq
