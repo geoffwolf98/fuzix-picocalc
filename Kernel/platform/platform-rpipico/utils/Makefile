@@ -22,7 +22,7 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz cc-build/files
+all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz wget cc-build/files
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -80,6 +80,15 @@ frotz: $(FROTZ)/build.sh $(wildcard $(FROTZ)/src/* $(FROTZ)/port/*)
 	cp frotz-build/frotz $@
 	cp frotz-build/frotz.relocs .
 
+# wget, which is curl too
+WEB = $(ROOT)/Applications/web
+
+wget: $(WEB)/build.sh $(wildcard $(WEB)/*.[ch]) $(ROOT)/Applications/netd/gethostbyname.c
+	rm -rf wget-build
+	sh $(WEB)/build.sh $(CURDIR)/wget-build
+	cp wget-build/wget $@
+	cp wget-build/wget.relocs .
+
 # The C compiler, with the headers and libraries for the image
 CCOMP = $(ROOT)/Applications/cc
 
@@ -105,8 +114,8 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o *.relocs awk/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd scp bbcbasic lua python frotz
-	rm -rf ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd scp bbcbasic lua python frotz wget
+	rm -rf wget-build ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
 
 cardcheck: fatimg.o
 fatimg.o: ../fatimg.c ../fatimg.h

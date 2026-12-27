@@ -32,6 +32,7 @@ one shell shell/run.py &
 one watch watch/run.py &
 one sockets sh net/run.sh &
 one ftpd ftpd/run.py &
+one web web/run.py &
 one names dns/run.py &
 one ptys sh pty/run.sh &
 one ssh-login sh ssh/run.sh &

@@ -265,6 +265,7 @@ bget utils/battery
 #bget utils/lsof
 #bget utils/fuser
 #bget utils/md5sum
+#bget utils/wget
 #bget utils/netstat
 #bget utils/ssh
 #bget utils/sshd
@@ -415,6 +416,8 @@ chmod 0755 battery
 #chmod 0755 fuser
 #chmod 0755 md5sum
 #ln md5sum sha256sum
+#chmod 0755 wget
+#ln wget curl
 #chmod 0755 netstat
 #chmod 0755 ssh
 #chmod 0755 sshd
@@ -604,6 +607,8 @@ chmod 0644 levee.1
 #bget man/lsof.1
 #bget man/fuser.1
 #bget man/md5sum.1
+#bget man/wget.1
+#bget man/curl.1
 #bget man/netstat.1
 #bget man/sshd.1
 #bget man/graph.1
@@ -626,6 +631,8 @@ chmod 0644 levee.1
 #chmod 0644 fuser.1
 #chmod 0644 md5sum.1
 #ln md5sum.1 sha256sum.1
+#chmod 0644 wget.1
+#chmod 0644 curl.1
 #chmod 0644 netstat.1
 #chmod 0644 sshd.1
 #chmod 0644 bbcbasic.1
@@ -1079,6 +1086,12 @@ cd lib
 #chmod 0644 advent.db
 
 cd /usr/lib
+#mkdir /etc/ssl
+#chmod 0755 /etc/ssl
+#cd /etc/ssl
+#bget ../../../Applications/web/roots
+#chmod 0644 roots
+#cd /usr/lib
 #mkdir trek
 #chmod 0711 trek
 cd /usr/lib

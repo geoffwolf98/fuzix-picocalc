@@ -57,7 +57,7 @@ extern size_t strlcpy(char *__dest, const char *__src, size_t __maxlen);
 extern size_t strlcat(char *__dest, const char *__src, size_t __maxlen);
 
 /* FIXME: GNUism */
-extern char *strcasestr(const char *__needle, const char *__haystack);
+extern char *strcasestr(const char *__haystack, const char *__needle);
 
 /* Later ISOisms */
 extern size_t strnlen(const char *__s, size_t __maxlen);

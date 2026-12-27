@@ -1,0 +1,44 @@
+.TH CURL 1 "PicoCalc" "FUZIX"
+.SH NAME
+curl \- talk to a web server
+.SH SYNOPSIS
+.B curl
+[options] address
+.SH DESCRIPTION
+Gets a page with http:// or https:// and writes it to the screen or a pipe. It has the
+most used options of the well known program, but is not that one.
+.TP
+\-o file, \-O
+into this file, or one with the name it has there
+.TP
+\-L
+go where the server sends you
+.TP
+\-C \-
+go on with a file that was not finished
+.TP
+\-I, \-i
+only the headers, or with them
+.TP
+\-d data
+send this. With @file the content of that, and @\- is the input
+.TP
+\-H "Name: value"
+a header more, up to 16
+.TP
+\-u name:password, \-A agent, \-X method
+log in, say who you are, and another method
+.TP
+\-s, \-S, \-f
+no messages, but errors, and no page if there is an error
+.SH EXAMPLES
+.TP
+curl "https://wttr.in/?format=3"
+.TP
+curl \-sL github.com | wc
+.SH EXIT STATUS
+0 all is well, 3 bad address, 6 no such host, 7 no connection, 18 cut off, 22 error of
+the server with \-f, 23 cannot write, 28 no answer, 35 no encryption in common, 60 bad
+certificate.
+.SH SEE ALSO
+wget, which tells about certificates

@@ -1,0 +1,34 @@
+.TH WGET 1 "PicoCalc" "FUZIX"
+.SH NAME
+wget \- get a file from the web
+.SH SYNOPSIS
+.B wget
+[\-q] [\-c] [\-S] [\-O file] address
+.SH DESCRIPTION
+Gets a file with http:// or https:// and saves it under the name it has there. If you
+have one of that name the new one gets .1 at the end. If the connection breaks it goes
+on where it stopped, up to four times.
+.TP
+\-O file
+the name for it. It is written over. With \- it goes to the screen or a pipe
+.TP
+\-c
+go on with a file that was not finished
+.TP
+\-q
+say nothing, also not what went wrong. The exit status is 0 if all is well
+.TP
+\-S
+only show what the server says about the file
+.SH EXAMPLES
+.TP
+wget https://example.com/index.html
+.TP
+wget \-qO\- http://192.168.0.10:8000/list | more
+.SH CERTIFICATES
+With https:// the server has to show that it is the right one. /etc/ssl/roots has the
+certificates that browsers trust. Put others, say of a server at home, into
+/etc/ssl/cert.pem, as text (PEM), one after the other. The clock must be right: see
+setdate. Only TLS 1.2 is spoken, which a few servers refuse.
+.SH SEE ALSO
+curl, scp, wifi

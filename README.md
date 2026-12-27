@@ -193,6 +193,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `strace ls` | show what a program asks of the system, as it does so. `-f` with the programs it starts, `-c` only counts, `-p 23` one that runs already |
 | `lsof`, `fuser file` | who has which files open, and who has this one |
 | `md5sum`, `sha256sum` | checksums, to see if a copy is good. `-c` checks a list of them |
+| `wget`, `curl` | get files and pages from the web, `http://` and `https://`. `man wget`, `man curl` |
 | `setdate` | set the clock, which stops while the power is off |
 | `selftest` | check the commands, library, kernel and disk, and show the disk speed |
 
@@ -296,6 +297,10 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `python` is [MicroPython](https://github.com/micropython/micropython) by Damien P.
   George and others. See [its licence](Applications/micropython/LICENSE) and
   [what is in it](Applications/micropython/README).
+- `wget` and `curl` are our own, with [BearSSL](https://www.bearssl.org) by Thomas
+  Pornin for https and the list of certificates from Mozilla. See
+  [what is in it](Applications/web/README.md) and
+  [its licence](Applications/web/bearssl/LICENSE.txt).
 - `cc` is the [Fuzix Compiler Kit](https://github.com/EtchedPixels/Fuzix-Compiler-Kit)
   by Alan Cox and contributors, with new code for this processor, and the
   preprocessor of dev86 by Bruce Evans, Robert de Bath and others. See
