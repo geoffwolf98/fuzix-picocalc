@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <mntent.h>
+#include <sys/utsname.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -216,12 +217,20 @@ static int in_use(dev_t disk)
     return found;
 }
 
+/* On the PicoCalc hdd is in memory, holds /tmp, and is made anew at each start */
+static int is_ramdisk(dev_t disk)
+{
+    struct utsname u;
+
+    return disk == 48 && uname(&u) != -1 && strncmp(u.machine, "rpipico", 7) == 0;
+}
+
 static int fd_open(char *name)
 {
 	struct stat rootst;
 	struct stat work;
 
-	dev_fd = open(name, O_RDWR | O_CREAT, 0666);
+	dev_fd = open(name, O_RDWR);
 
 	if (dev_fd < 0)
 		return -1;
@@ -230,6 +239,10 @@ static int fd_open(char *name)
 	    panic("stat /");
         if (fstat(dev_fd, &work) == -1)
             panic("statfd");
+        if (S_ISBLK(work.st_mode) && is_ramdisk(work.st_rdev)) {
+            fprintf(stderr, "%s is the disk in memory, for /tmp: there is nothing to check.\n", name);
+            exit(16);
+        }
         if (S_ISBLK(work.st_mode) && in_use(work.st_rdev)) {
             fprintf(stderr, "%s is in use, so it can not be checked now. The root is checked at each start.\n", name);
             exit(16);
@@ -249,11 +262,17 @@ int perform_fsck(char *name)
 
     if (fd_open(name)){
         puts("Cannot open file");
-        return 16;
+        return error |= 16;
     }
 
     buf = daread(1);
     memcpy(super.block, buf, 512);
+
+    /* Something else, such as FAT32: a repair would destroy it */
+    if (superblock.s_mounted != SMOUNTED && superblock.s_mounted != SMOUNTED_WRONGENDIAN) {
+        fprintf(stderr, "%s has no FUZIX filesystem. Nothing was changed.\n", name);
+        return error |= 16;
+    }
 
     if (superblock.s_fmod == FMOD_DIRTY) {
         puts("Filesystem was not cleanly unmounted.");
@@ -267,13 +286,6 @@ int perform_fsck(char *name)
         panic("Reversed byte order.\n");
     }
 
-    if (superblock.s_mounted != SMOUNTED) {
-        printf("Device %u has invalid magic number %u. Fix? ", dev, superblock.s_mounted);
-        if (!yes())
-            exit(error|32);
-        superblock.s_mounted = SMOUNTED;
-        dwrite((blkno_t) 1, (char *) &superblock);
-    }
     printf("Device %u has fsize = %u and isize = %u. Continue? ",
             dev, superblock.s_fsize, superblock.s_isize);
     if (!yes_safe())
@@ -334,7 +346,7 @@ int main(int argc, char *argv[])
         argv++;
     } else if(argc != 2) {
         fputs("syntax: fsck-fuzix [-a] [devfile]\n", stderr);
-        return 16;
+        return error |= 16;
     }
     /* Re-run each time the error code is 'do another run over the disk' */
     do {

@@ -7,7 +7,8 @@ fsck, fsck-fuzix \- check a filesystem
 .SH DESCRIPTION
 Looks for mistakes and asks before it repairs them. /etc/rc checks the root with
 \-a at each start. A filesystem that is mounted for writing is refused, as
-the repair would damage it.
+the repair would damage it. So is anything that is not a FUZIX filesystem, such
+as FAT32, and /dev/hdd, which is in memory.
 .SH OPTIONS
 .TP
 \-a
