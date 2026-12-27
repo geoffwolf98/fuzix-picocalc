@@ -39,6 +39,7 @@
 /utils/strace
 /utils/lsof
 /utils/fuser
+/utils/md5sum
 /utils/ssh-build/
 /utils/sshd-build/
 /utils/bbcbasic
