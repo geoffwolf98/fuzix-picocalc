@@ -79,6 +79,14 @@ static uint8_t copy_text(uint8_t *to, uint32_t from, uint8_t room)
 	return i;
 }
 
+/* In one or two tenths of a second, if nobody does it before */
+static void wake_me_soon(void)
+{
+	di();
+	udata.u_ptab->p_timeout = 3;
+	ptimer_insert();
+}
+
 /* The next record, or NULL if it has to do without */
 static struct trace_record *next(uint8_t kind)
 {
@@ -95,7 +103,7 @@ static struct trace_record *next(uint8_t kind)
 			return NULL;
 		}
 		wakeup(&ring);
-		udata.u_ptab->p_timeout = 11;
+		wake_me_soon();
 		psleep(&used);
 		udata.u_ptab->p_timeout = 0;
 		ei();
@@ -194,7 +202,7 @@ static int trace_read(char *data)
 				break;
 		if (i == PTABSIZE)
 			return 0;
-		udata.u_ptab->p_timeout = 11;
+		wake_me_soon();
 		if (psleep_flags(&ring, 0))
 			return -1;
 		udata.u_ptab->p_timeout = 0;

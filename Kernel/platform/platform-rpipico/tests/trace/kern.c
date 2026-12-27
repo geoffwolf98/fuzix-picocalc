@@ -29,6 +29,9 @@ int peek_udata(ptptr p, uint32_t at, uint32_t *to, uint32_t bytes)
 	return 0;
 }
 
+static int timers;
+void ptimer_insert(void) { timers++; }
+
 static void me(int slot) { udata.u_ptab = ptab + slot; }
 
 static void in(int slot, int call, uint32_t a, uint32_t b, uint32_t c)
@@ -94,6 +97,8 @@ void psleep(void *event)
 
 int psleep_flags(void *event, uint_fast8_t f)
 {
+	if (!timers) { printf("it would sleep for ever\n"); exit(1); }
+	timers = 0;
 	int e = udata.u_error;	/* each process has its own */
 	script();
 	me(3);

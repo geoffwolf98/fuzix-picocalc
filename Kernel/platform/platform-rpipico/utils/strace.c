@@ -347,6 +347,13 @@ static void choose(char *list)
 	}
 }
 
+static const char *why(int e)
+{
+	return e == EPERM ? "only root can do this" :
+		e == EBUSY ? "another strace is running, and there can be only one" :
+		e == ESRCH ? "there is no such process" : strerror(e);
+}
+
 static int usage(void)
 {
 	fputs("usage: strace [-cfT] [-e call,call] [-o file] command [argument ...]\n"
@@ -396,7 +403,7 @@ int main(int argc, char *argv[])
 		signal(SIGINT, on_signal);
 		signal(SIGTERM, on_signal);
 		if (ioctl(sys, PICOIOC_TRACE_START, &t)) {
-			fprintf(stderr, "strace: process %u: %s\n", t.pid, strerror(errno));
+			fprintf(stderr, "strace: process %u: %s\n", t.pid, why(errno));
 			return 1;
 		}
 	} else {
@@ -424,8 +431,7 @@ int main(int argc, char *argv[])
 		}
 		close(go[1]);
 		if (read(go[0], &b, 1) != 1 || b) {
-			fprintf(stderr, "strace: %s\n", b == EPERM ? "only root can do this" :
-				b == EBUSY ? "somebody else is using it" : strerror(b));
+			fprintf(stderr, "strace: %s\n", why(b));
 			return 1;
 		}
 		close(go[0]);
