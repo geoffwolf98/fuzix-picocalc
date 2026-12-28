@@ -53,6 +53,7 @@ one nohup sh nohup.sh &
 one reset sh reset.sh &
 one sort-cut-tr text/run.py &
 one basic sh basic/run.sh &
+one basic-vi basic/vi.py &
 one drawing sh graph/run.sh &
 one sound sh sound/run.sh &
 one frotz frotz/run.py 150 &

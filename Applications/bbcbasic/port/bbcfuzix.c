@@ -642,9 +642,17 @@ unsigned char osrdch (void)
 }
 
 // Output byte to VDU stream:
+FILE *vitext ;	// *VI: the program goes there, see bbcvi.c
+
 void oswrch (unsigned char vdu)
 {
 	unsigned char *pqueue = vduq ;
+
+	if (vitext)
+	    {
+		putc (vdu, vitext) ;
+		return ;
+	    }
 
 	if (optval & 0x0F)
 	    {

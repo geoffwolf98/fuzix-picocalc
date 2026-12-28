@@ -43,7 +43,7 @@ typedef dispatch_source_t timer_t ;
 #endif
 
 #undef MAX_PATH
-#define NCMDS 42	// number of OSCLI commands
+#define NCMDS 43	// number of OSCLI commands
 #define POWR2 32	// largest power-of-2 less than NCMDS
 #ifdef PICO
 #define COPYBUFLEN 512	// length of buffer used for *COPY command
@@ -93,6 +93,7 @@ void quiet (void) ;
 timer_t StartTimer (int) ;
 void StopTimer (timer_t) ;
 void SystemIO (int) ;
+void edit_vi (void) ;	// FUZIX: in port/bbcfuzix.c
 int stdin_handler (int*, int*) ;
 int getkey (unsigned char *) ;
 
@@ -120,7 +121,7 @@ static char *cmds[NCMDS] = {
 		"help", "hex", "input", "key", "list", "load", "lock", "lowercase",
 		"md", "mkdir", "output", "quit", "rd", "refresh",
 		"ren", "rename", "rmdir", "run", "save", "spool", "spoolon",
-		"stereo", "tempo", "timer", "tv", "type", "unlock", "voice" } ;
+		"stereo", "tempo", "timer", "tv", "type", "unlock", "vi", "voice" } ;
 
 enum {
 		BYE, CD, CHDIR, COPY, DEL, DELETE, DIRCMD,
@@ -128,7 +129,7 @@ enum {
 		HELP, HEX, INPUT, KEY, LIST, LOAD, LOCK, LOWERCASE,
 		MD, MKDIR, OUTPUT, QUIT, RD, REFRESH,
 		REN, RENAME, RMDIR, RUN, SAVE, SPOOL, SPOOLON,
-		STEREO, TEMPO, TIMER, TV, TYPE, UNLOCK, VOICE } ;
+		STEREO, TEMPO, TIMER, TV, TYPE, UNLOCK, VI, VOICE } ;
 
 // Change to a new screen mode:
 static void newmode (short wx, short wy, short cx, short cy, short nc, signed char bc) 
@@ -1100,6 +1101,13 @@ void oscli (char *cmd)
 				error (196, "File exists") ;
 			return ;
 
+		case VI:		// *VI: the program, *VI file: that one, as any other command
+			if (*p == 0x0D)
+			    {
+				edit_vi () ;
+				return ;
+			    }
+			p = cmd ;
 		case RUN:
 			strncpy (path, p, MAX_PATH - 1) ;
 			q = memchr (path, 0x0D, MAX_PATH) ;

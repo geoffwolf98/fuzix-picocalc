@@ -29,6 +29,12 @@ SAVE adds .bbc if the name has no dot
 .TP
 RENUMBER, DELETE 10,50, AUTO, EDIT 10
 .TP
+*VI
+the program in vi (*vi too). :wq takes it back, :q! leaves it as it was. New lines need
+no number: they get one that fits. If a line can not be taken, BASIC says which, the
+program stays as it was, and the text stays in /tmp for vi and LOAD. Variables are gone
+after a change. *VI file is any other file
+.TP
 *DIR, *CD, *TYPE file, *DELETE file
 files
 .TP
