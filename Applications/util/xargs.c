@@ -24,12 +24,14 @@
 
 #define MAX_ARGS 20
 #define MAX_IARGS 10
-#define MAX_CHARS 255
+/* The kernel takes 512 with the count and the length of them, see rargs() */
+#define MAX_CHARS 500
 
 #define DEFAULT_CMD "/bin/echo"
 
 int max_args = MAX_ARGS;
-int max_chars = MAX_CHARS;	/* Not yet implemented */
+int max_chars = MAX_CHARS;
+int status = 0;		/* 1 when a command failed */
 
 char * progname;
 
@@ -98,7 +100,10 @@ int do_args(int argc, char ** argv)
 	if (max_args > MAX_ARGS) {
 		max_args = MAX_ARGS;
 	}
-	if (max_chars > MAX_CHARS) {
+	if (max_args < 1) {
+		max_args = 1;
+	}
+	if (max_chars > MAX_CHARS || max_chars < 1) {
 		max_chars = MAX_CHARS;
 	}
 	return i;
@@ -200,7 +205,7 @@ char * next_token(void)
 
 void run(char * argv0, char ** argv)
 {
-	int pid;
+	int pid, st;
 	
 	pid = fork();
 	switch (pid) {
@@ -211,19 +216,21 @@ void run(char * argv0, char ** argv)
 		case 0:
 			break;
 		default:
-			wait(NULL);
+			if (waitpid(pid, &st, 0) != pid || st)
+				status = 1;
 			return;
 	}
 	execvp(argv0, argv);
-	perror("argv0");
-	exit(1);
+	perror(argv0);
+	_exit(127);
 }
 
 int main(int argc, char ** argv)
 {
 	int num_args;
 	int new_argc;
-	char * tok = NULL;
+	int fixed, chars, len;
+	char * tok;
 
 	progname = argv[0];
 	num_args = do_args(argc, argv);
@@ -234,22 +241,37 @@ int main(int argc, char ** argv)
 		build_cmd(argc - num_args, &argv[num_args]);
 	}
 
-	do {
+	fixed = 0;
+	for (len = 0; len < nargc; len++) {
+		fixed += strlen(nargv[len]) + 1;
+	}
+
+	/* tok is one ahead: what no longer fits goes to the next command */
+	tok = next_token();
+	while (tok != NULL) {
 		int i;
 
 		new_argc = nargc;
-		while(new_argc < (nargc + max_args) &&
-		     (tok = next_token()) != NULL) {
+		chars = fixed;
+		do {
+			len = strlen(tok) + 1;
+			if (chars + len > max_chars) {
+				break;
+			}
+			chars += len;
 			nargv[new_argc++] = tok;
+			tok = next_token();
+		} while (tok != NULL && new_argc < nargc + max_args);
+		if (new_argc == nargc) {
+			fprintf(stderr, "%s: too long: %s\n", progname, tok);
+			exit(1);
 		}
 		nargv[new_argc] = NULL;
-		if (nargc != new_argc) {
-			run(nargv[0], nargv);
-		}
+		run(nargv[0], nargv);
 		for(i = nargc; i < new_argc; i++) {
 			free(nargv[i]);
 		}
-	} while (tok != NULL);
+	}
 
-	exit(0);
+	exit(status);
 }

@@ -206,7 +206,7 @@ sized:
 #ifdef DEBUG
 		kprintf("failed: failed to read parameters\n");
 #endif
-		goto enomem;
+		goto error;	/* E2BIG */
 	}
 	udata.u_ptab->p_status = P_NOSLEEP;
 

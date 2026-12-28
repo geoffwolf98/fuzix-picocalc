@@ -3,9 +3,9 @@
  * runs from RAM, except for what is named here: it stays in the flash, where it
  * is slower (there is a cache of 16 kB) but takes no memory.
  *
- * Only for what is used now and then: starting, setting things up, messages,
- * errors and rare system calls. Not for interrupts that come all the time, disk
- * transfers, swapping, switching and drawing. Nothing in the kernel may write to
+ * The lists name what is used now and then: starting, setting things up, messages,
+ * errors and rare system calls. The last rule takes all the rest, but for what has to
+ * be fast or would not work. Nothing in the kernel may write to
  * the flash (CONFIG_PICO_FLASH) while this is so.
  */
 SECTIONS
@@ -130,6 +130,13 @@ SECTIONS
         *fatimg.c.o(.text.fatimg_same_fats* .text.fatimg_shared* .text.map_sum* .text.fatimg_sum* .text.fatimg_intact*)
         *lcdspi.c.o(.text.term_fonts* .text.term_pixels* .text.lcd_show* .text.SetFont* .text.sb_scroll*)
         *runtime_init*.c.o(.text.*)
+        /* And all the other code, but for these files:
+         * - psram, ramdisk, swapper: the PSRAM may not be selected for more than 8 us.
+         *   Waiting for the flash in between gave bad sectors
+         * - speed, clocks, pll, timer, vreg, sync: they set the clocks and the flash
+         * - inode, process, devio, blk512, syscall_fs: pipes were 40% slower */
+        *(EXCLUDE_FILE(*psram.c.o *ramdisk.c.o *swapper.c.o *speed.c.o *clocks.c.o *pll.c.o *timer.c.o *vreg.c.o *sync*.c.o
+            *inode.c.o *process.c.o *devio.c.o *blk512.c.o *syscall_fs.c.o) .text.*)
         . = ALIGN(4);
     } > TEXT_STORE
 }
