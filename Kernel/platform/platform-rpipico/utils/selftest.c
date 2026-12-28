@@ -97,6 +97,7 @@ static const struct check commands[] = {
 	{"tr -s ' ' <sp", "x y z\n"},
 	{"echo '1 2.5' | awk '{ print $1 + $2, $2 / 10 }'", "3.5 0.25\n"},
 	{"echo a-b | awk -F- '{ print $2 $1; gsub(/[[:alpha:]]/, \"x\"); print }'", "ba\nx-x\n"},
+	{"awk 'BEGIN { x = sqrt(-1); print \"goes on\" }'", "goes on\n"},
 	{"awk 'BEGIN { printf \"%.3f %5s|%g\\n\", sqrt(2), \"ab\", 2^40 }'", "1.414    ab|1.09951e+12\n"},
 	{"echo a-b | tr - _", "a_b\n"},
 	{"cut -d: -f1 pw", "root\nbob\namy\n"},
@@ -771,8 +772,12 @@ static const struct {
 	{"wait for the timer there", 't', KERNEL_DATA},
 	{"end a signal that never was", 'e', KERNEL_DATA},
 	{"use the FPU", 'f', 0},
+	{"use more stack than it has", 'm', 0},
+	{"system call with a full stack", 'n', 0},
 	{NULL, 0, 0}
 };
+
+extern char __bss_end[];
 
 static void break_out(char how, unsigned long where)
 {
@@ -810,6 +815,14 @@ static void break_out(char how, unsigned long where)
 		break;
 	case 'e':
 		asm volatile("mov sp, %0\nsvc #0xfe" :: "r"(where));
+		break;
+	case 'm':
+		/* Down through its 4 KB and a little on */
+		asm volatile("sub sp, sp, %0\nstr r0, [sp]\nadd sp, sp, %0" :: "r"(4400) : "memory");
+		_exit(0);
+	case 'n':
+		/* Its stack starts at __bss_end. No room for what the processor saves */
+		asm volatile("mov sp, %0\nsvc #18" :: "r"(((unsigned long)__bss_end + 15) & ~7UL));
 		break;
 	case 'f':
 		asm volatile(".inst.w 0xeef70a00");	/* vmov.f32 s1, #1 */

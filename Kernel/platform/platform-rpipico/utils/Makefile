@@ -103,9 +103,7 @@ $(AWKOBJ): %.o: %.c awk/libbb.h awk/xregex.h
 	$(CC) $(CFLAGS) $(CCOPTS) -w -Iawk -c -o $@ $<
 
 awk/awk: $(AWKOBJ)
-	$(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections -L$(ROOT)/Library/libs -lm$(USERCPU) $(LINKER_OPT) $(LINKER_TAIL)
-	@arm-none-eabi-nm -n $@ | awk '$$3 == "awk_more_stack" { a = $$1; next } a && $$3 != "__bss_end" { exit 1 } a { exit 0 }' || \
-		{ echo "awk_more_stack is not at the end"; rm $@; exit 1; }
+	STACK=12288 $(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections -L$(ROOT)/Library/libs -lm$(USERCPU) $(LINKER_OPT) $(LINKER_TAIL)
 	$(STRIP) $(STRIP_OPT) $@
 
 # adduser, addgroup, deluser and delgroup, from BusyBox: one program

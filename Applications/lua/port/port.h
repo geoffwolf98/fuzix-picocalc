@@ -40,6 +40,6 @@ extern time_t lua_mktime(struct tm *t);
 #define strftime lua_strftime
 #define mktime lua_mktime
 
-/* A program has 4 kB of stack, port.c adds to it. Lua gives up in time. */
+/* It has 24 kB of stack (build.sh). Lua gives up in time. */
 #define LUAI_MAXCCALLS	110
 #endif

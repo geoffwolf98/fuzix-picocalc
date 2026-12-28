@@ -3042,7 +3042,7 @@ static int next_input_file(void)
  */
 #define XC(n) ((n) >> 8)
 
-/* FUZIX: see awk_more_stack in compat.c */
+/* FUZIX: see compat.c */
 #define CHECK_STACK() do { \
 	if (awk_stack_low()) \
 		syntax_error("nested too deeply"); \

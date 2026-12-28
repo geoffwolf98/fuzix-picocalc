@@ -14,10 +14,6 @@
 #include "shared/runtime/gchelper.h"
 #include "port/fuzix.h"
 
-/* FUZIX gives a program 4 kB of stack, above everything else. This is the last of
-   what is below it, so the stack can grow into it. build.sh looks if it is. */
-char python_more_stack[PYTHON_STACK] __attribute__((common, aligned(8)));
-
 /* A program can get 320 kB, with 1.5 kB for the kernel in that. The code counts,
    unless it is in the flash. */
 #define MOST	((320 - 4) * 1024)

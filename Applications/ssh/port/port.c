@@ -15,11 +15,6 @@
 #include "pico_ioctl.h"
 #include "tomcrypt.h"
 
-/* FUZIX gives a program 4 kB of stack, above everything else. This is the last
-   of what is below it, so the stack can grow into it. port.ld-check in the
-   Makefile looks if it really is the last. */
-char ssh_more_stack[12288] __attribute__((common, aligned(8)));
-
 static int sys(void)
 {
 	static int fd = -1;

@@ -1260,8 +1260,9 @@ VAR xeq (void)
 	    {
 		__label__ xeq1 ;
 #ifdef FUZIX
-		extern signed char bbc_more_stack[] ;
-		if (&al < bbc_more_stack + 3072)
+		// The stack is from here up, 52 KB (build.sh). A FN takes about 1300 bytes
+		extern signed char __bss_end[] ;
+		if (&al < __bss_end + 3072)
 			error (0, "Recursion too deep!") ;
 #elif defined PICO
 		if((&al < (signed char *)libtop + 0x800) && (&al >= (signed char *)userRAM))

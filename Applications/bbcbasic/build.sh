@@ -13,9 +13,7 @@ c bbasmb src/bbasmb_arm_v6m.c -Os & c bbdata src/bbdata_arm_32.s & c bbccos src/
 c port port/port.c -Os & c bbcfuzix port/bbcfuzix.c -Os & c bbcgraph port/bbcgraph.c -Os & c bbcvi port/bbcvi.c -Os $VITEST &
 c graph ../graph/graph.c -O2 & c format ../lua/port/format.c -Os & wait
 [ -e "$O/failed" ] && exit 1
-sh $R/Target/ld-relocs.sh $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/bbcbasic" --gc-sections -u bbc_more_stack \
+STACK=53248 sh $R/Target/ld-relocs.sh $R/Library/libs/crt0_armm0.o "$O"/*.o -o "$O/bbcbasic" --gc-sections \
 	-L$R/Library/libs -lmarmm0 -lcarmm0 -lmarmm0 -lcarmm0 -pie -static -no-dynamic-linker -z max-page-size=4 \
 	-L$(dirname $(arm-none-eabi-gcc $CPU -print-libgcc-file-name)) -lgcc -T $R/Library/elfexe32.ld --no-export-dynamic || exit 1
-# The stack grows down into it, so nothing may come after it
-arm-none-eabi-nm -n "$O/bbcbasic" | awk '/ bbc_more_stack$/ {f = 1; next} f && !/ (__bss_end|_DYNAMIC)$/ {print "after the stack: " $0; e = 1} END {exit e || !f}' || exit 1
 cp "$O/bbcbasic" "$O/bbcbasic.sym"; arm-none-eabi-strip "$O/bbcbasic"; arm-none-eabi-size "$O/bbcbasic"

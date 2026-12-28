@@ -251,13 +251,17 @@ For a Pico 2 W with Wi-Fi (`TOTALMEM=372`). The sizes change a little with each 
 | `0xE0000000` | | the processor's own, only for the kernel |
 
 In its part of the RAM a program has, from the bottom up: 1.5 KB that the kernel keeps
-about it (with the kernel's stack while it works for it), code, data, 4 KB of stack, and
+about it (with the kernel's stack while it works for it), code, data, its stack, and
 the memory it asked for with `malloc`. The code of a program in flash is not there.
+
+A program has 4 KB of stack, or what its file says: that is the size of `PT_GNU_STACK` in
+the ELF header, which `STACK=bytes` in front of `Target/ld-relocs.sh` or `cc -z
+stack-size=bytes` puts there. The processor stops it when it uses more, and `dmesg` says so.
+Files without that entry, from before version 1.8, have 4 KB and are not checked.
 
 ## Issues
 
-There are many. One of the larger ones: a stack that grows beyond its 4 KB runs into the
-program's own data, and nothing notices.
+There are many.
 
 ## Postscript
 

@@ -21,6 +21,9 @@
 
 #define CFSR		(*(volatile uint32_t *)0xE000ED28)
 #define HFSR		(*(volatile uint32_t *)0xE000ED2C)
+#define SHCSR		(*(volatile uint32_t *)0xE000ED24)
+#define STACK_OVERFLOW	(1UL << 20)	/* in CFSR */
+#define SVC_PENDING	(1UL << 15)	/* in SHCSR */
 #define MMFAR		(*(volatile uint32_t *)0xE000ED34)
 #define BFAR		(*(volatile uint32_t *)0xE000ED38)
 #ifndef THIS_CORE
@@ -114,7 +117,7 @@ void preempt_handler(void)
  * interrupt ends in fault_handler(), which finishes that program.
  */
 static uint32_t fault_pc, fault_lr;
-static uint32_t fault_address, fault_has_address;
+static uint32_t fault_address, fault_has_address, fault_stack;
 
 /* An address in the program as it is in its file */
 static uint32_t in_file(uint32_t a)
@@ -154,6 +157,12 @@ int fault_in_program(struct exception_frame *eh, uint32_t exc_return)
 		fault_lr = in_file(eh->lr);
 	}
 #if PICO_RP2350
+	fault_stack = CFSR & STACK_OVERFLOW;
+	/* What the processor saves had no room then */
+	if (fault_stack && sp == (udata.u_stacklow))
+		fault_pc = fault_lr = 0;
+	/* A system call whose frame did not fit would still come, after all this */
+	SHCSR &= ~SVC_PENDING;
 	/* The address that it is not allowed to use, or that does not exist */
 	fault_has_address = CFSR & 0x8080;
 	fault_address = (CFSR & 0x80) ? MMFAR : BFAR;
@@ -177,6 +186,8 @@ void fault_handler(void)
 		fault_pc, fault_lr);
 	if (fault_has_address)
 		kprintf(", not its memory: %p", fault_address);
+	if (fault_stack)
+		kputs(", more stack used than it has");
 	kputs("\n");
 #ifdef CONFIG_PROTECT
 	if (udata.u_ptab->p_pid <= 1)

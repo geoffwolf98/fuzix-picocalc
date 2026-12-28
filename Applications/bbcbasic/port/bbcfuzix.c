@@ -30,11 +30,6 @@
 #define WM_TIMER 275
 
 
-/* FUZIX gives a program 4 kB of stack, above everything else. This is the last of
-   what is below it, so the stack can grow into it. build.sh looks if it is. A FN
-   takes about 1300 bytes of it, xeq() in bbexec.c looks how much is left. */
-char bbc_more_stack[49152] __attribute__((common, aligned(8))) ;
-
 // Program constants:
 #define SCREEN_WIDTH  640
 #define SCREEN_HEIGHT 500

@@ -122,7 +122,7 @@ int flashprog_line(char *data)
 	}
 	memcpy(l.name, PROG[l.index].name, sizeof(l.name));
 	l.code = PROG[l.index].text_size;
-	l.memory = PROG[l.index].top + USERSTACK;
+	l.memory = PROG[l.index].top + (FLASH_STACK(PROG + l.index) ? FLASH_STACK(PROG + l.index) : USERSTACK);
 	l.starts = starts[l.index];
 	return uput(&l, data, sizeof(l));
 }

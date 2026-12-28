@@ -5,6 +5,8 @@ PHDRS {
 	text PT_LOAD;
 	data PT_LOAD;
 	info PT_LOAD;
+	/* The size of the stack goes in here, see Target/ld-relocs.sh */
+	stack PT_GNU_STACK FLAGS(6);
 }
 
 SECTIONS {

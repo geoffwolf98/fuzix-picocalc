@@ -134,6 +134,7 @@ arg_t _execve(void)
 	uaddr_t dynamic;
 	uaddr_t lomem;
 	uaddr_t himem;
+	uaddr_t stack = 0;	/* what the file asks for, 0 if it says nothing */
 	uint_fast8_t mflags;
 
 	himem = ramtop - PROGLOAD;
@@ -192,6 +193,7 @@ arg_t _execve(void)
 	fp = flashprog_find(ehdr.e_ident);
 	if (fp) {
 		dynamic = lomem = fp->top;
+		stack = FLASH_STACK(fp);
 		goto sized;
 	}
 #endif
@@ -244,6 +246,12 @@ arg_t _execve(void)
 				dynamic = ph->p_vaddr;
 				break;
 			}
+
+			case PT_GNU_STACK:
+			{
+				stack = ph->p_memsz ? (uaddr_t)ALIGNUP(ph->p_memsz) : USERSTACK;
+				break;
+			}
 		}
 	}
 	if (dynamic == 0) {
@@ -269,9 +277,9 @@ sized:
 
 	/* dynamic points at the load address of the relocation data; this is also
 	 * the top of BSS. */
-	uaddr_t stacksize = USERSTACK + args_extra(&args);
+	uaddr_t stacksize = (stack ? stack : USERSTACK) + args_extra(&args);
 	uaddr_t stacktop = (uaddr_t)ALIGNUP(dynamic) + stacksize;
-	if ((stacktop > himem) || (lomem > himem)) {
+	if ((stack > himem) || (stacktop > himem) || (lomem > himem)) {
 #ifdef DEBUG
 		kprintf("failed: out of memory (have %p, asked for %p)\n", himem, stacktop);
 #endif
@@ -415,6 +423,11 @@ loaded:
 	/* Clear the stack (the BSS has already been cleared by the loader). */
 
 	uzero((void*)dynamic, stacksize);
+#ifdef CONFIG_PROTECT
+	/* A program that says how much stack it needs is held to it. An older one can
+	 * have made room for more itself, below this. */
+	udata.u_stacklow = stack ? (dynamic + 7) & ~7 : 0;
+#endif
 
 	if (!(mflags & MS_NOSUID)) {
 		/* setuid, setgid if executable requires it */

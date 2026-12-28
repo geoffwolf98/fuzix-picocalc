@@ -8,6 +8,10 @@
  * closed. Whatever else it touches is a fault, and fault_handler() in preempt.c
  * ends it. The kernel has rights, for which all is open as always.
  *
+ * A program whose file says how much stack it needs is also stopped when it uses
+ * more, before that runs into its data: the processor compares each new stack
+ * pointer with PSPLIM.
+ *
  * protect.S has the ways in and out. The end of the program's memory is set each
  * time that a program goes on.
  */
@@ -67,6 +71,12 @@ static void crash(void)
 	doexit(SIGSEGV);
 }
 
+/* Each way back to a program comes by here, after it was made the one to go on */
+static void stack_limit(void)
+{
+	asm volatile("msr psplim, %0" :: "r"(udata.u_stacklow));
+}
+
 /* If a signal has come: the program goes on in its handler, with what it did
    until now below that on the stack. The handler ends in signal_return. */
 struct exception_frame *deliver_signal(struct exception_frame *eh)
@@ -75,6 +85,7 @@ struct exception_frame *deliver_signal(struct exception_frame *eh)
 	struct exception_frame *n = eh - 1;
 	uint32_t fn;
 
+	stack_limit();
 	if (!sig)
 		return eh;
 	fn = (uint32_t)udata.u_sigvec[sig];
@@ -83,7 +94,7 @@ struct exception_frame *deliver_signal(struct exception_frame *eh)
 	udata.u_cursig = 0;
 	if (fn <= (uint32_t)SIG_IGN)
 		return eh;
-	if ((uint32_t)n < PROGLOAD || (uint32_t)eh > udata.u_ptab->p_top)
+	if ((uint32_t)n < PROGLOAD || (uint32_t)n < udata.u_stacklow || (uint32_t)eh > udata.u_ptab->p_top)
 		crash();
 	if (tracer)
 		trace_signal(sig);
@@ -100,7 +111,7 @@ static struct exception_frame *after_signal(struct exception_frame *eh)
 {
 	uint32_t at = (uint32_t)(eh + 1) + (eh->psr & PADDED ? 4 : 0);
 
-	if ((at & 7) || at < PROGLOAD || at + sizeof(*eh) > udata.u_ptab->p_top)
+	if ((at & 7) || at < PROGLOAD || at < udata.u_stacklow || at + sizeof(*eh) > udata.u_ptab->p_top)
 		crash();
 	eh = (struct exception_frame *)at;
 	/* The program can write this */
@@ -145,6 +156,7 @@ void doexec(uaddr_t entry)
 	memset(eh, 0, sizeof(*eh));
 	eh->pc = entry & ~1UL;
 	eh->psr = THUMB | (sp & 4 ? PADDED : 0);
+	stack_limit();
 	udata.u_insys = 0;	/* This way out misses the system call return */
 	back_to_program(eh);
 }

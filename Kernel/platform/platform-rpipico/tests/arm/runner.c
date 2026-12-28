@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 struct job {
-	uint32_t entry, sp, brk, limit, inlen, stack_low, tty;
+	uint32_t entry, sp, brk, limit, inlen, stack_low, stack_limit, tty;
 	char *from, *to;	/* files for the standard input and output, or 0 */
 	char in[];
 };
@@ -399,7 +399,7 @@ asm(".thumb\n.syntax unified\n"
 ".thumb_func\nsvc: mrs r0, psp\n push {r4, lr}\n bl svc_all\n pop {r4, pc}\n"
 ".thumb_func\nfault: mrs r0, psp\n b fault_c\n"
 ".thumb_func\n.globl start\nstart: ldr r0, =0x38080000\n ldr r1, [r0]\n ldr r2, [r0, #4]\n"
-" push {r0, r1}\n bl protect\n pop {r0, r1}\n ldr r2, [r0, #4]\n msr psp, r2\n movs r3, #3\n msr control, r3\n isb\n bx r1\n");
+" push {r0, r1}\n bl protect\n pop {r0, r1}\n ldr r2, [r0, #24]\n msr psplim, r2\n ldr r2, [r0, #4]\n msr psp, r2\n movs r3, #3\n msr control, r3\n isb\n bx r1\n");
 
 __attribute__((section(".vectors"), used)) void *const vectors[16] = {
 	__StackTop, start, fault, fault, fault, fault, fault, fault, 0, 0, 0, svc

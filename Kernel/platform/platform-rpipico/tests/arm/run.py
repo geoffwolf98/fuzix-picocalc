@@ -13,7 +13,7 @@ import concurrent.futures, os, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + "/../.."
 BASE, JOB = 0x38010000, 0x38080000
-SPACE, STACK = 65536 - 1536, 4096       # PROGSIZE and USERSTACK in config.h
+SPACE = 65536 - 1536                    # PROGSIZE in config.h
 BIG = 320 * 1024 - 1536                 # what a larger program can get
 sys.path.insert(0, P)
 sys.dont_write_bytecode = True
@@ -42,7 +42,7 @@ def load(path, args, inp, tty=False, files=None):
         if t == 2: dyn = va
         if t == 1:
             m[va:va + msz] = f[off:off + fsz].ljust(msz, b"\0")
-    top = (dyn + 3 & ~3) + STACK
+    top = (dyn + 3 & ~3) + (flashprogs.stack(path) or 4096)
     assert top < space, "too big"
     tags = {}
     p = dyn
@@ -54,11 +54,12 @@ def load(path, args, inp, tty=False, files=None):
         o, info = struct.unpack_from("<II", m, r)
         assert info & 255 == 23
         struct.pack_into("<I", m, o, struct.unpack_from("<I", m, o)[0] + BASE & 0xFFFFFFFF)
-    return start(m, dyn, top - STACK, path, args, inp, tty, entry, files) + (b"",)
+    return start(m, dyn, dyn, path, args, inp, tty, entry, files) + (b"",)
 
 def start(m, dyn, top, path, args, inp, tty, entry, files):
     space = len(m)
-    top = (top + 3 & ~3) + STACK
+    says = flashprogs.stack(path)       # it is held to that, as in protect.c
+    top = (top + 3 & ~3) + (says or 4096)
     assert top < space, "too big"
     m[dyn:top] = b"\xA5" * (top - dyn)   # to see how much is used
     p = top - 4
@@ -76,17 +77,16 @@ def start(m, dyn, top, path, args, inp, tty, entry, files):
     put(["PATH=/bin", "TZ=UTC"] + ["TERM=" + t for t in [os.environ.get("RUN_TERM")] if t])
     p -= 8
     struct.pack_into("<II", m, p, len(args) + 1, BASE + argv)
-    # A program can have its own room for more stack below that
     names, at = b"", []
     for f in files or (None, None):
-        at.append(JOB + 36 + len(inp) + len(names) if f else 0)
+        at.append(JOB + 40 + len(inp) + len(names) if f else 0)
         names += f.encode() + b"\0" if f else b""
-    head = struct.pack("<9I", BASE + entry & 0xFFFFFFFF, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, tty, *at)
+    head = struct.pack("<10I", BASE + entry & 0xFFFFFFFF, BASE + p, BASE + top, BASE + space, len(inp), BASE + dyn, (BASE + dyn + 7 & ~7) if says else 0, tty, *at)
     return bytes(m), head + inp + names
 
 def run(path, args, inp=b"", limit=40, tty=False, files=None, cwd=None):
     """files: names for the standard input and output, or None for each. Returns the output, the exit code (or what went wrong), and how many
-    bytes of the 4 kB of stack were never used"""
+    bytes of its stack were never used"""
     m, job, text = load(path, args, inp, tty, files)
     with tempfile.TemporaryDirectory(dir=W.name) as d:
         open(d + "/m", "wb").write(m); open(d + "/j", "wb").write(job)
@@ -132,7 +132,7 @@ def main():
     if len(sys.argv) > 1:
         o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read(), tty=tty)
         sys.stdout.buffer.write(o)
-        print("[%s, %d of the 4096 bytes of stack never used]" % (code, left), file=sys.stderr)
+        print("[%s, %d of the %d bytes of stack never used]" % (code, left, flashprogs.stack(sys.argv[1]) or 4096), file=sys.stderr)
         return code != 0
     A = P + "/utils/awk/awk"
     jobs = list(awk_tests())

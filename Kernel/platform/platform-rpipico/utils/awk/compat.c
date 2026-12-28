@@ -41,30 +41,36 @@ void bb_die_memory_exhausted(void)
 }
 
 /*
- * A program has 4 kB of stack, right after its data. This is the last of the
- * data, so the stack can go on down into it. The Makefile checks that it is the
- * last. When there is no other memory left, malloc gets the low end of it, as
- * far as the stack is not near. So either of them can have most of it.
+ * awk has 12 kB of stack (the Makefile says so), from __bss_end up. When there is no
+ * other memory left, malloc gets the low end of it, as far as the stack is not
+ * near. So either of them can have most of it.
  */
 #ifdef __arm__
 #include "../../../../../Library/libs/libmalloc.h"
 
 #define STACK_SPARE 1500	/* for what the library needs */
-char awk_more_stack[8000] __attribute__((common, aligned(8)));
-static char *stack_end = awk_more_stack;
+#define FOR_MALLOC 8000		/* not more than this */
+extern char __bss_end[];
+#define STACK_START ((char *)(((unsigned long)__bss_end + 7) & ~7UL))
+static char *stack_end;
 
 int awk_stack_low(void)
 {
+	if (!stack_end)
+		stack_end = STACK_START;
 	return (char *)__builtin_frame_address(0) < stack_end + STACK_SPARE;
 }
 
 static int more_memory(size_t n)
 {
-	struct memh *m = (struct memh *)stack_end;
+	struct memh *m;
 	char *sp = __builtin_frame_address(0);
 
+	if (!stack_end)
+		stack_end = STACK_START;
+	m = (struct memh *)stack_end;
 	n = (n + sizeof(*m) + 255) & ~255;
-	if (n > sizeof(awk_more_stack) || stack_end + n > awk_more_stack + sizeof(awk_more_stack)
+	if (n > FOR_MALLOC || stack_end + n > STACK_START + FOR_MALLOC
 	 || stack_end + n + STACK_SPARE + 500 > sp)
 		return 0;
 	stack_end += n;

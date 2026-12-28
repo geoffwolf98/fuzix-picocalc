@@ -20,7 +20,7 @@ struct flash_dir {
 };
 
 struct flash_prog {
-	uint8_t id[8];		/* 7 bytes from the header of its file, and a 0 */
+	uint8_t id[8];		/* 7 bytes from the header of its file, and its stack in KB */
 	char name[16];
 	uint32_t text, text_size;
 	uint32_t data, data_size;	/* what the memory starts with, in the flash */
@@ -32,5 +32,6 @@ struct flash_prog {
 /* In the ELF header of a program that is meant to be in the flash */
 #define FLASH_ID_AT	9
 #define FLASH_ID_SIZE	7
+#define FLASH_STACK(p)	((uint32_t)(p)->id[FLASH_ID_SIZE] << 10)
 
 #endif

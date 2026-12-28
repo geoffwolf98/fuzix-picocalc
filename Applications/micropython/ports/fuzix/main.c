@@ -167,7 +167,7 @@ int main(int argc, char **argv)
 	int r;
 
 	/* 2 kB of it are for what does not look */
-	mp_cstack_init_with_sp_here(PYTHON_STACK + 4096 - 2048 - 1024);
+	mp_cstack_init_with_sp_here(PYTHON_STACK - 2048 - 1024);
 	r = go(argc, argv);
 	return r;
 }

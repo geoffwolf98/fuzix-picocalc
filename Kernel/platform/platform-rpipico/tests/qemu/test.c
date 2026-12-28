@@ -66,7 +66,8 @@ static uint32_t expect_panic;
 static void kernel_code(void) { secret = 1; }
 static void next_crash(void);
 #define TOP	(*(volatile uint32_t *)(UBASE + 0x40))	/* the program's own copies */
-enum { CRASHES = 32 };
+enum { STACK_CRASHES = 32, CRASHES = 38 };
+#define LOW	(UBASE + 0x4000)	/* for those the stack ends here, with CANARY below */
 static void broken_handler(int s) { asm volatile("mov sp, %0\nbx %1" :: "r"(UBASE + 0x2004), "r"(0)); }
 static void crasher(int which)
 {
@@ -117,6 +118,14 @@ static void crasher(int which)
 	case 30: asm volatile("mov sp, %0\nsvc #5" :: "r"(UBASE + 32)); break;
 	/* The FPU, which is not for programs */
 	case 31: asm volatile(".fpu fpv5-sp-d16\nvmov.f32 s0, #1.0"); break;
+	/* More stack than the program said: pushes, a large array, no room for what
+	   the processor saves at a system call or the timer, or for a signal */
+	case 32: asm volatile("mov sp, %0\n1: push {r0-r7}\nb 1b" :: "r"(LOW + 256)); break;
+	case 33: asm volatile("mov sp, %0\nsub sp, sp, #0x1000\nstr r0, [sp]" :: "r"(LOW + 256)); break;
+	case 34: asm volatile("mov sp, %0\nsvc #4" :: "r"(LOW + 8)); break;
+	case 35: asm volatile("mov sp, %0\nsvc #4" :: "r"(LOW)); break;
+	case 36: asm volatile("mov sp, %0\nb ." :: "r"(LOW + 8)); break;
+	case 37: asm volatile("mov sp, %0\nsvc #5" :: "r"(LOW + 40)); break;
 	}
 	call_alive(which, 0);
 	for (;;);
@@ -162,6 +171,9 @@ void doexit(uint16_t v)
 		num("bad exit from crash ", crash); num("ipsr ", ipsr); num("control ", control); num("sp ", stack_now()); quit(1);
 	}
 	check_kernel("crash");
+	if (crash >= STACK_CRASHES)
+		for (int i = 1; i < 1025; i++)
+			if (((uint32_t *)LOW)[-i] != CANARY) { num("below the stack, by ", crash); quit(1); }
 	crash++;
 	next_crash();
 }
@@ -175,6 +187,12 @@ static void next_crash(void)
 		asm volatile("mov sp, %0\nbx %1" :: "r"(__StackTop), "r"(begin));
 	}
 	udata.u_sp = (UTOP - 256) + (crash & 1) * 4;	/* also not on 8 */
+	udata.u_stacklow = 0;
+	if (crash >= STACK_CRASHES) {
+		udata.u_stacklow = LOW;
+		for (i = 1; i < 1025; i++)
+			((uint32_t *)LOW)[-i] = CANARY;
+	}
 	udata.u_cursig = 0;
 	udata.u_sigvec[SIGUSR1] = (void *)broken_handler;
 	/* doexec() starts it with the number in no register: leave it there */
@@ -356,6 +374,7 @@ int main(void)
 static void first_run(void)
 {
 	udata.u_sp = UTOP - 1024;
+	udata.u_stacklow = UTOP - 2048;	/* enough for all that it does */
 	doexec((uaddr_t)program);
 }
 static void begin(void)

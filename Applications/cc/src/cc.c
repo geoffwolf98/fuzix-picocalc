@@ -180,6 +180,15 @@ int main(int argc, char *argv[])
 			else if (++i < argc)
 				out = argv[i];
 			break;
+		case 'z':	/* as others have it: -z stack-size=20480 */
+			o = (char *) (a[2] ? a + 2 : ++i < argc ? argv[i] : "");
+			k = strncmp(o, "stack-size=", 11) ? 0 : strtoul(o + 11, &p, 0);
+			if (k < 1024 || k > 262144 || *p)
+				bad("not -z stack-size=1024 to 262144:", o);
+			o = copy("-z", 12);
+			sprintf(o + 2, "%u", (k + 1023) & ~1023);
+			add(ld, &nld, o);
+			break;
 		case 'I':
 		case 'D':
 		case 'U':
@@ -205,7 +214,7 @@ int main(int argc, char *argv[])
 		}
 	}
 	if (nfiles == 0) {
-		fprintf(stderr, "usage: cc [-c] [-o out] [-I dir] [-D name[=value]] [-L dir] [-l lib] file.c ...\n");
+		fprintf(stderr, "usage: cc [-c] [-o out] [-I dir] [-D name[=value]] [-L dir] [-l lib] [-z stack-size=N] file.c ...\n");
 		return 1;
 	}
 	if (only_object && out && nfiles > 1)

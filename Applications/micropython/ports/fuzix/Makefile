@@ -30,11 +30,9 @@ OBJ = $(PY_O) $(addprefix $(BUILD)/, $(SRC_C:.c=.o))
 LIBGCC = $(dir $(shell arm-none-eabi-gcc $(CPU) -print-libgcc-file-name))
 
 all: $(BUILD)/python
-# The stack grows down into python_more_stack, so nothing may come after it
 $(BUILD)/python: $(OBJ)
-	sh $(R)/Target/ld-relocs.sh $(R)/Library/libs/crt0_armm0.o $(OBJ) -o $@.debug --gc-sections -u python_more_stack -L$(R)/Library/libs -lcarmm0 \
+	STACK=28672 sh $(R)/Target/ld-relocs.sh $(R)/Library/libs/crt0_armm0.o $(OBJ) -o $@.debug --gc-sections -L$(R)/Library/libs -lcarmm0 \
 		-pie -static -no-dynamic-linker -z max-page-size=4 -L$(LIBGCC) -lgcc -T $(R)/Library/elfexe32.ld --no-export-dynamic
-	arm-none-eabi-nm -n $@.debug | awk '/ python_more_stack$$/ {f = 1; next} f && !/ (__bss_end|_DYNAMIC)$$/ {print "after the stack: " $$0; e = 1} END {exit e || !f}'
 	arm-none-eabi-strip -o $@ $@.debug
 	arm-none-eabi-size $@
 include $(TOP)/py/mkrules.mk

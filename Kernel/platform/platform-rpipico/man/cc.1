@@ -3,7 +3,7 @@
 cc \- compile C programs
 .SH SYNOPSIS
 .B cc
-[\-c] [\-o out] [\-I dir] [\-D name[=value]] [\-L dir] [\-l lib] file.c ...
+[\-c] [\-o out] [\-I dir] [\-D name[=value]] [\-L dir] [\-l lib] [\-z stack\-size=N] file.c ...
 .SH DESCRIPTION
 Makes a program from C, as a.out or with the name after \-o. A file can also be
 an object (.o) or a library (.a).
@@ -40,8 +40,11 @@ and asm.
 .SH LIMITS
 An expression with more than 60 brackets in each other, a function with more
 than 32 labels, or a file with more than 1024 types and variables is refused.
-A program has 4 KB of stack: make large arrays static.
-printf does not know %lld.
+A program has 4 KB of stack. Make large arrays static, or ask for more, as in
+.B cc \-z stack\-size=16384 prog.c
+A program that uses more than it has is stopped, and
+.B dmesg
+says so.
 .PP
 A program that touches memory outside of its own is stopped, and dmesg says where
 that was. Inside its own memory nothing is checked.

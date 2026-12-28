@@ -21,5 +21,5 @@ int main(void) {
 	sha512_init(&h); sha512_process(&h, (void *)"abc", 3); sha512_done(&h, q); is("sha512", q, "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f");
 	hex("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b", a); poly1305_init(&p, a, 32); poly1305_process(&p, (void *)"Cryptographic Forum Research Group", 34); n = 16; poly1305_done(&p, q, &n); is("poly1305", q, "a8061dc1305136c6c22b8baf0c0127a9");
 	{ int i; for (i = 0; i < 32; i++) a[i] = i; hex("000000090000004a00000000", b); chacha_setup(&c, a, 32, 20); chacha_ivctr32(&c, b, 12, 1); memset(b, 0, 64); chacha_crypt(&c, b, 64, q); is("chacha20", q, "10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4e"); }
-	{ extern char ssh_more_stack[]; int i; for (i = 0; i < 12288 && !ssh_more_stack[i]; i++); printf("stack used: %d\n", 12288 - i + 4096); }
+	{ extern char __bss_end[]; int i; for (i = 0; i < 16384 && !__bss_end[i]; i++); printf("stack used: %d\n", 16384 - i); }
 	printf("%d bad\n", bad); return bad; }

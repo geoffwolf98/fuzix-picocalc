@@ -512,11 +512,13 @@ static void put(int fd, const void *p, unsigned n)
 	}
 }
 
+static uint32_t stack = 4096;
+
 static void write_out(uint32_t entry)
 {
 	static struct ehdr h = { "\177ELF\1\1\1", 3, 40, 1, 0, sizeof(struct ehdr), 0, 0x05000200,
-		sizeof(struct ehdr), sizeof(struct phdr), 3, sizeof(struct shdr), 0, 0 };
-	struct phdr ph[3];
+		sizeof(struct ehdr), sizeof(struct phdr), 4, sizeof(struct shdr), 0, 0 };
+	struct phdr ph[4];
 	uint32_t dyn[8], top = base[BSS] + size[BSS], n = base[DATA] + size[DATA];
 	struct rel r[32];
 	unsigned i, k;
@@ -541,7 +543,11 @@ static void write_out(uint32_t entry)
 	ph[0].vaddr = ph[2].vaddr;
 	ph[0].offset = ph[2].offset;
 	ph[0].filesz = ph[0].memsz = sizeof(dyn);
-	for (i = 0; i < 3; i++) {
+	/* How much stack it needs: the kernel stops it if it uses more */
+	ph[3].type = 0x6474e551;
+	ph[3].memsz = stack;
+	ph[3].flags = 6;
+	for (i = 0; i < 4; i++) {
 		ph[i].paddr = ph[i].vaddr;
 		ph[i].align = 4;
 	}
@@ -596,6 +602,8 @@ int main(int argc, char *argv[])
 			add_file(a, fd);
 		} else if (a[1] == 'o' && i + 1 < argc)
 			out = argv[++i];
+		else if (a[1] == 'z')
+			stack = strtoul(a + 2, NULL, 10);	/* cc looked at it */
 		else if (a[1] == 'l')
 			open_library(a + 2);
 		else if (a[1] == 't')

@@ -15,9 +15,8 @@
 #else
 #include <sys/ioctl.h>
 #include "../../Kernel/platform/platform-rpipico/pico_ioctl.h"
-/* FUZIX gives a program 4 kB of stack, above everything else. This is the last of what
- * is below it, so the stack can grow into it. build.sh looks if it really is the last */
-char web_more_stack[6144] __attribute__((common, aligned(8)));
+/* The stack is what build.sh says, and starts here */
+extern char __bss_end[];
 #endif
 
 #ifndef ROOTS
@@ -198,8 +197,8 @@ static const uint16_t suites[] = {
 };
 
 #ifdef STACK_TEST		/* how much of the stack was never used */
-void stack_mark(void) { memset(web_more_stack, 0xA5, sizeof(web_more_stack)); }
-int stack_free(void) { int i = 0; while (i < sizeof(web_more_stack) && web_more_stack[i] == (char)0xA5) i++; return i; }
+void stack_mark(void) { memset(__bss_end, 0xA5, 6144); }
+int stack_free(void) { int i = 0; while (i < 6144 && __bss_end[i] == (char)0xA5) i++; return i; }
 #endif
 
 static const char *early;

@@ -5,7 +5,6 @@
 
 /* As in port.c: the stack grows down into this. Each level of folders takes
    about 2.5 kB */
-char ssh_more_stack[12288] __attribute__((common, aligned(8)));
 
 int vasprintf(char **to, const char *format, va_list list)
 {

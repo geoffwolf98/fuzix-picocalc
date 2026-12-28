@@ -115,7 +115,8 @@ extern unsigned long long time_us_64(void);
 extern uint8_t progbase[USERMEM];
 #define udata (*(struct u_data*)progbase)
 
-#define USERSTACK (4*1024) /* 4kB */
+#define USERSTACK (4*1024) /* 4kB, if a program does not say what it needs */
+#define u_stacklow u_codebase /* the stack may not go below this, see protect.c */
 
 #define CONFIG_CUSTOM_VALADDR
 #define PROGBASE ((uaddr_t)&progbase[0])

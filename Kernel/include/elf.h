@@ -306,6 +306,7 @@ typedef struct {
 #define PT_NULL		0		/* unused */
 #define PT_LOAD		1		/* loadable segment */
 #define PT_DYNAMIC	2		/* dynamic linking section */
+#define PT_GNU_STACK	0x6474e551	/* p_memsz is the size of the stack */
 #define PT_INTERP	3		/* the RTLD */
 #define PT_NOTE		4		/* auxiliary information */
 #define PT_SHLIB	5		/* reserved - purpose undefined */

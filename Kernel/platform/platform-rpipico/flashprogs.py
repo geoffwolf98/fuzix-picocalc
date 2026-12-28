@@ -114,6 +114,14 @@ def place(path, flash, progload):
         no("%d addresses are not in %s.relocs", len(want ^ done), path)
     return bytes(text), bytes(data), at, top - shift, e.entry + flash
 
+GNU_STACK = 0x6474E551
+def stack(path):
+    """What the program says that it needs of stack, 0 if it says nothing"""
+    n = [p[5] or 4096 for p in Elf(path).ph if p[0] == GNU_STACK]
+    if n and (n[0] % 1024 or n[0] > 255 * 1024):
+        sys.exit("%s: a stack of %d bytes, not of whole KB" % (path, n[0]))
+    return n[0] if n else 0
+
 def pad(b, n):
     return b + bytes(-len(b) % n)
 
@@ -147,8 +155,8 @@ def block(programs, progload, flash=FLASH, mark=stamp):
         d0 = flash + at + len(body)
         body += pad(data, 4)
         name = os.path.basename(path)
-        entries += struct.pack(ENTRY, mark(path) + b"\0", name.encode()[:15], t0, len(text), d0, len(data), data_at, top, entry)
-        print("%-12s %6d bytes of code in flash, %6d of memory at the start instead of %d" % (name, len(text), top + 4096, len(text) + top + 4096))
+        entries += struct.pack(ENTRY, mark(path) + bytes([stack(path) // 1024]), name.encode()[:15], t0, len(text), d0, len(data), data_at, top, entry)
+        print("%-12s %6d bytes of code in flash, %6d of memory at the start instead of %d" % (name, len(text), top + (stack(path) or 4096), len(text) + top + (stack(path) or 4096)))
     rest = struct.pack("<II", progload, len(programs)) + entries + body
     assert 12 + len(rest) == at + len(body)
     size = 12 + len(rest)
