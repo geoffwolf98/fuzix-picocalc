@@ -49,12 +49,14 @@ uint32_t to_ms_since_boot(unsigned long long t) { return 0; }
 void kputs(const char *p) { printf("%s", p); }
 void wifi_get_link(struct wifi_status *s) { memset(s, 0, sizeof(*s)); s->state = link_state; s->address = 0x2B00A8C0; s->netmask = 0xFFFFFF; s->gateway = 0x0100A8C0; }
 static int sleeps;
+static void (*asleep_now)(void);	/* called once, when it sleeps */
 int psleep_flags(void *p, uint_fast8_t f)
 {
 	if (f & O_NDELAY) { udata.u_error = EAGAIN; return -1; }
 	/* Only until somebody calls wakeup() for it */
 	me.p_wait = asleep = p;
 	do {
+		if (sleeps == 3 && asleep_now) asleep_now();
 		if (++sleeps > 30000) { printf("asleep for ever\n"); fflush(0); abort(); }
 		usleep(100);
 		devnet_tick();
@@ -117,6 +119,17 @@ static int ready(int in, int out, int wait)
 }
 
 static uint8_t big[2][60000], got[2][60000];
+
+/* From one socket to another, while the program sleeps */
+static int wake_fd, to_port;
+static void wake_up_call(void)
+{
+	int e = udata.u_error, n = sleeps;
+	struct sockaddr_in a = here(to_port, LOOP);
+	asleep_now = 0;
+	call(6, wake_fd, (int)"wake", 4, 0, (int)&a, sizeof(a));
+	sleeps = n; udata.u_error = e;
+}
 
 /* Both ways at once, in random pieces, and compared */
 static int pump(int a, int b, int total)
@@ -242,9 +255,28 @@ int main(int argc, char **argv)
 	/* a queue, and in turn */
 	for (i = 0; i < 4; i++) { fds[i] = sock(SOCK_STREAM); ok(conn_(fds[i], 21) == 0, "queue"); buf[0] = 'a' + i; rw(fds[i], buf, 1, 1); }
 	for (i = 0; i < 3; i++) { v = acc(s, 0); ok(v >= 0 && rw(v, buf, 9, 0) == 1 && buf[0] == 'a' + i, "in turn"); fds[4 + i] = v; }
-	c = sock(SOCK_STREAM); ok(c == -1 && udata.u_error == ENOBUFS, "no more sockets");
+	{
+		int more[NSOCKET - 8];
+		for (i = 0; i < NSOCKET - 8; i++) ok((more[i] = sock(SOCK_DGRAM)) >= 0, "a socket for each");
+		c = sock(SOCK_STREAM); ok(c == -1 && udata.u_error == ENOBUFS, "no more sockets");
+		for (i = 0; i < NSOCKET - 8; i++) shut(more[i]);
+	}
 	for (i = 0; i < 7; i++) shut(fds[i]);
 	shut(s); settle();
+	/* each of them wakes the one who waits for it, also the last */
+	{
+		int all[NSOCKET], k, slept = 0;
+		for (i = 0; i < NSOCKET; i++) { all[i] = sock(SOCK_DGRAM); ok(all[i] >= 0 && bind_(all[i], 6000 + i) == 0, "all sockets"); }
+		for (k = 0; k < 20; k++)
+			for (i = 0; i < NSOCKET; i++) {
+				wake_fd = all[!i]; to_port = 6000 + i; asleep_now = wake_up_call;
+				ok(ready(1 << all[i], 0, -1) == 1 << all[i], "each wakes"); slept += sleeps;
+				ok(rw(all[i], buf, 9, 0) == 4, "and has it");
+			}
+		ok(slept > 0, "it did wait");
+		for (i = 0; i < NSOCKET; i++) shut(all[i]);
+		settle();
+	}
 	s = sock(SOCK_STREAM); ok(bind_(s, 21) == 0 && listen_(s) == 0, "the port again at once"); shut(s);
 
 	/* UDP */

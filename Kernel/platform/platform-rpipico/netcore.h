@@ -11,7 +11,7 @@
  */
 #include <stdint.h>
 
-#define NET_SOCKETS 8		/* NSOCKET in netdev.h */
+#define NET_SOCKETS 12		/* NSOCKET in config.h */
 
 /* Kinds of socket */
 #define NET_TCP 0

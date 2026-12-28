@@ -17,6 +17,9 @@
 #if NSOCKET != NET_SOCKETS
 #error "NET_SOCKETS is wrong"
 #endif
+#if NSOCKET > 16
+#error "a bit for each socket: see struct waiter"
+#endif
 
 #define swap16(x) ((uint16_t)((x) << 8 | (x) >> 8))
 #define R net_request
@@ -92,7 +95,7 @@ static struct waiter {
 	inoptr file[WAIT_FILES];	/* all that are no sockets */
 	uint8_t in, out;	/* a bit for each of those */
 	uint8_t files;
-	uint8_t socks;		/* a bit for each socket */
+	uint16_t socks;		/* a bit for each socket */
 	uint8_t send;		/* for room to send, too */
 	uint8_t ends;		/* there is a time */
 	uint32_t until;
@@ -212,7 +215,7 @@ int devnet_wait(char *data)
 	return n;
 }
 
-static bool to_wake(struct waiter *x, uint_fast8_t changed)
+static bool to_wake(struct waiter *x, uint_fast16_t changed)
 {
 	uint_fast8_t i, can;
 
@@ -235,7 +238,7 @@ static bool to_wake(struct waiter *x, uint_fast8_t changed)
 }
 
 /* changed: a bit for each socket where something happened */
-static void wake_waiters(uint_fast8_t changed)
+static void wake_waiters(uint_fast16_t changed)
 {
 	struct waiter *x;
 
@@ -251,7 +254,7 @@ static void wake_waiters(uint_fast8_t changed)
 
 void devnet_tick(void)
 {
-	uint_fast8_t changed = 0;
+	uint_fast16_t changed = 0;
 	static uint32_t old_state;
 	struct wifi_status w;
 	struct socket *s;

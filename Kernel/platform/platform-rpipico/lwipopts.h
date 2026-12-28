@@ -24,9 +24,9 @@
    250 is a long time for who is typing over a bad link */
 #define TCP_TMR_INTERVAL 100
 #define MEMP_NUM_TCP_SEG 32
-#define MEMP_NUM_TCP_PCB 12
+#define MEMP_NUM_TCP_PCB 16
 #define MEMP_NUM_TCP_PCB_LISTEN 4
-#define MEMP_NUM_UDP_PCB 11	/* 3 are for DHCP, DNS and the time */
+#define MEMP_NUM_UDP_PCB 15	/* 3 are for DHCP, DNS and the time */
 #define MEMP_NUM_RAW_PCB 4
 #define SO_REUSE 1
 #define LWIP_TCP_KEEPALIVE 1

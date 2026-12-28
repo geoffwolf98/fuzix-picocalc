@@ -36,6 +36,7 @@
 /* Enable to support network stack */
 #ifdef CONFIG_WIFI
 #define CONFIG_NET
+#define NSOCKET 12	/* NET_SOCKETS in netcore.h. At most 16: bits in devnet.c */
 #else
 #undef CONFIG_NET
 #endif

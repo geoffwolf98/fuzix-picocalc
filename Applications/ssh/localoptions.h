@@ -32,6 +32,8 @@
 /* scp starts this */
 #define DROPBEAR_PATH_SSH_PROGRAM "/bin/ssh"
 #define INETD_MODE 0
-#define MAX_UNAUTH_PER_IP 2
-#define MAX_UNAUTH_CLIENTS 3
+/* Still logging in. That takes seconds when several windows are opened at once, and
+   one more is cut off without a word: so as many as there are windows */
+#define MAX_UNAUTH_PER_IP 4
+#define MAX_UNAUTH_CLIENTS 5
 #define MAX_AUTH_TRIES 4
