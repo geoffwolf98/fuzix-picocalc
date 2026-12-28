@@ -310,6 +310,10 @@ static void main_noinetd(int argc, char ** argv, const char* multipath) {
 #endif
 			if (fork_ret < 0) {
 				dropbear_log(LOG_WARNING, "Error forking: %s", strerror(errno));
+				/* FUZIX: or they stay open here, and in every later session,
+				 * until that has no numbers left for the pipes of a command */
+				m_close(childpipe[0]);
+				m_close(childpipe[1]);
 				goto out;
 			}
 

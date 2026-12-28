@@ -288,14 +288,10 @@ int spawn_command(void(*exec_fn)(const void *user_data), const void *exec_data,
 #endif
 
 	/* redirect stdin/stdout/stderr */
-	if (pipe(infds) != 0) {
-		return DROPBEAR_FAILURE;
-	}
-	if (pipe(outfds) != 0) {
-		return DROPBEAR_FAILURE;
-	}
-	if (ret_errfd && pipe(errfds) != 0) {
-		return DROPBEAR_FAILURE;
+	/* FUZIX: what was opened is closed again when it fails */
+	infds[0] = infds[1] = outfds[0] = outfds[1] = errfds[0] = errfds[1] = -1;
+	if (pipe(infds) != 0 || pipe(outfds) != 0 || (ret_errfd && pipe(errfds) != 0)) {
+		goto failed;
 	}
 
 #if DROPBEAR_VFORK
@@ -305,6 +301,10 @@ int spawn_command(void(*exec_fn)(const void *user_data), const void *exec_data,
 #endif
 
 	if (pid < 0) {
+failed:
+		m_close(infds[0]); m_close(infds[1]);
+		m_close(outfds[0]); m_close(outfds[1]);
+		m_close(errfds[0]); m_close(errfds[1]);
 		return DROPBEAR_FAILURE;
 	}
 
