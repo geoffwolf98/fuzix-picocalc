@@ -18,67 +18,87 @@
 extern void _fnum(double val, char fmt, int prec, char *ptmp);
 #endif
 
-/*
- * Output the given field in the manner specified by the arguments. Return
- * the number of characters output.
- */
-static int prtfld(FILE * op, size_t maxlen, size_t ct, unsigned char *buf, int ljustf, char sign,
-		  char pad, int width, int preci, int buffer_mode)
-{
-	register unsigned char ch;
-	register int cnt = 0, len = strlen((char *)buf);
+/* The largest numbers there are */
+#ifdef __SIZEOF_LONG_LONG__
+typedef unsigned long long num_t;
+#else
+typedef unsigned long num_t;
+#endif
 
-	if (*buf == '-')
-		sign = *buf++;
-	else if (sign)
-		len++;
-	if ((preci != -1) && (len > preci))	/* limit max data width */
-		len = preci;
-	if (width < len)	/* flexible field width or width overflow */
-		width = len;
-	/* at this point: width = total field width, len = actual data width
-	 * (including possible sign character)
-	 */
-	cnt = width;
-	width -= len;
-	while (width || len) {
-		if (!ljustf && width) {	/* left padding */
-			if (len && sign && (pad == '0'))
-				goto showsign;
-			ch = pad;
+/*
+ * Output the given field: what comes before the number (its sign or 0x),
+ * zeros, and the text itself, in at least width characters. Return the
+ * number of characters output.
+ */
+static int prtfld(FILE * op, size_t maxlen, size_t ct, const char *buf, int len,
+		  const char *pre, int zeros, int width, int ljustf,
+		  int buffer_mode)
+{
+	register char ch;
+	int cnt = len + zeros + strlen(pre);
+
+	width = width > cnt ? width - cnt : 0;
+	cnt += width;
+	while (width || *pre || zeros || len) {
+		if (width && (!ljustf || !(*pre || zeros || len))) {
+			ch = ' ';
 			--width;
-		} else if (len) {
-			if (sign) {
-			      showsign:ch = sign;
-						/* sign */
-				sign = '\0';
-			} else
-				ch = *buf++;	/* main field */
-			--len;
+		} else if (*pre)
+			ch = *pre++;
+		else if (zeros) {
+			ch = '0';
+			--zeros;
 		} else {
-			ch = pad;	/* right padding */
-			--width;
+			ch = *buf++;
+			--len;
 		}
 		if (ct++ < maxlen)
-                        fputc(ch, op);
+			fputc(ch, op);
 		if (ch == '\n' && buffer_mode == _IOLBF)
 			fflush(op);
 	}
-	return (cnt);
+	return cnt;
+}
+
+/* The digits of a number, written backwards from p. Nothing for 0 */
+static char *digits(char *p, num_t v, unsigned int radix, char ten)
+{
+	unsigned long n, r;
+
+#ifdef __SIZEOF_LONG_LONG__
+	/* By hand: a real 64 bit division is a lot of code in every program */
+	while (v >> 32) {
+		unsigned long hi, mid;
+		hi = v >> 32;
+		r = hi % radix << 16 | (v >> 16 & 0xFFFF);
+		mid = r / radix;
+		r = r % radix << 16 | (v & 0xFFFF);
+		v = ((num_t)(hi / radix) << 32) + ((num_t)mid << 16) + r / radix;
+		r %= radix;
+		*--p = r < 10 ? '0' + r : ten + r - 10;
+	}
+#endif
+	for (n = v; n; n /= radix) {
+		r = n % radix;
+		*--p = r < 10 ? '0' + r : ten + r - 10;
+	}
+	return p;
 }
 
 int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 {
-	register int i, ljustf, lval, preci, dpoint, width, radix, cnt = 0;
-	char pad, sign, hash;
-	register char *ptmp, *add;
-	unsigned long val;
+	register int i, ljustf, size, preci, dpoint, width, radix, cnt = 0;
+	int len, zeros;
+	char zero, sign, hash, ten;
+	register char *ptmp;
+	char *pre;
+	num_t val;
+	char prefix[4];
 #ifdef BUILD_LIBM
 	char tmp[400];		/* the most that _fnum() can make */
 #else
-	char tmp[64];
+	char tmp[66];		/* the bits of the largest number */
 #endif
-	char buf[34];
 	int buffer_mode;
 
 	/* This speeds things up a bit for unbuffered */
@@ -90,26 +110,30 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				fflush(op);
 			ljustf = 0;	/* left justify flag */
 			sign = '\0';	/* sign char & status */
-			pad = ' ';	/* justification padding char */
-			width = -1;	/* min field width */
+			zero = 0;	/* fill with zeros */
+			width = 0;	/* min field width */
 			dpoint = 0;	/* found decimal point */
 			preci = -1;	/* max data width */
 			radix = 10;	/* number base */
-			ptmp = tmp;	/* pointer to area to print */
+			ten = 'a';
 			hash = 0;
-			lval = (sizeof(int) == sizeof(long));	/* long value flaged */
+			size = 0;	/* -2 char, -1 short, 1 long, 2 long long */
+			pre = prefix;
+			prefix[0] = 0;
+			zeros = 0;
 		      fmtnxt:for (i = 0, ++fmt;;
 			     ++fmt) {
 				if (*fmt < '0' || *fmt > '9')
 					break;
+				if (!i && !dpoint && *fmt == '0') {
+					zero = 1;
+					continue;
+				}
 				i *= 10;
 				i += (*fmt - '0');
 				if (dpoint)
 					preci = i;
-				else if (!i && (pad == ' ')) {
-					pad = '0';
-					goto fmtnxt;
-				} else
+				else
 					width = i;
 			}
 			switch (*fmt) {
@@ -122,6 +146,9 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				goto fmtnxt;
 
 			case ' ':
+				if (sign)
+					goto fmtnxt;
+				/* fall through */
 			case '+':	/* leading sign flag */
 				sign = *fmt;
 				goto fmtnxt;
@@ -133,7 +160,7 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 			case '*':	/* parameter width value */
 				i = va_arg(ap, int);
 				if (dpoint)
-					preci = i;
+					preci = i < 0 ? -1 : i;
 				else if ((width = i) < 0) {
 					ljustf = 1;
 					width = -i;
@@ -142,22 +169,43 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 
 			case '.':	/* secondary width field */
 				dpoint = 1;
+				preci = 0;
 				goto fmtnxt;
 
 			case 'l':	/* long data */
-				lval = 1;
+				++size;
 				goto fmtnxt;
 
 			case 'h':	/* short data */
-				lval = 0;
+				--size;
 				goto fmtnxt;
 
-			case 'd':	/* Signed decimal */
-			case 'i':
-				ptmp = __ltostr_r(buf, (long) ((lval) ?
-						    va_arg(ap, long) :
-						    va_arg(ap, int)), 10);
-				goto digits;
+			case 'j':	/* intmax_t */
+			case 'L':
+				size = 2;
+				goto fmtnxt;
+
+			case 'z':	/* size_t, ptrdiff_t */
+			case 't':
+				size = sizeof(size_t) > sizeof(int);
+				goto fmtnxt;
+
+			case 'n':	/* how much there is so far */
+				ptmp = va_arg(ap, char *);
+#ifdef __SIZEOF_LONG_LONG__
+				if (size > 1)
+					*(long long *)ptmp = cnt;
+				else
+#endif
+				if (size > 0)
+					*(long *)ptmp = cnt;
+				else if (size == 0)
+					*(int *)ptmp = cnt;
+				else if (size == -1)
+					*(short *)ptmp = cnt;
+				else
+					*ptmp = cnt;
+				break;
 
 			case 'b':	/* Unsigned binary */
 				radix = 2;
@@ -168,106 +216,118 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				goto usproc;
 
 			case 'p':	/* Pointer */
-				lval = (sizeof(char *) == sizeof(long));
-				pad = '0';
+				size = sizeof(char *) > sizeof(int);
+				zero = 1;
 				width = 5;
 				/* fall thru */
 
 			case 'X':	/* Unsigned hexadecimal 'ABC' */
-				radix = 16;
-				goto usproc;
+				ten = 'A';
+				/* fall thru */
 
 			case 'x':	/* Unsigned hexadecimal 'abc' */
-				radix = -16;
+				radix = 16;
 				/* fall thru */
 
 			case 'u':	/* Unsigned decimal */
 			usproc:
-				val = lval ? va_arg(ap, unsigned long) :
-				    va_arg(ap, unsigned int);
-				ptmp = __ultostr_r(buf, val, radix);
-			digits:
-				/* With a number this is the fewest digits */
-				if (preci != -1) {
-					i = *ptmp == '-';
-					lval = strlen(ptmp + i);
-					if (preci > 60)
-						preci = 60;
-					pad = ' ';
-					if (preci > lval) {
-						tmp[0] = '-';
-						memset(tmp + i, '0', preci - lval);
-						strcpy(tmp + i + preci - lval, ptmp + i);
-						ptmp = tmp;
-					}
-					preci = -1;
-				}
-				if (radix == 10)
-					goto printit;
-				add = "";
-				if (hash) {
-					if (radix == 2)
-						add = "0b";
-					else if (radix == 8) {
-						if (val != 0)
-							add = "0";
-					} else if (radix == 16)
-						add = "0x";
-					else if (radix == -16)
-						add = "0X";
-					if (*add) {
-						pad = '\0';
-						strcpy(tmp, add);
-						ptmp = strcat(tmp, ptmp);
-					}
-				}
-				goto printit;
+				sign = 0;
+				/* fall thru */
 
-			case '!':	/* inline Character */
-				if ((i = fmt[1]) != 0)
-					++fmt;
-				goto Chr;
+			case 'd':	/* Signed decimal */
+			case 'i':
+				i = *fmt == 'd' || *fmt == 'i';
+#ifdef __SIZEOF_LONG_LONG__
+				if (size > 1)
+					val = va_arg(ap, unsigned long long);
+				else
+#endif
+				if (size > 0) {
+					val = va_arg(ap, unsigned long);
+					if (i)
+						val = (long)val;
+				} else {
+					val = va_arg(ap, unsigned int);
+					if (size == 0)
+						val = i ? (num_t)(int)val : val;
+					else if (size == -1)
+						val = i ? (num_t)(short)val : (unsigned short)val;
+					else
+						val = i ? (num_t)(signed char)val : (unsigned char)val;
+				}
+				if (i && val >> (sizeof(val) * 8 - 1)) {
+					sign = '-';
+					val = -val;
+				}
+				if (sign) {
+					prefix[0] = sign;
+					prefix[1] = 0;
+				}
+				ptmp = digits(tmp + sizeof(tmp), val, radix, ten);
+				len = tmp + sizeof(tmp) - ptmp;
+				if (hash && val && (radix == 16 || radix == 2)) {
+					prefix[0] = '0';
+					prefix[1] = radix == 2 ? 'b' : ten + 'x' - 'a';
+					prefix[2] = 0;
+				}
+				/* The precision is the fewest digits */
+				if (preci >= 0)
+					zero = 0;
+				else
+					preci = 1;
+				if (preci > len)
+					zeros = preci - len;
+				if (hash && radix == 8 && !zeros && (val || !len))
+					zeros = 1;
+				goto number;
 
 			case 'c':	/* Character */
-				i = va_arg(ap, int);
-			      Chr:ptmp[0] =
-				    i;
-				ptmp[1] = '\0';
-				if (hash) {
-					pad = *ptmp;
-					goto chrpad;
-				}
-				goto nopad;
+				tmp[0] = va_arg(ap, int);
+				ptmp = tmp;
+				len = 1;
+				goto printit;
 
 			case 's':	/* String */
 				ptmp = va_arg(ap, char *);
-			      nopad:pad =
-				    ' ';
-			      chrpad:sign =
-				    '\0';
-			      printit:cnt +=
-				    prtfld(op, maxlen, cnt, (unsigned char *) ptmp,
-					   ljustf, sign, pad, width, preci,
-					   buffer_mode);
-				break;
+				if (ptmp == NULL)
+					ptmp = "(null)";
+				/* With a precision there may be no 0 at its end */
+				for (len = 0; len != preci && ptmp[len]; len++);
+				goto printit;
 
 #ifdef BUILD_LIBM
 			case 'e':	/* float */
 			case 'f':
 			case 'g':
 			case 'E':
+			case 'F':
 			case 'G':
+				ptmp = tmp;
 				_fnum(va_arg(ap, double),
-				      *fmt, preci, ptmp);
-				/* double arg;
-				   char fmt;  (e/f/g/E/G)
-				   int preci; (width, -1 if no)
-				   char *ptmp; (where to print)
-				 */
-				preci = -1;
-				goto printit;
-				/* FALLTHROUGH if no floating printf available */
+				      *fmt == 'F' ? 'f' : *fmt, preci, ptmp);
+				if (*ptmp == '-')
+					sign = *ptmp++;
+				if (sign) {
+					prefix[0] = sign;
+					prefix[1] = 0;
+				}
+				len = strlen(ptmp);
+				/* Not in front of inf and nan */
+				if (*ptmp < '0' || *ptmp > '9')
+					zero = 0;
+				/* fall thru */
 #endif
+			number:
+				if (zero && !ljustf) {
+					i = width - len - strlen(prefix);
+					if (i > zeros)
+						zeros = i;
+				}
+			printit:
+				cnt += prtfld(op, maxlen, cnt, ptmp, len, pre, zeros,
+					      width, ljustf, buffer_mode);
+				break;
+
 			default:	/* unknown character */
 				goto charout;
 			}

@@ -48,6 +48,68 @@ static void scan_numbers(void)
 	is("no number", sscanf("abc", "%lf", &d), 0);
 }
 
+/* How printf writes whole numbers and text, and how scanf reads them */
+#define P(want, ...) (snprintf(b, sizeof(b), __VA_ARGS__), strcmp(b, want) ? printf("printf: %s, not %s\n", b, want) : 0, is(want, strcmp(b, want), 0))
+static void whole_numbers(void)
+{
+	char b[100], c[9];
+	struct { char c, next; } h;
+	struct { long long v; int next; } w;
+	int i, k;
+	unsigned int u;
+	size_t z;
+	FILE *f;
+	static const char open[] = { 'a', 'b', 'c' };
+
+	P("+12  |12   |00012|  012", "%+-5d|%-05d|%05d|%5.3d", 12, 12, 12, 12);
+	P("|  |+| 0", "%.0d|%2.0u|%+.0d|%2d", 0, 0, 0, 0);
+	P("0x3f 0X3F 017 0 0001", "%#x %#X %#o %#o %#04o", 63, 63, 15, 0, 1);
+	P("-9223372036854775808 18446744073709551615 7", "%lld %llu %d", -9223372036854775807LL - 1, ~0ULL, 7);
+	P("ffffffffffffffff 1000000000000 5", "%llx %lld %zu", ~0ULL, 1000000000000LL, (size_t)5);
+	P("5 -1 -2147483648", "%hhd %hd %d", 261, 65535, -2147483647 - 1);
+	P("abc|(null)|%", "%.3s|%s|%%", open, NULL);
+	P("0", "%.*f", 0, 0.25);
+	P("-003.14|  -3.1|+3", "%07.2f|%6.1f|%+.0f", -3.14159, -3.14159, 3.0);
+	is("%c of 0", snprintf(b, sizeof(b), "a%cb", 0) == 3 && b[1] == 0 && b[2] == 'b', 1);
+	k = snprintf(b, sizeof(b), "abc%nde", &i);
+	is("%n", i == 3 && k == 5, 1);
+
+	is("%x with 0x", sscanf("0x100 100", "%x %x", &u, &i) == 2 && u == 256 && i == 256, 1);
+	is("%5i%2i", sscanf(" 0x12 0x34", "%5i%2i", &i, &k), 1);
+	w.next = 77;
+	is("%lld", sscanf("-1234567890123", "%lld", &w.v) == 1 && w.v == -1234567890123LL && w.next == 77, 1);
+	h.next = 77;
+	is("%hhd", sscanf("12", "%hhd", &h.c) == 1 && h.c == 12 && h.next == 77, 1);
+	is("%zu", sscanf("70000", "%zu", &z) == 1 && z == 70000, 1);
+	is("%8c, too few", sscanf("hello, world", "%8c%8c", b, c), 1);
+	is("10e", sscanf("10e", "%f", (float *)b), 0);
+	is("nothing", sscanf("  ", "%d", &i), EOF);
+
+	i = strlcpy(b, "abcdef", 4);
+	is("strlcpy", i == 6 && strcmp(b, "abc") == 0, 1);
+	is("strlcpy, no room", strlcpy(NULL, "abc", 0), 3);
+	is("strlcat", strlcat(b, "xyz", 5) == 6 && strcmp(b, "abcx") == 0, 1);
+
+	/* reading, putting back, and where that is */
+	f = fopen("known.tmp", "w+");
+	if (f == NULL)
+		return;
+	fputs("hi", f);
+	rewind(f);
+	is("fgetc", fgetc(f), 'h');
+	is("ungetc", ungetc('x', f), 'x');
+	is("ftell", ftell(f), 0);
+	is("fgetc x", fgetc(f), 'x');
+	is("fgetc i", fgetc(f), 'i');
+	is("end", fgetc(f), EOF);
+	is("ungetc at the end", ungetc('z', f) == 'z' && fgetc(f) == 'z', 1);
+	fclose(f);
+	f = fopen("known.tmp", "a");
+	is("ftell for a", ftell(f), 2);
+	fclose(f);
+	unlink("known.tmp");
+}
+
 int main(int argc, char **argv)
 {
 	static const char s[] = "ab\361cd\361e";
@@ -58,6 +120,7 @@ int main(int argc, char **argv)
 	volatile double x = 1.0 / 3;
 
 	scan_numbers();
+	whole_numbers();
 	/* characters above 127, as a signed and as an unsigned number */
 	is("strchr -15", strchr(s, -15) - s, 2);
 	is("strchr 241", strchr(s, 241) - s, 2);

@@ -101,6 +101,10 @@ FILE * __fopen(const char *fname, int fd, FILE * fp, const char *mode)
 		}
 	}
 	
+	/* For ftell() before anything is written */
+	if (open_mode & O_APPEND)
+		lseek(fd, 0L, SEEK_END);
+
 	/* Ok, file's ready clear the buffer and save important bits */ 
 	fp->bufpos = fp->bufread = fp->bufwrite = fp->bufstart;
 	fp->mode |= fopen_mode;

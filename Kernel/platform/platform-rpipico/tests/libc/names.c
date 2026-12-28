@@ -5,11 +5,11 @@ char *fz_dirname(char *p);
 char *fz_basename(char *p);
 
 static const char *const t[][3] = {
-	/* path, dirname, basename (0: not asked, ours keeps to the simple cases) */
+	/* path, dirname, basename */
 	{"/etc/dropbear/key", "/etc/dropbear", "key"}, {"/etc/key", "/etc", "key"},
 	{"/key", "/", "key"}, {"key", ".", "key"}, {"k", ".", "k"}, {"a/b", "a", "b"},
-	{"./key", ".", "key"}, {"../key", "..", "key"}, {"/", "/", 0},
-	{"foo/", ".", 0}, {"/foo/", "/", 0}, {"/a/b/", "/a", 0}, {"a/b//", "a", 0}, {"", ".", ""},
+	{"./key", ".", "key"}, {"../key", "..", "key"}, {"/", "/", "/"},
+	{"foo/", ".", "foo"}, {"/foo/", "/", "foo"}, {"/a/b/", "/a", "b"}, {"a/b//", "a", "b"}, {"", ".", "."}, {"///", "/", "/"},
 };
 
 int main(void)

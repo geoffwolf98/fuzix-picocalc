@@ -89,9 +89,34 @@ static const uint8_t fp_sval[NSTATE] = {
 
 #endif
 
+#ifdef __SIZEOF_LONG_LONG__
+typedef unsigned long long num_t;
+#else
+typedef unsigned long num_t;
+#endif
+
+/* size: -2 char, -1 short, 0 int, 1 long, 2 long long */
+static void putnum(void *p, num_t n, int size)
+{
+#ifdef __SIZEOF_LONG_LONG__
+   if (size > 1)
+      *(num_t *)p = n;
+   else
+#endif
+   if (size > 0)
+      *(long *)p = n;
+   else if (size == 0)
+      *(int *)p = n;
+   else if (size == -1)
+      *(short *)p = n;
+   else
+      *(char *)p = n;
+}
+
 int vfscanf(FILE *fp, const char *fmt, va_list ap)
 {
-   long n;
+   num_t n;
+   int size, part = 0;
    int c, width, lval, cnt = 0, used = 0;
    int   store, neg, base, wide1, endnull, rngflag, c2;
    unsigned char *p;
@@ -115,7 +140,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	 width = -1;
 	 wide1 = 1;
 	 base = 10;
-	 lval = (sizeof(long) == sizeof(int));
+	 size = part = 0;
 	 store = 1;
 	 endnull = 1;
 	 neg = -1;
@@ -145,21 +170,22 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    goto fmtnxt;
 
 	 case 'l':		/* long data */
-	    lval = 1;
+	    size++;
 	    goto fmtnxt;
 	 case 'h':		/* short data */
-	    lval = 0;
+	    size--;
+	    goto fmtnxt;
+	 case 'j':		/* intmax_t */
+	    size = 2;
+	    goto fmtnxt;
+	 case 'z':		/* size_t, ptrdiff_t */
+	 case 't':
+	    size = sizeof(size_t) > sizeof(int);
 	    goto fmtnxt;
 
 	 case 'n':		/* how much was read so far */
-	    if (store) {
-	       if (lval)
-		  *va_arg(ap, long*) = used - 1;
-	       else if (fmt[-1] == 'h')
-		  *va_arg(ap, short*) = used - 1;
-	       else
-		  *va_arg(ap, int*) = used - 1;
-	    }
+	    if (store)
+	       putnum(va_arg(ap, void *), used - 1, size);
 	    break;
 
 	 case 'i':		/* any-base numeric */
@@ -185,68 +211,52 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	 case 'u':		/* unsigned decimal */
 	  numfmt:skip();
 
-	    if (isupper(*fmt))
-	       lval = 1;
+	    if (isupper(*fmt) && *fmt != 'X')
+	       size = 1;
 
-	    if (!base)
+	    /* part: something of it was there, so this is not the end of the input */
+	    part = 0;
+	    if (width && (c == '-' || c == '+'))
 	    {
-	       base = 10;
-	       neg = 0;
-	       if (c == '%')
-	       {
-		  base = 2;
-		  goto skip1;
-	       }
-	       else if (c == '0')
-	       {
-		  c = next();
-		  if (c < 1)
-		     goto savnum;
-		  if ((c != 'x')
-		      && (c != 'X'))
-		  {
-		     base = 8;
-		     digits[8] = '\0';
-		     goto zeroin;
-		  }
-		  base = 16;
-		  goto skip1;
-	       }
-	    }
-
-	    if ((neg == 0) && (base == 10)
-		&& ((neg = (c == '-')) || (c == '+')))
-	    {
-	     skip1:
+	       neg = c == '-';
+	       part = 1;
+	       width--;
 	       c = next();
-	       if (c < 1)
-		  goto done;
 	    }
-
+	    c2 = 0;		/* are there digits? */
+	    if ((base == 0 || base == 16) && c == '0' && width)
+	    {
+	       part = c2 = 1;
+	       width--;
+	       c = next();
+	       if ((c == 'x' || c == 'X') && width)
+	       {
+		  base = 16;
+		  c2 = 0;
+		  width--;
+		  c = next();
+	       }
+	       else if (!base)
+		  base = 8;
+	    }
+	    if (!base)
+	       base = 10;
 	    digits[base] = '\0';
-	    p = ((unsigned char *)
-		 strchr((char *)digits, toupper(c)));
-
-	    if ((!c || !p) && width)
-	       goto done;
-
-	    while (p && width-- && c)
+	    while (width && c > 0 &&
+		   (p = (unsigned char *)strchr((char *)digits, toupper(c))) != NULL)
 	    {
 	       n = (n * base) + (p - digits);
+	       part = c2 = 1;
+	       width--;
 	       c = next();
-	     zeroin:
-	       p = ((unsigned char *)
-		    strchr((char *)digits, toupper(c)));
 	    }
-	  savnum:
+	    if (!c2)
+	       goto done;
 	    if (store)
 	    {
 	       if (neg == 1)
 		  n = -n;
-	       if (lval)
-		  *va_arg(ap, long*) = n;
-	       else
-		  *va_arg(ap, short*) = n;
+	       putnum(va_arg(ap, void *), n, size);
 	       ++cnt;
 	    }
 	    break;
@@ -257,7 +267,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    skip();
 
 	    /* a double only for %lf: here a long is no longer than an int */
-	    lval = fmt[-1] == 'l' || isupper(*fmt);
+	    lval = size > 0;
 
 	    fstate = FS_INIT;
 	    flen = 0;
@@ -285,8 +295,10 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    }
 
 	  fdone:
-	    if (!fp_sval[fstate])
+	    if (!fp_sval[fstate]) {
+	       part = flen;
 	       goto done;
+	    }
 	    if (store)
 	    {
 	       fbuf[flen] = 0;
@@ -381,8 +393,8 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	    {
 	       if (store)
 		  *p++ = c;
-	       if (((c = next()) < 1) ||
-		   (--width == 0))
+	       c = next();
+	       if (--width == 0 || c < 1)
 		  break;
 
 	       q = ((unsigned char *)
@@ -391,6 +403,9 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	          break;
 	    }
 
+	    /* %c wants all of them */
+	    if (tolower(*fmt) == 'c' && width > 0)
+	       goto done;
 	    if (store)
 	    {
 	       if (endnull)
@@ -432,7 +447,7 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
    }
 
  done:				/* end of scan */
-   if ((c < 1) && (cnt == 0))	/* a string ends with 0 */
+   if ((c < 1) && (cnt == 0) && !part)	/* a string ends with 0 */
       return (EOF);
 
    if( c != EOF )

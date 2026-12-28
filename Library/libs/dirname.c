@@ -5,14 +5,15 @@
 
 char *dirname(char *p)
 {
-    char *e = p + strlen(p) - 1;
+    char *e;
     char *s;
 
-    if (*p == 0)
+    if (p == NULL || *p == 0)
         return ".";
+    e = p + strlen(p) - 1;
     while(*e == '/') {
         if (e == p)
-            return p;	/* dirname("/") is "/" */
+            return "/";	/* dirname("/") is "/" */
         e--;
     }
     s = e;
