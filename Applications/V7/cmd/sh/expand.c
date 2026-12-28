@@ -12,6 +12,7 @@
 
 #include	"defs.h"
 #include 	<dirent.h>
+#include	<string.h>
 #include	<sys/types.h>
 #define DIRSIZ 31
 #include	<sys/stat.h>
@@ -44,6 +45,7 @@ int expand(char *as, int rflg)
 #ifdef FUZIX_INTERNAL_DIR_API
 	/* Use the internal API to avoid sucking in readdir and thus malloc */
 	struct __dirent entry;
+	char name[DIRSIZ];	/* a full one has no 0 behind it there */
 	int dirf;
 #else
 	struct dirent* entry;
@@ -54,10 +56,6 @@ int expand(char *as, int rflg)
 		return (0);
 
 	s = cs = as;
-	/* FIXME: overruns */
-#ifdef FUZIX_INTERNAL_DIR_API
-	entry.d_name[DIRSIZ - 1] = 0;	/* to end the string */
-#endif
 
 	/* "/usr/"* is not another place than /usr/ */
 	while (*s) {
@@ -149,8 +147,10 @@ int expand(char *as, int rflg)
 			while (_getdirent(dirf, (void *) &entry, 32) == 32 && (trapnote & SIGSET) == 0) {
 				if (entry.d_ino == 0 || (*entry.d_name == '.' && *cs != '.'))
 					continue;
-				if (gmatch(entry.d_name, cs)) {
-					addg(s, entry.d_name, rescan);
+				memcpy(name, entry.d_name, DIRSIZ - 1);
+				name[DIRSIZ - 1] = 0;
+				if (gmatch(name, cs)) {
+					addg(s, name, rescan);
 					count++;
 				}
 			}
