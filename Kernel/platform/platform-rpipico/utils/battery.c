@@ -16,7 +16,9 @@ int main(int argc, char *argv[])
 	}
 	if (ioctl(0, PICOIOC_BATTERY, BATTERY_ASK) == -1) {
 		/* Input may come from a file */
-		fd = open("/dev/tty1", O_RDWR | O_NOCTTY);
+		fd = open("/dev/tty", O_RDWR | O_NOCTTY);
+		if (fd == -1)
+			fd = open("/dev/tty1", O_RDWR | O_NOCTTY);
 		if (fd == -1 || ioctl(fd, PICOIOC_BATTERY, BATTERY_ASK) == -1) {
 			perror("battery");
 			return 1;

@@ -37,6 +37,77 @@ static void close_on_exec(void)
 	udata.u_cloexec = 0;
 }
 
+/* The arguments wait in as many buffers as they need, at most ARG_BUFS. The program
+ * gets a larger stack when they are long. Nobody sleeps while holding them, so there
+ * is one such set at a time. */
+
+#define ARG_BUFS 8
+#define ARGS_ON_STACK 1024	/* these fit in USERSTACK, as they always did */
+
+struct arg_bufs {
+	uint_fast16_t argc;
+	uint_fast16_t len;		/* of the strings, with their ends */
+	uint8_t *buf[ARG_BUFS];
+};
+
+static bool args_read(uint8_t **from, struct arg_bufs *a)
+{
+	uint8_t *p;
+	uint8_t c;
+
+	while ((p = (uint8_t *) ugetp(from++)) != NULL) {
+		a->argc++;
+		do {
+			uint_fast16_t at = a->len & (BLKSIZE - 1);
+			uint_fast8_t n = a->len >> BLKSHIFT;
+
+			if (n == ARG_BUFS) {
+				udata.u_error = E2BIG;
+				return true;
+			}
+			if (at == 0)
+				a->buf[n] = tmpbuf();
+			c = ugetc(p++);
+			a->buf[n][at] = c;
+			a->len++;
+		} while (c);
+	}
+	return false;
+}
+
+static uaddr_t args_extra(struct arg_bufs *a)
+{
+	uaddr_t n = (a->argc + 1) * sizeof(uptr_t) + ALIGNUP(a->len);
+
+	return n > ARGS_ON_STACK ? n - ARGS_ON_STACK : 0;
+}
+
+/* The strings go below top, and the pointers to them below that */
+static uint8_t **args_write(uint8_t *top, struct arg_bufs *a, int *argc)
+{
+	uint8_t *str = top - ALIGNUP(a->len);
+	uint8_t **vec = (uint8_t **) str - (a->argc + 1);
+	uint8_t **v = vec;
+	bool start = true;
+
+	for (uint_fast16_t i = 0; i < a->len; i += BLKSIZE)
+		uput(a->buf[i >> BLKSHIFT], str + i, min(a->len - i, BLKSIZE));
+	for (uint_fast16_t i = 0; i < a->len; i++) {
+		if (start)
+			uputp((uptr_t) (str + i), v++);
+		start = !a->buf[i >> BLKSHIFT][i & (BLKSIZE - 1)];
+	}
+	uputp(0, v);
+	*argc = a->argc;
+	return vec;
+}
+
+static void args_free(struct arg_bufs *a)
+{
+	for (int i = 0; i < ARG_BUFS && a->buf[i]; i++)
+		tmpfree(a->buf[i]);
+}
+
 /* User's execve() call. All other flavors are library routines. */
 /*******************************************
 execve (name, argv, envp)        Function 23
@@ -58,7 +129,7 @@ arg_t _execve(void)
 	const struct flash_prog* fp;
 #endif
 	Elf32_Sym* symtab;
-	struct s_argblk* abuf = NULL;
+	struct arg_bufs args = { 0 };
 	struct s_argblk* ebuf = NULL;
 	uaddr_t dynamic;
 	uaddr_t lomem;
@@ -185,9 +256,21 @@ arg_t _execve(void)
 sized:
 	;
 #endif
+	/* Copy the command line arguments into temporary storage because we're about
+	 * to trash userland. */
+
+	ebuf = (struct s_argblk *) tmpbuf();
+	if (args_read((uint8_t **) argv, &args) || rargs(envp, ebuf)) {
+#ifdef DEBUG
+		kprintf("failed: failed to read parameters\n");
+#endif
+		goto error;	/* E2BIG */
+	}
+
 	/* dynamic points at the load address of the relocation data; this is also
 	 * the top of BSS. */
-	uaddr_t stacktop = (uaddr_t)ALIGNUP(dynamic) + USERSTACK;
+	uaddr_t stacksize = USERSTACK + args_extra(&args);
+	uaddr_t stacktop = (uaddr_t)ALIGNUP(dynamic) + stacksize;
 	if ((stacktop > himem) || (lomem > himem)) {
 #ifdef DEBUG
 		kprintf("failed: out of memory (have %p, asked for %p)\n", himem, stacktop);
@@ -197,17 +280,6 @@ sized:
 	if (stacktop > lomem)
 		lomem = stacktop;
 
-	/* We've confirmed that there's room. Now, copy the command line arguments
-	 * into temporary storage because we're about to trash userland. */
-
-	abuf = (struct s_argblk *) tmpbuf();
-	ebuf = (struct s_argblk *) tmpbuf();
-	if (rargs(argv, abuf) || rargs(envp, ebuf)) {
-#ifdef DEBUG
-		kprintf("failed: failed to read parameters\n");
-#endif
-		goto error;	/* E2BIG */
-	}
 	udata.u_ptab->p_status = P_NOSLEEP;
 
 	/* At this point we should call pagemap_realloc(), for this to work on a
@@ -342,7 +414,7 @@ loaded:
 
 	/* Clear the stack (the BSS has already been cleared by the loader). */
 
-	uzero((void*)dynamic, USERSTACK);
+	uzero((void*)dynamic, stacksize);
 
 	if (!(mflags & MS_NOSUID)) {
 		/* setuid, setgid if executable requires it */
@@ -363,7 +435,7 @@ loaded:
 	/* Write back the arguments and environment. */
 
 	int argc;
-	uint8_t** nargv = wargs(((char *) stacktop - sizeof(uaddr_t)), abuf, &argc);
+	uint8_t** nargv = args_write((uint8_t *) stacktop - sizeof(uaddr_t), &args, &argc);
 	uint8_t** nenvp = wargs((char *) (nargv), ebuf, NULL);
 
 	/* Fill in udata.u_name with program invocation name. */
@@ -378,8 +450,7 @@ loaded:
 	else
 		flashprog_missed(ehdr.e_ident, udata.u_name);
 #endif
-	if (abuf)
-		tmpfree(abuf);
+	args_free(&args);
 	if (ebuf)
 		tmpfree(ebuf);
 	if (phdr)
@@ -414,8 +485,7 @@ fatal:
 	udata.u_ptab->p_status = P_RUNNING;
 	ssig(udata.u_ptab, SIGKILL);
 error:
-	if (abuf)
-		tmpfree(abuf);
+	args_free(&args);
 	if (ebuf)
 		tmpfree(ebuf);
 	if (phdr)

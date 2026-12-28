@@ -22,10 +22,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define MAX_ARGS 20
-#define MAX_IARGS 10
-/* The kernel takes 512 with the count and the length of them, see rargs() */
-#define MAX_CHARS 500
+#define MAX_ARGS 500
+#define MAX_IARGS 50
+/* The kernel takes 4096, see args_read() in syscall_execelf32.c */
+#define MAX_CHARS 4000
 
 #define DEFAULT_CMD "/bin/echo"
 

@@ -3,7 +3,7 @@
 
 /* Terminals for programs, such as sshd. What a program writes to the terminal
    /dev/tty8 is read from /dev/pty0, and what is written to /dev/pty0 is typed
-   on /dev/tty8. The same for /dev/tty9 and /dev/pty1. */
+   on /dev/tty8. The same for the next ones, up to /dev/tty11 and /dev/pty3. */
 #define PTY_FIRST (NUM_DEV_TTY - NUM_DEV_TTY_PTY + 1)	/* the terminal of pty0 */
 #define PTY_MAJOR 8
 

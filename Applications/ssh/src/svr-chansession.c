@@ -699,6 +699,14 @@ static int sessioncommand(struct Channel *channel, struct ChanSess *chansess,
 	}
 	
 
+	/* FUZIX: a terminal was asked for and none is free. Say so, in place of a
+	 * shell without one */
+	if (chansess->term && chansess->master == -1) {
+		m_free(chansess->term);
+		m_free(chansess->cmd);
+		chansess->cmd = m_strdup("echo 'All 4 ssh windows of the PicoCalc are in use. Close one and try again.' >&2; exit 1");
+	}
+
 	/* take global command into account */
 	if (svr_opts.forced_command) {
 		if (chansess->cmd) {

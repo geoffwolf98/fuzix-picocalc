@@ -214,6 +214,27 @@ static int draw_ioctl(uint_fast8_t lcd, const uint8_t *data)
 int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
 {
     uint_fast8_t m = minor ? minor : udata.u_ptab->p_tty;
+#ifdef CONFIG_PICOCALC
+    /* Also for who is there over the network */
+    if (request == PICOIOC_BEEP)
+        return beep_ioctl((int)data);
+    if (request == PICOIOC_BATTERY)
+    {
+        int r = 0;
+        if ((int)data == BATTERY_ASK)
+            i2c_kbd_ask_battery();
+        else if ((int)data == KEYBOARD_ASK)
+            i2c_kbd_ask_version();
+        else if ((int)data == KEYBOARD_GET)
+        {
+            if ((r = i2c_kbd_version()) == -1)
+                udata.u_error = EAGAIN;
+        }
+        else if ((r = i2c_kbd_battery()) == -1)
+            udata.u_error = EAGAIN;
+        return r;
+    }
+#endif
     if (m && m <= NUM_DEV_TTY && ttymap[m].tty && ttymap[m].drv == TTYDRV_LCD)
     {
         if (request == VTSIZE)
@@ -222,24 +243,6 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
             return sound_ioctl((const uint8_t *)data);
         if (request == PICOIOC_DRAW)
             return draw_ioctl(ttymap[m].tty, (const uint8_t *)data);
-        if (request == PICOIOC_BEEP)
-            return beep_ioctl((int)data);
-        if (request == PICOIOC_BATTERY)
-        {
-            int r = 0;
-            if ((int)data == BATTERY_ASK)
-                i2c_kbd_ask_battery();
-            else if ((int)data == KEYBOARD_ASK)
-                i2c_kbd_ask_version();
-            else if ((int)data == KEYBOARD_GET)
-            {
-                if ((r = i2c_kbd_version()) == -1)
-                    udata.u_error = EAGAIN;
-            }
-            else if ((r = i2c_kbd_battery()) == -1)
-                udata.u_error = EAGAIN;
-            return r;
-        }
         if (request == PICOIOC_SDSPEED)
             return sdspeed_ioctl((int)data);
         if (request == PICOIOC_COLUMNS)

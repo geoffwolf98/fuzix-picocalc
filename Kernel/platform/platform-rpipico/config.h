@@ -173,7 +173,7 @@ extern void no_file(int inodes);
 #define NUM_DEV_TTY_LCD 2 /* virtual screens, max 5. 16kB each */
 #endif
 #ifdef CONFIG_WIFI
-#define NUM_DEV_TTY_PTY 2 /* for who logs in over the network, devpty.c. The last ones */
+#define NUM_DEV_TTY_PTY 4 /* for who logs in over the network, devpty.c. The last ones */
 #else
 #define NUM_DEV_TTY_PTY 0
 #endif

@@ -702,8 +702,9 @@ static void status(void)
 			sprintf(b + strlen(b), "  %d%%", (int)(at[rows] / (size / 100 + 1)));
 	}
 	b[cols - 1] = 0;
+	put("\033[7m");
 	put(b);
-	put("\033[K");
+	put("\033[m\033[K");
 	message = NULL;
 }
 

@@ -6,14 +6,14 @@ from concurrent.futures import ThreadPoolExecutor
 H = os.path.dirname(os.path.abspath(__file__))
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1; rounds = int(sys.argv[2]) if len(sys.argv) > 2 else 400
 def one(n):
-    r = random.Random(seed * 100000 + n); top = r.choice([1, 5, 30, 63, 64, 65, 128, 300, 480])
-    names = ["".join(r.choices("abcxyz/._-0123", k=r.randint(1, top))) for _ in range(r.choice([0, 1, 19, 20, 21, 40, r.randint(2, 150)]))]
+    r = random.Random(seed * 100000 + n); top = r.choice([1, 5, 30, 63, 64, 65, 128, 300, 480, 3900])
+    names = ["".join(r.choices("abcxyz/._-0123", k=r.randint(1, top))) for _ in range(r.choice([0, 1, 19, 20, 21, 40, r.randint(2, 150), r.randint(480, 1300)]))]
     inp = r.choice(["", " ", "\n\n"]) + "".join(x + r.choice(["\n", " ", "\t", "\n\n", " \t\n"]) for x in names)
     if r.random() < .3: inp = inp.rstrip()
-    most, size, opt = 20, 500, []
-    if r.random() < .4: most = r.randint(1, 30); opt += ["-n", str(most)]
-    if r.random() < .4: size = r.randint(20, 600); opt += ["-s", str(size)]
-    most = min(most, 20); size = min(size, 500); fixed = ["./cmd"] + ["-x"] * r.randint(0, 5)
+    most, size, opt = 500, 4000, []
+    if r.random() < .4: most = r.choice([r.randint(1, 30), r.randint(400, 600)]); opt += ["-n", str(most)]
+    if r.random() < .4: size = r.choice([r.randint(20, 600), r.randint(600, 4500)]); opt += ["-s", str(size)]
+    most = min(most, 500); size = min(size, 4000); fixed = ["./cmd"] + ["-x"] * r.randint(0, 5)
     base = sum(len(x) + 1 for x in fixed); big = [x for x in names if base + len(x) + 1 > size]
     p = subprocess.run(["./x", *opt, *fixed], input=inp, capture_output=True, text=True, cwd=W)
     runs = [l.split(" ")[len(fixed) - 1:] for l in p.stdout.splitlines()]; got = [x for l in runs for x in l]

@@ -14,8 +14,8 @@
 #include <termios.h>
 #include "port.h"
 
-/* /dev/pty0 is the other end of /dev/tty8, /dev/pty1 of /dev/tty9 (devpty.h) */
-#define PTYS 2
+/* /dev/pty0 is the other end of /dev/tty8, /dev/pty3 of /dev/tty11 (devpty.h) */
+#define PTYS 4
 #define FIRST 8
 
 int fuzix_pty(int *master, int *slave, char *name, int size)

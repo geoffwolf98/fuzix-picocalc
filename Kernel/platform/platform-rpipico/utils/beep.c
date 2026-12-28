@@ -12,8 +12,11 @@ static int beep(int what)
 	int fd;
 
 	if (r == -1) {
-		/* From /etc/rc there may be no terminal of our own */
-		fd = open("/dev/tty1", O_RDWR | O_NOCTTY);
+		/* Input may come from a file, and from /etc/rc there may be no
+		   terminal of our own */
+		fd = open("/dev/tty", O_RDWR | O_NOCTTY);
+		if (fd == -1)
+			fd = open("/dev/tty1", O_RDWR | O_NOCTTY);
 		if (fd != -1) {
 			r = ioctl(fd, PICOIOC_BEEP, what);
 			close(fd);

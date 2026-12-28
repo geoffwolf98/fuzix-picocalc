@@ -356,9 +356,9 @@ static void listfiles(char *name)
 		return;
 	}
 	/* Is this a file ? */
-	if (!S_ISDIR(statbuf.st_mode)) {
+	if (!S_ISDIR(statbuf.st_mode) || (flags & LSF_DIR)) {
 		/* Apply filters. */
-		if ((flags & (LSF_DIR | LSF_FILE)) != LSF_DIR) {
+		if (!S_ISDIR(statbuf.st_mode) || !(flags & LSF_FILE)) {
 			printsep(NULL);
 			lsfile(name, &statbuf, flags);
 		}
@@ -474,7 +474,7 @@ int main(int argc, char *argv[])
 			case 'h':
 				printusage(stdout);
 				return 0;
-			case 'd': /* list directories */
+			case 'd': /* POSIX directories themselves, not what is in them */
 				flags |= LSF_DIR;
 				break;
 			case 'i': /* POSIX show inode */

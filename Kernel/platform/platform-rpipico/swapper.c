@@ -33,14 +33,14 @@ struct mapentry
 static struct mapentry allocation_map[NUM_ALLOCATION_BLOCKS];
 
 /* Swap in the PSRAM, if there is one: 4800kB, shared by all. A program can grow to
- * 320kB there, past the 64kB that it starts in. The rest of the PSRAM is the RAM
+ * all of the memory there, past the 64kB that it starts in. The rest of the PSRAM is the RAM
  * disk. The sum tells if a block comes back changed.
  *
  * All that the programs have, in memory or not, must fit in there (see room_for).
  * Then what is in the way can always go out, or a program could not come back. */
 #define SWAP_PSRAM 0xfffe
-#define PSRAM_BLOCKS (NUM_ALLOCATION_BLOCKS < 80 ? NUM_ALLOCATION_BLOCKS : 80)
-#define POOL_BLOCKS (15 * PSRAM_BLOCKS)
+#define PSRAM_BLOCKS NUM_ALLOCATION_BLOCKS
+#define POOL_BLOCKS 1200
 static struct
 {
     uint8_t slot;       /* whose it is, 0xff if free */

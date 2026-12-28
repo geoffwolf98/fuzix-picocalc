@@ -197,6 +197,15 @@ static const struct check commands[] = {
 	{"touch m; chmod 640 m; ls -l m | cut -c1-10", "-rw-r-----\n"},
 	{"chmod u+x,g-r m; ls -l m | cut -c1-10", "-rwx------\n"},
 	{"ln m m2; rm m; ls m2", "m2\n"},
+	{"mkdir d4; touch d4/x; ls -d d4; ls -ld d4 | cut -c1; rm -r d4", "d4\nd\n"},
+	{"echo yes >abcdefghijklmnopqrstuvwxyz.txt; ls abc*; cat abcdefghijklmnopqrstuvwxyz.txt; rm abc*", "abcdefghijklmnopqrstuvwxyz.txt\nyes\n"},
+	{"sort -k2nr,2 -k1,1 j1", "b 2\na 1\n"},
+	{"cut -c1 -s c1 >/dev/null; echo a:b:c | cut -d: -f3,1", "a:c\n"},
+	{"echo a b | tr '[:lower:] ' '[:upper:]\\n'", "A\nB\n"},
+	{"time true 2>&1 | grep -c '[0-9]\\.[0-9][0-9]$'", "3\n"},
+	{"seq 1000 | xargs echo | wc -w | tr -d ' '", "1000\n"},
+	{"echo `seq 900` | wc -c | tr -d ' '; /bin/echo `seq 900` | wc -c | tr -d ' '", "3492\n3492\n"},
+	{"echo nancy 0x10 3 | awk '{ print $1 + $2 + $3 }'", "3\n"},
 	{NULL, NULL}
 };
 

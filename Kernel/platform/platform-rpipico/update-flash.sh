@@ -62,27 +62,18 @@ mknod tty6  20660 518
 mknod tty7  20660 519
 mknod tty8  20660 520
 mknod tty9  20660 521
+mknod tty10 20660 522
+mknod tty11 20660 523
 mknod pty0  20600 2048
 mknod pty1  20600 2049
+mknod pty2  20600 2050
+mknod pty3  20600 2051
 mknod hda   60660 0
 mknod hda1  60660 1
 mknod hda2  60660 2
 mknod hda3  60660 3
 mknod hda4  60660 4
-mknod hda5  60660 5
-mknod hda6  60660 6
-mknod hda7  60660 7
-mknod hda8  60660 8
-mknod hda9  60660 9
-mknod hda10 60660 10
-mknod hda11 60660 11
-mknod hda12 60660 12
-mknod hda13 60660 13
-mknod hda14 60660 14
-mknod hda15 60660 15
 mknod hdb   60660 16
-mknod hdb1  60660 17
-mknod hdb2  60660 18
 mknod hdc   60660 32
 mknod hdd   60660 48
 mknod sd    60600 64
@@ -242,6 +233,7 @@ bget utils/off
 bget utils/clear
 bget utils/file
 bget utils/awk/awk
+bget utils/adduser
 bget utils/top
 bget utils/watch
 bget utils/font
@@ -392,6 +384,7 @@ chmod 0755 find
 #chmod 0755 units
 chmod 0755 file
 chmod 0755 awk
+chmod 0755 adduser
 chmod 0755 top
 chmod 0755 watch
 chmod 0755 font
@@ -441,6 +434,9 @@ chmod 0755 less
 ln clear cls
 #ln fleamacs emacs
 ln cp mv
+ln adduser addgroup
+ln adduser deluser
+ln adduser delgroup
 ln cp ln
 ln reboot halt
 ln reboot shutdown
@@ -579,7 +575,7 @@ chmod 0644 levee.1
 #chmod 0644 sum.1
 #bget ../../../Applications/V7/cmd/test.1
 #chmod 0644 test.1
-#bget ../../../Applications/V7/cmd/time.1
+#bget man/time.1
 #chmod 0644 time.1
 #bget ../../../Applications/V7/cmd/tsort.1
 #chmod 0644 tsort.1
@@ -651,6 +647,11 @@ chmod 0644 levee.1
 #bget man/emacs.1
 #chmod 0644 emacs.1
 #bget man/file.1
+#bget man/adduser.1
+#chmod 0644 adduser.1
+#ln adduser.1 addgroup.1
+#ln adduser.1 deluser.1
+#ln adduser.1 delgroup.1
 #bget man/awk.1
 #chmod 0644 awk.1
 #chmod 0644 file.1
