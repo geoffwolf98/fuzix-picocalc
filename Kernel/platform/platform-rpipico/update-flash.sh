@@ -235,6 +235,7 @@ bget utils/file
 bget utils/awk/awk
 bget utils/adduser
 bget utils/nohup
+bget utils/reset
 bget utils/top
 bget utils/watch
 bget utils/font
@@ -387,6 +388,7 @@ chmod 0755 file
 chmod 0755 awk
 chmod 0755 adduser
 chmod 0755 nohup
+chmod 0755 reset
 chmod 0755 top
 chmod 0755 watch
 chmod 0755 font
@@ -434,6 +436,7 @@ chmod 0755 vi
 #chmod 0755 fleamacs
 chmod 0755 less
 ln clear cls
+ln reset tset
 #ln fleamacs emacs
 ln cp mv
 ln adduser addgroup
@@ -651,6 +654,8 @@ chmod 0644 levee.1
 #bget man/file.1
 #bget man/nohup.1
 #chmod 0644 nohup.1
+#bget man/reset.1
+#chmod 0644 reset.1
 #bget man/adduser.1
 #chmod 0644 adduser.1
 #ln adduser.1 addgroup.1
@@ -878,6 +883,7 @@ chmod 0644 levee.1
 #bget man/manscan.1
 #chmod 0644 manscan.1
 #ln clear.1 cls.1
+#ln reset.1 tset.1
 #ln emacs.1 fleamacs.1
 #ln true.1 false.1
 #ln shutdown.1 halt.1

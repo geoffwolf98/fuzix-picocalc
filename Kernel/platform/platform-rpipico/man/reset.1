@@ -1,0 +1,20 @@
+.TH RESET 1 "PicoCalc" "FUZIX"
+.SH NAME
+reset, tset \- put the terminal right again
+.SH SYNOPSIS
+.B reset
+.br
+.B tset
+.SH DESCRIPTION
+For when a program ended and left the terminal in a mess: no cursor, odd letters,
+nothing to see of what you type, or Ctrl+C that does nothing.
+.PP
+.B reset
+also clears the screen.
+.B tset
+leaves what is on it.
+.PP
+Both work on the screen of the PicoCalc and over ssh. If you can not see what you
+type, type it anyway and press Enter. If Enter does nothing, use Ctrl+J.
+.SH SEE ALSO
+clear(1), stty(1)

@@ -186,7 +186,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `cardcheck` | look for damage on the SD card. It only reads |
 | `beep on`, `beep off` | beep for each key, or not. `/etc/rc` has `beep on`. `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
-| `top`, `file`, `dmesg`, `clear` | written for this version |
+| `top`, `file`, `dmesg`, `clear`, `reset`, `tset` | written for this version |
 | `loader` | shut down and go to the multi-boot loader's menu |
 | `off` | shut down and switch the PicoCalc off |
 | `watch` | run a command every two seconds: `watch free` |
