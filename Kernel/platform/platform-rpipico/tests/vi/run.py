@@ -55,6 +55,7 @@ class Term:
                 elif k == 'J': s.g[s.y][s.x:] = [' '] * (s.C - s.x); s.g[s.y + 1:] = [[' '] * s.C for _ in range(s.R - s.y - 1)]
                 elif k == 'L': s.g.insert(s.y, [' '] * s.C); s.g.pop(s.B)
                 elif k == 'M': s.g.pop(s.y); s.g.insert(s.B - 1, [' '] * s.C)
+                elif k == 'm' and n in ([0], [7]): pass         # only how it looks
                 elif k == 'r': s.B = n[1] if len(n) > 1 else s.R; s.y = s.x = 0
                 else: raise Exception('escape %s' % k)
                 continue
@@ -76,14 +77,14 @@ class Term:
     def rows(s): return [''.join(r) for r in s.g[:s.B]]
 
 class Vi:
-    def __init__(s, exe, path, rows, cols):
+    def __init__(s, exe, path, rows, cols, args=()):
         s.t = Term(rows, cols)
         pid, s.fd = pty.fork()
         if pid == 0:
             time.sleep(0.05)
             os.chdir(os.path.dirname(path))
             os.environ['ASAN_OPTIONS'] = 'detect_leaks=0'
-            os.execv(exe, [exe, path])
+            os.execv(exe, [exe, path] + list(args))
         s.pid = pid
         fcntl.ioctl(s.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
         s.raw = ''
@@ -257,32 +258,53 @@ def backspaces(exe, one, two):
         return got
 
 def files(exe):
-    """Large files, more text than there was room for, a full disk, and a file too large"""
-    bad = []
+    """Large files, more text than there was room for, a full disk, a file too large, another
+    file in this one, places in the text, and several files. All at the same time"""
     big = ''.join('%d %s\n' % (i, 'some words ' * (i % 9)) for i in range(4000)) + 'z' * 50000 + '\n'
-    with tempfile.TemporaryDirectory() as d:
-        def go(keys, text='', env={}, args=()):
-            p = os.path.join(d, 'f'); open(p, 'w').write(text); os.environ.update(env)
-            v = Vi(exe, p, 24, 80)
-            for k in env: del os.environ[k]
+    half = big[:90000] + '\n'
+    A, B = 'a' * 28 + '.1', 'a' * 28 + '.2'       # 30 characters, the longest name there is
+    def go(keys, text='', others={}, args=()):
+        """The files afterwards, the last line of the screen, and if vi still lives"""
+        with tempfile.TemporaryDirectory() as d:
+            for n, t in dict(others, f=text).items(): open(os.path.join(d, n), 'w').write(t)
+            v = Vi(exe, os.path.join(d, 'f'), 24, 80, args)
             for k in keys: v.key(k); v.idle(.05)
             time.sleep(.2); v.idle(); s = v.t.rows()[-1]; alive = v.asleep() and 'Sanit' not in v.raw
             os.kill(v.pid, 9); os.waitpid(v.pid, 0); os.close(v.fd)
-            return open(p).read(), s, alive
-        def ok(what, r, text):
-            if r[0] != text or not r[2]: bad.append('%s: %d and not %d bytes, %r' % (what, len(r[0]), len(text), r[1]))
-        ok('large', go(['itop', '\x1b', 'G', 'Aq', '\x1b', ':w\r'], big), 'top' + big[:-1] + 'q\n')
-        half = big[:90000] + '\n'
-        ok('copy', go(['yG', 'P', ':w\r'], half), half[:-1] + half)    # G is at the end of the last line
-        ok('undo', go(['dG', 'u', ':w\r'], big), big)
-        ok('in the middle', go(['j', 'o'] + ['0123456789' * 40 + '\r'] * 60 + ['end', '\x1b', ':w\r'], 'one\ntwo\nthree\n' * 900), 'one\ntwo\n' + ('0123456789' * 40 + '\n') * 60 + 'end\nthree\n' + 'one\ntwo\nthree\n' * 899)
-        ok('typed', go(['i'] + ['0123456789' * 40 + '\r'] * 60 + ['\x1b', ':w\r']), ('0123456789' * 40 + '\n') * 60)
-        r = go(['x', ':w /dev/full\r'], 'one\n')
-        if 'not saved' not in r[1]: bad.append('full disk: %r' % (r[1],))
-        open(d + '/huge', 'w').write('q' * 1500000)
-        r = go([':e huge\r', ':w!\r'], 'one\n')
-        if os.path.getsize(d + '/huge') != 1500000 or 'part' not in r[1]: bad.append('too large: %r' % (r[1],))
-    return '; '.join(bad)
+            return {n: open(os.path.join(d, n)).read() for n in dict(others, f=0)}, s, alive
+    def ok(what, keys, text, want, others={}, says='', args=()):
+        r = go(keys, text, others, args); want = dict(others, **(want if isinstance(want, dict) else {'f': want}))
+        want.setdefault('f', text)
+        if r[0] == want and r[2] and says in r[1]: return None
+        return '%s: %s, %r' % (what, ', '.join('%s %r and not %r' % (n[-2:], r[0][n][:60], want[n][:60]) for n in want if r[0][n] != want[n]), r[1])
+    AB = {A: 'A1\nA2\n', B: 'B1\nB2\n'}
+    cases = [
+        ('large', ['itop', '\x1b', 'G', 'Aq', '\x1b', ':w\r'], big, 'top' + big[:-1] + 'q\n'),
+        ('copy', ['yG', 'P', ':w\r'], half, half[:-1] + half),    # G is at the end of the last line
+        ('undo', ['dG', 'u', ':w\r'], big, big),
+        ('in the middle', ['j', 'o'] + ['0123456789' * 40 + '\r'] * 60 + ['end', '\x1b', ':w\r'], 'one\ntwo\nthree\n' * 900,
+            'one\ntwo\n' + ('0123456789' * 40 + '\n') * 60 + 'end\nthree\n' + 'one\ntwo\nthree\n' * 899),
+        ('typed', ['i'] + ['0123456789' * 40 + '\r'] * 60 + ['\x1b', ':w\r'], '', ('0123456789' * 40 + '\n') * 60),
+        ('full disk', ['x', ':w /dev/full\r'], 'one\n', 'one\n', {}, 'not saved'),
+        ('too large', [':e huge\r', ':w!\r'], 'one\n', {}, {'huge': 'q' * 1500000}, 'part'),
+        (':r', [':r ' + A + '\r', ':w\r'], 'one\ntwo\n', 'one\nA1\nA2\ntwo\n', AB),
+        (':r at the end', ['G', ':r ' + A + '\r', ':w\r'], 'one\ntwo\n', 'one\ntwo\nA1\nA2\n', AB),
+        (':r of none', [':r none\r', ':w\r'], 'one\n', 'one\n'),
+        ('mark', ['j', 'ma', 'G', 'mb', '1G', "'a", 'x', "'b", 'x', ':w\r'], '1one\n2two\n3three\n4four\n', '1one\ntwo\n3three\nfour\n'),
+        ('to a mark', ['j', 'ma', 'j', 'j', "d'a", ':w\r'], '1\n2\n3\n4\n5\n', '1\n5\n'),
+        ('back to a mark', ['G', 'ma', '1G', "d'a", 'p', ':w\r'], '1\n2\n3\n', '1\n2\n3\n'),
+        ('yank to a mark', ['ma', 'j', "y'a", 'G', 'p', ':w\r'], '1\n2\n3\n', '1\n2\n3\n1\n2\n'),
+        ('undo to a mark', ['j', 'ma', 'j', "d'a", 'u', ':w\r'], '1\n2\n3\n4\n', '1\n2\n3\n4\n'),
+        (':0r', ['G', ':0r ' + A + '\r', ':w\r'], 'one\ntwo\n', 'A1\nA2\none\ntwo\n', AB),
+        (':1r', ['G', ':1r ' + A + '\r', ':w\r'], 'one\ntwo\n', 'one\nA1\nA2\ntwo\n', AB),
+        (':$r', [':$r ' + A + '\r', ':w\r'], 'one\ntwo\n', 'one\ntwo\nA1\nA2\n', AB),
+        (':r into nothing', [':r ' + A + '\r', ':w\r'], '', 'A1\nA2\n', AB),
+        ('mark after a change', ['G', 'ma', '1G', 'dd', "'a", 'x', ':w\r'], '1one\n2two\n3three\n', '2two\nthree\n'),
+        (':e', [':e ' + A + '\r', 'x', ':w\r', ':e ' + B + '\r', 'x', ':w\r'], 'one\n', {A: '1\nA2\n', B: '1\nB2\n'}, AB),
+        (':n', ['x', ':w\r', ':n\r', 'x', ':w\r', ':n\r', 'x', ':w\r'], 'one\n', {'f': 'ne\n', A: '1\nA2\n', B: '1\nB2\n'}, AB, '', (A, B)),
+    ]
+    with ThreadPoolExecutor(len(cases)) as ex:
+        return '\n'.join(b for b in ex.map(lambda c: ok(*c), cases) if b)
 
 if __name__ == '__main__':
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 24

@@ -250,6 +250,12 @@ docommand(cmdtype cmd)
 		    curr++;
 		if (adjendp[movecmd])
 		    endp++;
+		if (movecmd == TO_MARK_LINE && cmd != CHANGE_C) {
+		    /* whole lines, also the last one */
+		    yank.lines = TRUE;
+		    curr = bseekeol(curr);
+		    endp = min(fseekeol(endp)+1, bufmax);
+		}
 	    }
 	    if (!ok) {
 		if (ch != ESC)

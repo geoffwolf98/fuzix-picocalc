@@ -428,11 +428,15 @@ splat:	errmsg("bad substitute");
 } /* cutandpaste */
 
 
+/* The command came with line 0, which is only a place for :0r */
+static bool line_zero;
+
 PROC
 inputf(char *fname, bool newbuf)
 {
     int onright,	/* text moved right for :read */
-	fsize;		/* bytes read in */
+	fsize,		/* bytes read in */
+	was = curr;
     register FILE *f;
 
 
@@ -466,6 +470,9 @@ inputf(char *fname, bool newbuf)
     }
     else {		/* append stuff to the buffer */
 	fixupline(bseekeol(curr));
+	/* below that line, only with :0r above the first one */
+	if (!line_zero && bufmax > 0)
+	    low = min(fseekeol(low)+1, bufmax);
 	onright = bufmax-low;
 #if MSDOS
 	high = SIZE;
@@ -518,7 +525,7 @@ inputf(char *fname, bool newbuf)
 	*startcmd = 0;
     }
     else
-	curr = low;
+	curr = (newbuf || fsize > 0) ? low : was;
     diddled = YES;
 } /* inputf */
 
@@ -840,6 +847,7 @@ PROC doins(bool flag)
 /* figure out a address range for a command */
 char * PROC findbounds(char *ip)
 {
+    line_zero = ip[0] == '0' && !(ip[1] >= '0' && ip[1] <= '9');
     ip = findparse(ip, &low, curr);	/* get the low address */
     if (low >= 0) {
 	low = bseekeol(low);		/* at start of line */
