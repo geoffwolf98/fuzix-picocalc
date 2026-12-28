@@ -15,6 +15,39 @@ static void is(const char *what, long got, long want)
 
 static unsigned char in[40000];
 
+/* Decimal numbers in scanf: %f did nothing, and would have written a double */
+static void scan_numbers(void)
+{
+	static const struct { const char *s; double v; int left; } t[] = {
+		{ "3.14", 3.14, 0 }, { "1e3", 1e3, 0 }, { "-2.5E+2,", -250, ',' }, { "1.5e-3 7", 1.5e-3, '7' },
+		{ ".5x", .5, 'x' }, { "7.", 7, 0 }, { "+12", 12, 0 }, { "123456789012.75", 123456789012.75, 0 },
+		{ "0.1234567890123456789", 0.1234567890123456789, 0 }, { "  42", 42, 0 } };
+	struct { float f; long next; } a;
+	double d, e;
+	char c;
+	int i, k;
+
+	for (i = 0; i < sizeof(t) / sizeof(*t); i++) {
+		d = strtod(t[i].s, NULL);
+		is("strtod", d == t[i].v, 1);
+		a.f = 0, a.next = 12345, d = 0, c = 0;
+		k = sscanf(t[i].s, "%f %c", &a.f, &c);
+		is("%f count", k, 1 + (t[i].left != 0));
+		is("%f", a.f == (float)t[i].v, 1);
+		is("%f: what is next to it", a.next, 12345);
+		is("%f: the rest", c, t[i].left);
+		sscanf(t[i].s, "%lf", &d);
+		is("%lf", d == t[i].v, 1);
+	}
+	is("two", sscanf("1.25 -3e2", "%lf%lf", &d, &e), 2);
+	is("two, first", d == 1.25 && e == -300, 1);
+	is("width", sscanf("123456", "%3lf%lf", &d, &e), 2);
+	is("width, both", d == 123 && e == 456, 1);
+	is("not kept", sscanf("1.5 2.5", "%*f%lf", &d), 1);
+	is("not kept, second", d == 2.5, 1);
+	is("no number", sscanf("abc", "%lf", &d), 0);
+}
+
 int main(int argc, char **argv)
 {
 	static const char s[] = "ab\361cd\361e";
@@ -24,6 +57,7 @@ int main(int argc, char **argv)
 	long l;
 	volatile double x = 1.0 / 3;
 
+	scan_numbers();
 	/* characters above 127, as a signed and as an unsigned number */
 	is("strchr -15", strchr(s, -15) - s, 2);
 	is("strchr 241", strchr(s, 241) - s, 2);

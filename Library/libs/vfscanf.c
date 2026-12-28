@@ -10,13 +10,13 @@
  *    dal@syntel.UUCP                         United States of America
  *  "It's not reality that's important, but how you perceive things."
  *
- * The fp_scan function is taken from ucLinux libc and is LGPL v2 plus
- * some extensions to hopefully get it working like the full version
- * (but rather less tested)
+ * The tables for decimal numbers are taken from ucLinux libc and are LGPL v2.
+ * strtod() makes the number.
  *
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <ctype.h>
 #include <string.h>
@@ -84,30 +84,8 @@ static const uint8_t fp_sval[NSTATE] = {
 	0,0,1,0,1,0,0,1
 };
 
-double fp_scan(int neg, int eneg, int n, int frac, int expo, int fraclen)
-{
-  double f;
-  f = frac;
-  while (fraclen-->0)
-    f /= 10;
-  f += n;
-
-  /* This is not going to be very fast but hopefully nobody does a lot of
-     FP on a 4MHz Z80 anyway */  
-  if (expo && !eneg) {
-     while(expo-->0)
-         f *= 10;
-  }
-    
-  if (expo && eneg) {
-     while(expo-->0)
-         f /= 10;
-  }
-        
-  if (neg)
-    f = -f;
-  return f;
-}
+/* What a number can be made of: more digits than that make no difference */
+#define FLEN	64
 
 #endif
 
@@ -119,8 +97,8 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
    unsigned char *p;
    unsigned char delim[128], digits[17], *q;
 #ifdef BUILD_LIBM
-   long  frac, expo;
-   int   eneg, fraclen, fstate, trans;
+   int   fstate, trans, flen;
+   char  fbuf[FLEN];
    double fx;
 #endif
 
@@ -278,16 +256,11 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	 case 'g':
 	    skip();
 
-	    if (isupper(*fmt))
-	       lval = 1;
+	    /* a double only for %lf: here a long is no longer than an int */
+	    lval = fmt[-1] == 'l' || isupper(*fmt);
 
 	    fstate = FS_INIT;
-	    neg = 0;
-	    eneg = 0;
-	    n = 0;
-	    frac = 0;
-	    expo = 0;
-	    fraclen = 0;
+	    flen = 0;
 
 	    while (c && width--)
 	    {
@@ -302,29 +275,13 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	       else
 		  goto fdone;
 
-	       switch (fp_do[trans][fstate])
-	       {
-	       case F_SIGN:
-		  neg = (c == '-');
-		  break;
-	       case F_ESIGN:
-		  eneg = (c == '-');
-		  break;
-	       case F_INT:
-		  n = 10 * n + (c - '0');
-		  break;
-	       case F_FRAC:
-		  frac = 10 * frac + (c - '0');
-		  fraclen++;
-		  break;
-	       case F_EXP:
-		  expo = 10 * expo + (c - '0');
-		  break;
-	       case F_QUIT:
+	       if (fp_do[trans][fstate] == F_QUIT)
 		  goto fdone;
-	       }
+	       if (flen < FLEN - 1)
+		  fbuf[flen++] = c;
 	       fstate = fp_ns[trans][fstate];
-	       c = next();
+	       if ((c = next()) < 1)
+		  break;
 	    }
 
 	  fdone:
@@ -332,7 +289,8 @@ int vfscanf(FILE *fp, const char *fmt, va_list ap)
 	       goto done;
 	    if (store)
 	    {
-	       fx = fp_scan(neg, eneg, n, frac, expo, fraclen);
+	       fbuf[flen] = 0;
+	       fx = strtod(fbuf, NULL);
 	       if (lval)
 		  *va_arg(ap, double *) = fx;
 	       else
