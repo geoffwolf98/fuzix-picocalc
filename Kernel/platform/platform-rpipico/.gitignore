@@ -32,6 +32,7 @@
 /utils/picokeys
 /utils/memhog
 /utils/awk/awk
+/utils/busybox/busybox
 /utils/adduser
 /utils/nohup
 /utils/reset

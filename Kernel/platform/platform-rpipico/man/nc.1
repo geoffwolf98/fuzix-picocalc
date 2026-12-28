@@ -1,0 +1,37 @@
+.TH NC 1 "PicoCalc" "FUZIX"
+.SH NAME
+nc \- connect to a port, or wait at one
+.SH SYNOPSIS
+.B nc
+[\-w seconds] [\-i seconds] host port
+.br
+.B nc
+\-l \-p port [\-w seconds]
+.br
+.B nc
+... \-e program [word ...] 
+.SH DESCRIPTION
+Sends what is typed or piped, and prints what comes back. TCP only.
+.TP
+\-l \-p port
+wait for one other to connect
+.TP
+\-w seconds
+give up when nobody is there after this time
+.TP
+\-i seconds
+wait between the parts it sends
+.TP
+\-e program
+the last one: this program talks to the other side
+.TP
+\-f file
+a file or a port of the machine in place of the network
+.PP
+Nothing is encrypted, and \-e lets anybody in who finds the port.
+.SH EXAMPLES
+nc \-l \-p 5000 >file
+.br
+nc 192.168.0.10 5000 <file
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

@@ -233,7 +233,7 @@ bget utils/off
 bget utils/clear
 bget utils/file
 bget utils/awk/awk
-bget utils/adduser
+bget utils/busybox/busybox
 bget utils/nohup
 bget utils/reset
 bget utils/top
@@ -386,7 +386,7 @@ chmod 0755 find
 #chmod 0755 units
 chmod 0755 file
 chmod 0755 awk
-chmod 0755 adduser
+chmod 0755 busybox
 chmod 0755 nohup
 chmod 0755 reset
 chmod 0755 top
@@ -439,9 +439,38 @@ ln clear cls
 ln reset tset
 #ln fleamacs emacs
 ln cp mv
-ln adduser addgroup
-ln adduser deluser
-ln adduser delgroup
+ln busybox adduser
+ln busybox addgroup
+ln busybox deluser
+ln busybox delgroup
+ln busybox strings
+ln busybox paste
+ln busybox fold
+ln busybox expand
+ln busybox unexpand
+ln busybox nl
+ln busybox tac
+ln busybox printf
+ln busybox nice
+ln busybox timeout
+ln busybox readlink
+ln busybox realpath
+ln busybox mktemp
+ln busybox truncate
+ln busybox stat
+ln busybox tree
+ln busybox shuf
+ln busybox dos2unix
+ln busybox unix2dos
+ln busybox hexdump
+ln busybox hd
+ln busybox xxd
+ln busybox patch
+ln busybox gzip
+ln busybox gunzip
+ln busybox zcat
+ln busybox bc
+ln busybox nc
 ln cp ln
 ln reboot halt
 ln reboot shutdown
@@ -656,6 +685,41 @@ chmod 0644 levee.1
 #chmod 0644 nohup.1
 #bget man/reset.1
 #chmod 0644 reset.1
+#bget man/busybox.1
+#chmod 0644 busybox.1
+#ln busybox.1 strings.1
+#ln busybox.1 paste.1
+#ln busybox.1 fold.1
+#ln busybox.1 expand.1
+#ln busybox.1 unexpand.1
+#ln busybox.1 nl.1
+#ln busybox.1 tac.1
+#ln busybox.1 printf.1
+#ln busybox.1 nice.1
+#ln busybox.1 timeout.1
+#ln busybox.1 readlink.1
+#ln busybox.1 realpath.1
+#ln busybox.1 mktemp.1
+#ln busybox.1 truncate.1
+#ln busybox.1 stat.1
+#ln busybox.1 tree.1
+#ln busybox.1 shuf.1
+#ln busybox.1 dos2unix.1
+#ln busybox.1 unix2dos.1
+#bget man/gzip.1
+#chmod 0644 gzip.1
+#ln gzip.1 gunzip.1
+#ln gzip.1 zcat.1
+#bget man/bc.1
+#chmod 0644 bc.1
+#bget man/patch.1
+#chmod 0644 patch.1
+#bget man/nc.1
+#chmod 0644 nc.1
+#bget man/hexdump.1
+#chmod 0644 hexdump.1
+#ln hexdump.1 hd.1
+#ln hexdump.1 xxd.1
 #bget man/adduser.1
 #chmod 0644 adduser.1
 #ln adduser.1 addgroup.1

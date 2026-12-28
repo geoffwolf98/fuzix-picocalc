@@ -1,0 +1,28 @@
+.TH BC 1 "PicoCalc" "FUZIX"
+.SH NAME
+bc \- calculate with as many digits as you like
+.SH SYNOPSIS
+.B bc
+[\-lsqw] [file ...] 
+.SH DESCRIPTION
+Type 2^100 and Enter. quit or Ctrl\-D ends it.
+.PP
++ \- * / % ^ and ( ), names for values as in x=5, x+=1. scale=20 gives 20 decimals; at
+first there are none. sqrt(x), length(x). ibase and obase are the number bases: obase=16
+prints hex, and hex is typed in capitals.
+.PP
+if (x>1) ..., while (...), for (i=0; i<9; i++) ..., { } around more than one, print "text", x.
+define f(n) { return n*2; } makes a function.
+.TP
+\-l
+with s(x) c(x) a(x) (sine, cosine, arctangent, in radians), l(x) e(x), and 20 decimals
+.TP
+\-s
+only what POSIX has
+.SH EXAMPLES
+echo "scale=50; 4*a(1)" | bc \-l
+.br
+echo "obase=2; 200" | bc
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.
+This bc was written by Gavin Howard.

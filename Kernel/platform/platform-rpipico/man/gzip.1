@@ -1,0 +1,44 @@
+.TH GZIP 1 "PicoCalc" "FUZIX"
+.SH NAME
+gzip, gunzip, zcat \- make files smaller, and as they were
+.SH SYNOPSIS
+.B gzip
+[\-cfkv123456789] [file ...]
+.br
+.B gunzip
+[\-cfkvt] [file ...]
+.br
+.B zcat
+[file ...] 
+.SH DESCRIPTION
+gzip puts file.gz in the place of file, gunzip the other way. Other computers can read
+these files. Without a file they are for pipes.
+.TP
+\-c
+to the output, the file stays
+.TP
+\-k
+keep the file
+.TP
+\-f
+also if the other one is there already
+.TP
+\-t
+only test it
+.TP
+\-d
+gzip \-d is gunzip
+.TP
+\-v
+say how much smaller
+.TP
+\-1 to \-9
+quick, or as small as it can. 6 without this
+.PP
+gzip takes 110 KB of memory for its tables, and gunzip 60 KB.
+.SH EXAMPLES
+gzip \-k notes
+.br
+gunzip \-c files.tar.gz >files.tar; tar \-xf files.tar
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

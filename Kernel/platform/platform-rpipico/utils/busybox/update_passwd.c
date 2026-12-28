@@ -171,7 +171,7 @@ int FAST_FUNC update_passwd(const char *filename,
 	lock.l_whence = SEEK_SET;
 	lock.l_start = 0;
 	lock.l_len = 0;
-	if (fcntl(old_fd, F_SETLK, &lock) < 0)
+	if (bb_lock(old_fd, F_SETLK, &lock) < 0)
 		bb_perror_msg("warning: can't lock '%s'", filename);
 	lock.l_type = F_UNLCK;
 
@@ -313,7 +313,7 @@ int FAST_FUNC update_passwd(const char *filename,
 		}
 	}
 
-	fcntl(old_fd, F_SETLK, &lock);
+	bb_lock(old_fd, F_SETLK, &lock);
 
 	/* We do want all of them to execute, thus | instead of || */
 	errno = 0;

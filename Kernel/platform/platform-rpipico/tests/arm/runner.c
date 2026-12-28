@@ -55,6 +55,7 @@ static void quit(char kind, uint32_t v)
 /* Files 3 to 10: the handle qemu gave plus 1, and the place in the file. The last
    two are the standard input and output, if those are files. */
 static struct { uint32_t h, pos; } file[10];
+static uint8_t moved[2];	/* the standard input or output is a file now, by dup2() */
 
 static uint32_t length(const char *s)
 {
@@ -248,7 +249,7 @@ void svc_c(uint32_t *f)
 		for (n = JOB->stack_low; n < JOB->sp && *(uint8_t *)n == 0xA5; n++);
 		quit('x', (n - JOB->stack_low) << 8 | (f[0] & 255));
 	case 7:	/* read */
-		if (f[0] != 0 || JOB->from) { e = file_call(call, f, &r); break; }
+		if (f[0] != 0 || JOB->from || moved[0]) { e = file_call(call, f, &r); break; }
 		to = (char *)f[1];
 		if (JOB->tty) {
 			r = keyboard(to, f[2]);
@@ -261,7 +262,7 @@ void svc_c(uint32_t *f)
 		r = n;
 		break;
 	case 8:	/* write */
-		if (f[0] != 2 && (f[0] != 1 || JOB->to)) { e = file_call(call, f, &r); break; }
+		if (f[0] != 2 && (f[0] != 1 || JOB->to || moved[1])) { e = file_call(call, f, &r); break; }
 		/* The screen is the same open file as the keyboard. If that does not wait,
 		   only so much goes out, as over ssh */
 		if (nowait && no_room) { no_room = 0; e = 11; break; }
@@ -280,8 +281,16 @@ void svc_c(uint32_t *f)
 			*(char *)z = 0;
 		JOB->brk = n;
 		break;
+	case 36: /* dup2: a file for the standard input or output. It is closed as well then */
+		if (f[1] > 1 || f[0] < 3 || f[0] > 10) { e = 9; break; }
+		file[8 + f[1]] = file[f[0] - 3];
+		file[f[0] - 3].h = 0;
+		moved[f[1]] = 1;
+		r = f[1];
+		break;
 	case 2: /* close */
 		if (f[0] < 3) { r = 0; break; }
+		if (f[0] < 11 && !file[f[0] - 3].h) { r = 0; break; }	/* gone by dup2() */
 	case 1: /* open */
 	case 6: /* unlink */
 	case 9: /* lseek */

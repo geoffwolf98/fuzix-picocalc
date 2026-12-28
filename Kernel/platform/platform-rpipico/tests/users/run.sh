@@ -2,7 +2,7 @@
 # adduser, addgroup, deluser and delgroup on this computer, in a folder of their own
 H=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; bad=0; n=0
 export ASAN_OPTIONS=detect_leaks=0
-mkdir "$W/bin"; cc -w -g -fsanitize=address,undefined -include "$H/host.h" -I "$H/../../utils/users" -o "$W/bin/adduser" "$H"/../../utils/users/*.c || exit 1
+mkdir "$W/bin"; cc -w -g -DON_PC -fsanitize=address,undefined -include "$H/host.h" -I "$H/../../utils/busybox" -o "$W/bin/adduser" "$H"/../../utils/busybox/*.c || exit 1
 for i in addgroup deluser delgroup; do ln -s adduser "$W/bin/$i"; done
 printf '#!/bin/sh\necho "passwd $*"\n' > "$W/bin/passwd"; chmod +x "$W/bin/passwd"
 cd "$W" || exit 1; PATH=$W/bin:$PATH; mkdir etc

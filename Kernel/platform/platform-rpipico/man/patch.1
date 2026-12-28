@@ -1,0 +1,30 @@
+.TH PATCH 1 "PicoCalc" "FUZIX"
+.SH NAME
+patch \- put changes from diff into files
+.SH SYNOPSIS
+.B patch
+[\-RNE] [\-p n] [\-i diff] [\-\-dry\-run] [file [diff]] 
+.SH DESCRIPTION
+Reads what diff \-u made and changes the files it names.
+.TP
+\-p n
+leave out the first n folders of the names, often 1
+.TP
+\-i diff
+read this file
+.TP
+\-R
+take the changes out again
+.TP
+\-N
+skip changes that are in already
+.TP
+\-E
+remove files that end up empty
+.TP
+\-\-dry\-run
+only say what would be done
+.SH EXAMPLES
+patch \-p1 <changes.diff
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

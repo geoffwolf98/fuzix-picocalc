@@ -21,6 +21,7 @@ FLASH_PROGRAMS = \
 	utils/cc-build/cc2 \
 	utils/cc-build/ld \
 	utils/awk/awk \
+	utils/busybox/busybox \
 	utils/vi \
 	utils/less \
 	utils/top \

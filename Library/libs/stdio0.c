@@ -56,10 +56,10 @@ int fflush(FILE * fp)
 		 */
 		len = fp->bufread - fp->bufpos;	/* Bytes buffered but unread */
 		/* If it's a file, make it good */
-		if (len > 0 && lseek(fp->fd, (long) -len, SEEK_CUR) < 0) {
-			/* Hummm - Not certain here, I don't think this is reported */
-			/* fp->mode |= __MODE_ERR; return EOF; */
-		}
+		/* From a pipe or a terminal it can't go back: then what was read stays,
+		 * or the next one to read would miss it */
+		if (len > 0 && lseek(fp->fd, (long) -len, SEEK_CUR) < 0)
+			return 0;
 	}
 	/* All done, no problem */
 	fp->mode &=

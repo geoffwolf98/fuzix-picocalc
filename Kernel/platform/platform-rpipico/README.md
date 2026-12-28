@@ -155,6 +155,12 @@ The Pico's mask ROM contains many useful routines which can be used instead of
 libgcc, which would reduce the binary size. This hasn't been done yet because it
 would render the binaries non-portable.
 
+`/bin/busybox` is one program with 32 names (`man busybox`), only for commands that FUZIX
+did not have: `gzip`, `patch`, `printf`, `bc`, `nc`, `stat`, `hexdump` and others. To add one:
+its source goes to `utils/busybox`, its name into `applets.h` and an `ln` into `update-flash.sh`.
+What it needs of BusyBox's own library is in `lib.c` and `lib2.c`, written again. Test it against
+the original by adding lines to `tests/busybox/commands`.
+
 There's a Forth interpreter as `fforth` (use capital letters) and some games are
 in `/usr/games`.
 

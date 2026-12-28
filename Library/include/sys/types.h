@@ -35,7 +35,12 @@ typedef uint16_t size_t;
 
 #if !defined(__SSIZE_T_DEFINED) && !defined(_SSIZE_T_DEFINED)
 #define __SSIZE_T_DEFINED
+/* As wide as size_t: 16 bits make a negative number of 32768 bytes */
+#if defined(__ARM_EABI__)
+typedef int ssize_t;
+#else
 typedef int16_t ssize_t;
+#endif
 #endif
 
 

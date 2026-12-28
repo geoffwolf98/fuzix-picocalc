@@ -1,0 +1,270 @@
+b strings bin
+b strings -n 3 bin
+b strings -n 11 -f bin a
+b strings -o bin
+b strings -t x bin
+b strings -t d bin
+b strings -t q bin
+b strings -n 0 bin
+b strings nothere bin
+b strings < bin
+b strings -f - < bin
+b paste b c
+b paste c b
+b paste -d, b c b
+b paste -d ',;' b c b
+b paste -d '\t\n' b c b
+b paste -d '\0' b c
+b paste -d '' b c
+b paste -s b c
+b paste -s -d '+' c
+b paste -sd'+-' c
+b paste - - < c
+b paste - b
+b paste a empty
+b paste nothere b
+b paste
+b fold -w 10 a
+b fold -s -w 10 a
+b fold -sw10 a
+b fold -b -w 7 a
+b fold -7 a
+b fold -w 1 b
+b fold -w 0 b
+b fold -w x b
+b fold back
+b fold -w 20 back
+b fold a b
+b fold a -w 10
+b fold nothere b
+b fold -s -w 5 < a
+b expand a
+b expand -t 4 a
+b expand -i a
+b expand --tabs=3 a b
+b expand --initial a
+b expand -t 0 a
+b expand -t
+b expand < a
+b expand a | b unexpand
+b expand a | b unexpand -a
+b expand a | b unexpand -t 4
+b expand a | b unexpand -f -t 4
+b expand a | b unexpand --all
+b expand --nothing a
+b nl a
+b nl -b a a
+b nl -b n b
+b nl -ba -w 3 -s ': ' a
+b nl -v 10 -i 5 b
+b nl --starting-line-number=7 b c
+b nl -w x b
+b nl nothere b
+b nl < c
+b tac c
+b tac a
+b tac b c
+b tac empty
+b tac nothere b
+b tac < c
+b tac - b < c
+b printf 'hello\n'
+b printf '%s %s\n' a b c
+b printf '%d %i %u %x %X %o\n' 10 -20 30 255 255 8
+b printf '%5d|%-5d|%05d|%+d\n' 42 42 42 42
+b printf '%.3f %e %g\n' 3.14159 1234.5 0.0001
+b printf '%*d|%-*s|\n' 6 42 5 ab
+b printf '%.*s|\n' 2 abcdef
+b printf '%c%c\n' hello world
+b printf '%%|%5s|%-5s|\n' ab cd
+b printf '%b\n' 'a\tb\\c\101'
+b printf '%b' 'stop\chere' next
+b printf 'a\cb'
+b printf '\x41\102\n'
+b printf '%d\n' 0x1F 010 "'A" '"b'
+b printf '%d\n' abc
+b printf '%d\n' 12abc
+b printf '%d\n' 9223372036854775807
+b printf '%d\n' -9223372036854775808
+b printf '%u\n' 18446744073709551615
+b printf '%x\n' -1
+b printf '%lld %hd\n' 5 6
+b printf '%d\n'
+b printf '%s\n'
+b printf '%z\n' 1
+b printf '%'
+b printf
+b printf -- '-%s-\n' x
+b printf '%s\n' "a b" 'c*'
+b printf '%.2f\n' 1e10 -0.005 x
+b printf '%s=%d\n' a 1 b 2 c
+b nice
+b nice -n 5 nice >/dev/null; echo $?
+b nice -5 true
+b nice -n 3 sh -c 'exit 4'
+b nice -n x true
+b nice -n 3
+b nice nothere
+b nice -n 2 sh -c 'nice'
+b timeout 5 true
+b timeout 5 sh -c 'exit 3'
+b timeout 1 sleep 3; test $? != 0 && echo stopped
+b timeout -s KILL 1 sleep 3; echo $?
+b timeout -s HUP 1 sleep 3; test $? != 0 && echo stopped
+b timeout -k 1 1 sh -c 'trap "" TERM; sleep 1; sleep 1; sleep 1; echo not reached'; echo $?
+b timeout -s NONE 1 true
+b timeout 1
+b timeout x true
+b timeout 1 nothere
+b timeout 2 echo -s out
+b timeout 1m echo long
+b readlink la
+b readlink -n la; echo
+b readlink a
+b readlink -v a
+b readlink -f la
+b readlink -f ld
+b readlink -f l2
+b readlink -f ld/../b
+b readlink -f .
+b readlink -f /
+b readlink -f ./dir//../a
+b readlink -f loop
+b readlink -f nothere/x
+b readlink -f labs
+b readlink
+b readlink la ld
+b realpath la dir . ..
+b realpath labs/..
+b realpath nothere/x a
+b realpath /
+b realpath
+f=$(b mktemp -p .) && test -f "$f" && echo made; echo "$f" | wc -c; stat -c %a "$f"; rm "$f"
+f=$(b mktemp xXXXXXX) && test -f "$f" && echo made; rm "$f"
+f=$(b mktemp -d ./dXXXXXX) && test -d "$f" && echo made; stat -c %a "$f"; rmdir "$f"
+f=$(b mktemp -u ./uXXXXXX) && test ! -e "$f" && echo free
+f=$(TMPDIR=dir b mktemp) && echo "$f" | cut -c1-8; rm "$f"
+f=$(b mktemp -t zXXXXXX) && echo "$f" | cut -c1-6; rm "$f"
+f=$(b mktemp --tmpdir=dir qXXXXXX) && echo "$f" | cut -c1-5; rm "$f"
+f=$(b mktemp -d -p dir) && test -d "$f" && echo made; rmdir "$f"
+b mktemp noX
+b mktemp -q noX
+b mktemp a b
+b truncate -s 10 t; wc -c < t
+b truncate -s 1K t; wc -c < t
+b truncate -s 3k t t2; cat t t2 | wc -c
+b truncate -s 1M t; wc -c < t; rm t t2
+b truncate -c -s 5 nofile; test -e nofile || echo none
+b truncate nofile
+b truncate -s x t
+b truncate -s 2 dir
+cp a t; b truncate -s 5 t; cat t; echo; rm t
+# stat, without what FUZIX has not: blocks, parts of a second
+b stat -c '%n %s %F %a %A %h %u' a
+b stat -c '%n %F %a' dir la empty
+b stat -L -c '%n %F %s' la
+b stat -c '%N' la
+b stat -c '%X %Y' a | cut -d' ' -f2
+b stat -c '%y' a | cut -c1-19
+b stat a | sed -n 's/IO.*//;s/Blocks: [0-9]*//;1,2p'
+b stat nothere a -c %n
+b stat
+b tree t
+b tree t dir
+b tree nothere
+b shuf -e one
+b shuf -i 1-20 | sort -n | tr '\n' ' '
+b shuf -n 3 -i 1-20 | wc -l
+b shuf c | sort
+b shuf -o out c; sort out; rm out
+b shuf -i 5-1
+b shuf -i 5
+b shuf -e a -i 1-2
+b shuf -z -e a b | tr '\0' '\n' | sort
+printf 'a\nb\n' | b unix2dos | od -c
+printf 'a\r\nb\r\n' | b dos2unix | od -c
+printf 'a\nb' > u; b unix2dos u; od -c u; b dos2unix u; od -c u; b unix2dos -u u; od -c u; rm u
+b dos2unix -u -d a
+b dos2unix nothere
+b hexdump a
+b hexdump -C a
+b hexdump -C bin
+b hexdump -b b
+b hexdump -c bin
+b hexdump -d b
+b hexdump -o b
+b hexdump -x b
+b hexdump -C -s 5 -n 20 a
+b hexdump -C zero
+b hexdump -v -n 64 -C zero
+b hexdump -e '4/1 "%02x " "\n"' b
+b hexdump -e '"%d\n"' c
+b hexdump nothere
+b hexdump -C < b
+b hd b
+b xxd a
+b xxd bin
+b xxd -p a
+b xxd -g 1 b
+b xxd -c 8 a
+b xxd -l 16 a
+b xxd -s 3 a
+b xxd -i b
+b xxd -i < b
+b xxd bin | b xxd -r | cmp - bin
+b xxd -p bin | b xxd -r -p | cmp - bin
+b xxd nothere
+cp old f; b patch f d1; cmp f new; cp new f; b patch -R f d1; cmp f old; rm f
+cp n1 f; b patch f < d2; cmp f n2; rm f
+cp n1 f; b patch f -i d2; rm f
+cp n1 n1.k; b patch -p0 < d2; b patch -p0 -R < d2; cmp n1 n1.k; cp n1.k n1; ls | grep -c '^n[12]......$'
+cp n2 f; b patch -N f d2; cmp f n2; rm f
+cp b f; b patch f d2; cmp f b; rm f
+b patch < d3; cat sub/made; rm -r sub
+b patch --dry-run -p0 < d2; cp n1 k; cmp k n1.k
+b patch f nothere
+(seq 100 105; cat n1) > f; b patch f d2; (seq 100 105; cat n2) | cmp - f; rm f
+b gzip -c text | gzip -dc | cmp - text
+b gzip < text | b gunzip | cmp - text
+b gzip -1 < text | gzip -t; b gzip -9 < text | gzip -t
+b gzip < empty | b gunzip | wc -c
+b gzip < zero | b gunzip | cmp - zero
+b gzip < longer | gzip -d | cmp - longer
+b gzip < longer | b zcat | cmp - longer
+b gzip -9c longer | b gzip -dc | cmp - longer
+gzip -9 < longer | b gunzip | cmp - longer; gzip -1 < text | b zcat | cmp - text
+b gzip < $BB | gzip -d | cmp - $BB; gzip < $BB | b gunzip | cmp - $BB
+(gzip < a; gzip < b) | b zcat
+cp a f; b gzip f; ls f*; b gunzip f.gz; ls f*; cmp a f; rm f
+cp a f; b gzip -k f; ls f*; b gzip f; b gzip -f f; ls f*; rm f.gz
+cp a f; gzip f; b gunzip -k f; b gunzip -c f.gz; b zcat f.gz; b gzip -t f.gz; rm -f f f.gz
+head -c 100 text > f.gz; b gunzip f.gz; b gunzip -t f.gz; ls f*; rm f.gz
+gzip < text | head -c 500 > f.gz; b gunzip -c f.gz > /dev/null; b gunzip f.gz; ls f*; rm f.gz
+gzip < text > f.gz; printf 'XXXX' | dd of=f.gz bs=1 seek=300 conv=notrunc 2>/dev/null; b gunzip -t f.gz; rm f.gz
+b gunzip nothere.gz; b gunzip a; b gzip nothere
+cp a f.tgz; gzip -c a > f.tgz; b gunzip f.tgz; ls f*; rm f.tar
+b gzip -d < text
+echo '1+2*3; 2^100; 10/3; scale=20; 10/3; 7%4; -5/2; (1+2)*3' | b bc
+echo 'scale=30; sqrt(2); e(1); s(1); c(1); a(1)*4; l(10); j(0,1)' | b bc -l
+echo 'x=5; x++; x; ++x; x--; x+=10; x; x*=2; x' | b bc
+echo 'define f(n) { if (n<=1) return 1; return n*f(n-1); } f(30)' | b bc
+echo 'for (i=0;i<5;++i) i*i; while (i>0) { i-=2; if (i==1) break; }; i' | b bc
+echo 'obase=16; 255; obase=2; 10; ibase=16; obase=10; FF' | b bc
+echo 'a[3]=7; a[3]*2; length(12345); scale(1.234); "text
+"; print "a", 1, "\n"' | b bc
+echo '1/0; 2+2' | b bc
+echo '2+; 3' | b bc
+echo 'scale=2; 1.005*3; .5; -.5; 0.10' | b bc
+echo '2^1000' | b bc
+echo 'scale=200; 4*a(1)' | b bc -l
+echo '1+1' > f; b bc f < empty; rm f
+echo 'quit' | b bc; echo '5
+halt
+6' | b bc
+b bc nothere < empty
+echo '3==3; 3>4; !0; 1&&0; 1||0' | b bc
+b nc
+b nc 127.0.0.1 1
+(echo to; sleep 1) | b nc -l -p 45917 > got & sleep .4; (echo from; sleep .4) | b nc 127.0.0.1 45917; wait; cat got
+b nc -l -p 45918 -e echo hello & sleep .4; b nc 127.0.0.1 45918 < /dev/null; wait
+b nc -w 1 -l -p 45919

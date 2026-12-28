@@ -1,0 +1,24 @@
+.TH HEXDUMP 1 "PicoCalc" "FUZIX"
+.SH NAME
+hexdump, hd, xxd \- show the bytes of a file
+.SH SYNOPSIS
+.B hexdump
+[\-Cbcdox] [\-v] [\-n length] [\-s skip] [\-e format] [file ...]
+.br
+.B hd
+[file ...]
+.br
+.B xxd
+[\-pri] [\-g n] [\-c n] [\-l length] [\-s offset] [file] 
+.SH DESCRIPTION
+hexdump \-C and hd show the place, 16 bytes in hex, and what is readable of them. A * is
+for lines that are the same. \-v shows them all. \-n is how many bytes, \-s how many to skip.
+.PP
+xxd shows the same in another way, and with \-r it makes the bytes from that again. \-p only
+the hex, \-i as an array for C. For the narrow screen: xxd \-c 8.
+.SH EXAMPLES
+hd \-n 64 /bin/sh
+.br
+xxd file >hex; vi hex; xxd \-r hex >file
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

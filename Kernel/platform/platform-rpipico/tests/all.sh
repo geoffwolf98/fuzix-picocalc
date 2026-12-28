@@ -49,6 +49,7 @@ one xargs sh xargs/run.sh &
 one arguments sh exec/run.sh &
 one time sh time/run.sh &
 one users sh users/run.sh &
+one busybox bash busybox/run.sh &
 one nohup sh nohup.sh &
 one reset sh reset.sh &
 one sort-cut-tr text/run.py &

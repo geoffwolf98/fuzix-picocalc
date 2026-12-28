@@ -1,0 +1,1271 @@
+--- b strings bin
+hello world
+abcd
+	Tab start
+end12345
+= 0
+--- b strings -n 3 bin
+hello world
+abcd
+	Tab start
+end12345
+= 0
+--- b strings -n 11 -f bin a
+bin: hello world
+a: three four five six seven eight nine ten eleven twelve
+a: 	indented        by tabs
+a: last without end
+= 0
+--- b strings -o bin
+      3 hello world
+     22 abcd
+     27 	Tab start
+     42 end12345
+= 0
+--- b strings -t x bin
+      3 hello world
+     12 abcd
+     17 	Tab start
+     22 end12345
+= 0
+--- b strings -t d bin
+      3 hello world
+     18 abcd
+     23 	Tab start
+     34 end12345
+= 0
+--- b strings -t q bin
+(complains)
+= 1
+--- b strings -n 0 bin
+(complains)
+= 1
+--- b strings nothere bin
+hello world
+abcd
+	Tab start
+end12345
+(complains)
+= 1
+--- b strings < bin
+hello world
+abcd
+	Tab start
+end12345
+= 0
+--- b strings -f - < bin
+-: hello world
+-: abcd
+-: 	Tab start
+-: end12345
+= 0
+--- b paste b c
+A	1
+B	2
+C	3
+4
+5
+= 0
+--- b paste c b
+1	A
+2	B
+3	C
+4	5	= 0
+--- b paste -d, b c b
+A,1,A
+B,2,B
+C,3,C
+4,5,= 0
+--- b paste -d ',;' b c b
+A,1;A
+B,2;B
+C,3;C
+4,5,= 0
+--- b paste -d '\t\n' b c b
+A	1
+A
+B	2
+B
+C	3
+C
+4	5	= 0
+--- b paste -d '\0' b c
+A1
+B2
+C3
+4
+5
+= 0
+--- b paste -d '' b c
+(complains)
+= 1
+--- b paste -s b c
+A	B	C
+1	2	3	4	5
+= 0
+--- b paste -s -d '+' c
+1+2+3+4+5
+= 0
+--- b paste -sd'+-' c
+1+2-3+4-5
+= 0
+--- b paste - - < c
+1	2
+3	4
+5	= 0
+--- b paste - b
+1	A
+2	B
+3	C
+4	5	= 0
+--- b paste a empty
+one	two	three four five six seven eight nine ten eleven twelve			indented        by tabs	last without end	= 0
+--- b paste nothere b
+(complains)
+= 1
+--- b paste
+1
+2
+3
+4
+5
+= 0
+--- b fold -w 10 a
+one	tw
+o
+three four
+ five six 
+seven eigh
+t nine ten
+ eleven tw
+elve
+
+	in
+dented    
+    by tab
+s
+last witho
+ut end= 0
+--- b fold -s -w 10 a
+one	
+two
+three 
+four five 
+six seven 
+eight 
+nine ten 
+eleven 
+twelve
+
+	
+indented  
+      by 
+tabs
+last 
+without 
+end= 0
+--- b fold -sw10 a
+one	
+two
+three 
+four five 
+six seven 
+eight 
+nine ten 
+eleven 
+twelve
+
+	
+indented  
+      by 
+tabs
+last 
+without 
+end= 0
+--- b fold -b -w 7 a
+one	two
+three f
+our fiv
+e six s
+even ei
+ght nin
+e ten e
+leven t
+welve
+
+	indent
+ed     
+   by t
+abs
+last wi
+thout e
+nd= 0
+--- b fold -7 a
+one
+	
+two
+three f
+our fiv
+e six s
+even ei
+ght nin
+e ten e
+leven t
+welve
+
+	
+indente
+d      
+  by ta
+bs
+last wi
+thout e
+nd= 0
+--- b fold -w 1 b
+A
+B
+C
+= 0
+--- b fold -w 0 b
+(complains)
+= 1
+--- b fold -w x b
+(complains)
+= 1
+--- b fold back
+aaaaaaaaaaaaaaaaaaaaaaaaabbcc
+= 0
+--- b fold -w 20 back
+aaaaaaaaaaaaaaaaaaaa
+aaaaabbcc
+= 0
+--- b fold a b
+one	two
+three four five six seven eight nine ten eleven twelve
+
+	indented        by tabs
+last without endA
+B
+C
+= 0
+--- b fold a -w 10
+one	tw
+o
+three four
+ five six 
+seven eigh
+t nine ten
+ eleven tw
+elve
+
+	in
+dented    
+    by tab
+s
+last witho
+ut end= 0
+--- b fold nothere b
+A
+B
+C
+(complains)
+= 1
+--- b fold -s -w 5 < a
+one
+	
+two
+three
+ 
+four 
+five 
+six 
+seven
+ 
+eight
+ 
+nine 
+ten 
+eleve
+n 
+twelv
+e
+
+	
+inden
+ted  
+     
+ by 
+tabs
+last 
+witho
+ut 
+end= 0
+--- b expand a
+one     two
+three four five six seven eight nine ten eleven twelve
+
+        indented        by tabs
+last without end= 0
+--- b expand -t 4 a
+one two
+three four five six seven eight nine ten eleven twelve
+
+    indented        by tabs
+last without end= 0
+--- b expand -i a
+one	two
+three four five six seven eight nine ten eleven twelve
+
+        indented        by tabs
+last without end= 0
+--- b expand --tabs=3 a b
+one   two
+three four five six seven eight nine ten eleven twelve
+
+   indented        by tabs
+last without endA
+B
+C
+= 0
+--- b expand --initial a
+one	two
+three four five six seven eight nine ten eleven twelve
+
+        indented        by tabs
+last without end= 0
+--- b expand -t 0 a
+(complains)
+= 1
+--- b expand -t
+(complains)
+= 1
+--- b expand < a
+one     two
+three four five six seven eight nine ten eleven twelve
+
+        indented        by tabs
+last without end= 0
+--- b expand a | b unexpand
+one	two
+three four five six seven eight nine ten eleven twelve
+
+	indented        by tabs
+last without end= 0
+--- b expand a | b unexpand -a
+one	two
+three four five	six seven eight	nine ten eleven	twelve
+
+	indented	by tabs
+last without end= 0
+--- b expand a | b unexpand -t 4
+one		two
+three four five	six	seven eight	nine ten eleven	twelve
+
+		indented		by tabs
+last without end= 0
+--- b expand a | b unexpand -f -t 4
+one		two
+three four five six seven eight nine ten eleven twelve
+
+		indented        by tabs
+last without end= 0
+--- b expand a | b unexpand --all
+one	two
+three four five	six seven eight	nine ten eleven	twelve
+
+	indented	by tabs
+last without end= 0
+--- b expand --nothing a
+(complains)
+= 1
+--- b nl a
+     1	one	two
+     2	three four five six seven eight nine ten eleven twelve
+       
+     3		indented        by tabs
+     4	last without end
+= 0
+--- b nl -b a a
+     1	one	two
+     2	three four five six seven eight nine ten eleven twelve
+     3	
+     4		indented        by tabs
+     5	last without end
+= 0
+--- b nl -b n b
+       A
+       B
+       C
+= 0
+--- b nl -ba -w 3 -s ': ' a
+  1: one	two
+  2: three four five six seven eight nine ten eleven twelve
+  3: 
+  4: 	indented        by tabs
+  5: last without end
+= 0
+--- b nl -v 10 -i 5 b
+    10	A
+    15	B
+    20	C
+= 0
+--- b nl --starting-line-number=7 b c
+     7	A
+     8	B
+     9	C
+    10	1
+    11	2
+    12	3
+    13	4
+    14	5
+= 0
+--- b nl -w x b
+(complains)
+= 1
+--- b nl nothere b
+     1	A
+     2	B
+     3	C
+(complains)
+= 1
+--- b nl < c
+     1	1
+     2	2
+     3	3
+     4	4
+     5	5
+= 0
+--- b tac c
+5
+4
+3
+2
+1
+= 0
+--- b tac a
+last without end	indented        by tabs
+
+three four five six seven eight nine ten eleven twelve
+one	two
+= 0
+--- b tac b c
+C
+B
+A
+5
+4
+3
+2
+1
+= 0
+--- b tac empty
+= 0
+--- b tac nothere b
+C
+B
+A
+(complains)
+= 1
+--- b tac < c
+5
+4
+3
+2
+1
+= 0
+--- b tac - b < c
+5
+4
+3
+2
+1
+C
+B
+A
+= 0
+--- b printf 'hello\n'
+hello
+= 0
+--- b printf '%s %s\n' a b c
+a b
+c 
+= 0
+--- b printf '%d %i %u %x %X %o\n' 10 -20 30 255 255 8
+10 -20 30 ff FF 10
+= 0
+--- b printf '%5d|%-5d|%05d|%+d\n' 42 42 42 42
+   42|42   |00042|+42
+= 0
+--- b printf '%.3f %e %g\n' 3.14159 1234.5 0.0001
+3.142 1.234500e+03 0.0001
+= 0
+--- b printf '%*d|%-*s|\n' 6 42 5 ab
+    42|ab   |
+= 0
+--- b printf '%.*s|\n' 2 abcdef
+ab|
+= 0
+--- b printf '%c%c\n' hello world
+hw
+= 0
+--- b printf '%%|%5s|%-5s|\n' ab cd
+%|   ab|cd   |
+= 0
+--- b printf '%b\n' 'a\tb\\c\101'
+a	b\cA
+= 0
+--- b printf '%b' 'stop\chere' next
+stop= 0
+--- b printf 'a\cb'
+a= 0
+--- b printf '\x41\102\n'
+AB
+= 0
+--- b printf '%d\n' 0x1F 010 "'A" '"b'
+31
+8
+65
+98
+= 0
+--- b printf '%d\n' abc
+0
+(complains)
+= 1
+--- b printf '%d\n' 12abc
+0
+(complains)
+= 1
+--- b printf '%d\n' 9223372036854775807
+9223372036854775807
+= 0
+--- b printf '%d\n' -9223372036854775808
+-9223372036854775808
+= 0
+--- b printf '%u\n' 18446744073709551615
+18446744073709551615
+= 0
+--- b printf '%x\n' -1
+ffffffffffffffff
+= 0
+--- b printf '%lld %hd\n' 5 6
+5 6
+= 0
+--- b printf '%d\n'
+0
+(complains)
+= 1
+--- b printf '%s\n'
+
+= 0
+--- b printf '%z\n' 1
+(complains)
+= 1
+--- b printf '%'
+(complains)
+= 1
+--- b printf
+(complains)
+= 1
+--- b printf -- '-%s-\n' x
+-x-
+= 0
+--- b printf '%s\n' "a b" 'c*'
+a b
+c*
+= 0
+--- b printf '%.2f\n' 1e10 -0.005 x
+10000000000.00
+-0.01
+0.00
+(complains)
+= 1
+--- b printf '%s=%d\n' a 1 b 2 c
+a=1
+b=2
+c=0
+(complains)
+= 1
+--- b nice
+0
+= 0
+--- b nice -n 5 nice >/dev/null; echo $?
+0
+= 0
+--- b nice -5 true
+= 0
+--- b nice -n 3 sh -c 'exit 4'
+= 4
+--- b nice -n x true
+(complains)
+= 1
+--- b nice -n 3
+(complains)
+= 1
+--- b nice nothere
+(complains)
+= 127
+--- b nice -n 2 sh -c 'nice'
+2
+= 0
+--- b timeout 5 true
+= 0
+--- b timeout 5 sh -c 'exit 3'
+= 3
+--- b timeout 1 sleep 3; test $? != 0 && echo stopped
+stopped
+(complains)
+= 0
+--- b timeout -s KILL 1 sleep 3; echo $?
+137
+(complains)
+= 0
+--- b timeout -s HUP 1 sleep 3; test $? != 0 && echo stopped
+stopped
+(complains)
+= 0
+--- b timeout -k 1 1 sh -c 'trap "" TERM; sleep 1; sleep 1; sleep 1; echo not reached'; echo $?
+137
+(complains)
+= 0
+--- b timeout -s NONE 1 true
+(complains)
+= 1
+--- b timeout 1
+(complains)
+= 1
+--- b timeout x true
+(complains)
+= 1
+--- b timeout 1 nothere
+(complains)
+= 127
+--- b timeout 2 echo -s out
+-s out
+= 0
+--- b timeout 1m echo long
+long
+= 0
+--- b readlink la
+a
+= 0
+--- b readlink -n la; echo
+a
+= 0
+--- b readlink a
+= 1
+--- b readlink -v a
+(complains)
+= 1
+--- b readlink -f la
+W/d/a
+= 0
+--- b readlink -f ld
+W/d/dir
+= 0
+--- b readlink -f l2
+W/d/a
+= 0
+--- b readlink -f ld/../b
+W/d/b
+= 0
+--- b readlink -f .
+W/d
+= 0
+--- b readlink -f /
+/
+= 0
+--- b readlink -f ./dir//../a
+W/d/a
+= 0
+--- b readlink -f loop
+= 1
+--- b readlink -f nothere/x
+= 1
+--- b readlink -f labs
+W/d/dir
+= 0
+--- b readlink
+(complains)
+= 1
+--- b readlink la ld
+(complains)
+= 1
+--- b realpath la dir . ..
+W/d/a
+W/d/dir
+W/d
+W
+= 0
+--- b realpath labs/..
+W/d
+= 0
+--- b realpath nothere/x a
+W/d/a
+(complains)
+= 1
+--- b realpath /
+/
+= 0
+--- b realpath
+(complains)
+= 1
+--- f=$(b mktemp -p .) && test -f "$f" && echo made; echo "$f" | wc -c; stat -c %a "$f"; rm "$f"
+made
+13
+600
+= 0
+--- f=$(b mktemp xXXXXXX) && test -f "$f" && echo made; rm "$f"
+made
+= 0
+--- f=$(b mktemp -d ./dXXXXXX) && test -d "$f" && echo made; stat -c %a "$f"; rmdir "$f"
+made
+700
+= 0
+--- f=$(b mktemp -u ./uXXXXXX) && test ! -e "$f" && echo free
+free
+= 0
+--- f=$(TMPDIR=dir b mktemp) && echo "$f" | cut -c1-8; rm "$f"
+dir/tmp.
+= 0
+--- f=$(b mktemp -t zXXXXXX) && echo "$f" | cut -c1-6; rm "$f"
+/tmp/z
+= 0
+--- f=$(b mktemp --tmpdir=dir qXXXXXX) && echo "$f" | cut -c1-5; rm "$f"
+dir/q
+= 0
+--- f=$(b mktemp -d -p dir) && test -d "$f" && echo made; rmdir "$f"
+made
+= 0
+--- b mktemp noX
+(complains)
+= 1
+--- b mktemp -q noX
+= 1
+--- b mktemp a b
+(complains)
+= 1
+--- b truncate -s 10 t; wc -c < t
+0
+(complains)
+= 1
+--- b truncate -s 1K t; wc -c < t
+0
+(complains)
+= 1
+--- b truncate -s 3k t t2; cat t t2 | wc -c
+3072
+(complains)
+= 0
+--- b truncate -s 1M t; wc -c < t; rm t t2
+0
+(complains)
+= 1
+--- b truncate -c -s 5 nofile; test -e nofile || echo none
+none
+= 0
+--- b truncate nofile
+(complains)
+= 1
+--- b truncate -s x t
+(complains)
+= 1
+--- b truncate -s 2 dir
+(complains)
+= 1
+--- cp a t; b truncate -s 5 t; cat t; echo; rm t
+
+(complains)
+= 1
+--- b stat -c '%n %s %F %a %A %h %u' a
+a 105 regular file 664 -rw-rw-r-- 1 1000
+= 0
+--- b stat -c '%n %F %a' dir la empty
+dir directory 775
+la symbolic link 777
+empty regular empty file 664
+= 0
+--- b stat -L -c '%n %F %s' la
+la regular file 105
+= 0
+--- b stat -c '%N' la
+'la' -> 'a'
+= 0
+--- b stat -c '%X %Y' a | cut -d' ' -f2
+1714979289
+= 0
+--- b stat -c '%y' a | cut -c1-19
+2024-05-06 07:08:09
+= 0
+--- b stat a | sed -n 's/IO.*//;s/Blocks: [0-9]*//;1,2p'
+  File: a
+  Size: 105       	          
+= 0
+--- b stat nothere a -c %n
+a
+(complains)
+= 1
+--- b stat
+(complains)
+= 1
+--- b tree t
+t
+|-- 1
+|-- a
+|-- link -> 1
+|-- x
+|   |-- 2
+|   `-- y
+|       `-- 3
+`-- z
+
+3 directories, 5 files
+= 0
+--- b tree t dir
+t
+|-- 1
+|-- a
+|-- link -> 1
+|-- x
+|   |-- 2
+|   `-- y
+|       `-- 3
+`-- z
+dir
+
+3 directories, 5 files
+= 0
+--- b tree nothere
+nothere [error opening dir]
+
+0 directories, 0 files
+= 0
+--- b shuf -e one
+one
+= 0
+--- b shuf -i 1-20 | sort -n | tr '\n' ' '
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 = 0
+--- b shuf -n 3 -i 1-20 | wc -l
+3
+= 0
+--- b shuf c | sort
+1
+2
+3
+4
+5
+= 0
+--- b shuf -o out c; sort out; rm out
+1
+2
+3
+4
+5
+= 0
+--- b shuf -i 5-1
+(complains)
+= 1
+--- b shuf -i 5
+(complains)
+= 1
+--- b shuf -e a -i 1-2
+(complains)
+= 1
+--- b shuf -z -e a b | tr '\0' '\n' | sort
+a
+b
+= 0
+--- printf 'a\nb\n' | b unix2dos | od -c
+0000000   a  \r  \n   b  \r  \n
+0000006
+= 0
+--- printf 'a\r\nb\r\n' | b dos2unix | od -c
+0000000   a  \n   b  \n
+0000004
+= 0
+--- printf 'a\nb' > u; b unix2dos u; od -c u; b dos2unix u; od -c u; b unix2dos -u u; od -c u; rm u
+0000000   a  \r  \n   b
+0000004
+0000000   a  \n   b
+0000003
+0000000   a  \n   b
+0000003
+= 0
+--- b dos2unix -u -d a
+(complains)
+= 1
+--- b dos2unix nothere
+(complains)
+= 1
+--- b hexdump a
+0000000 6e6f 0965 7774 0a6f 6874 6572 2065 6f66
+0000010 7275 6620 7669 2065 6973 2078 6573 6576
+0000020 206e 6965 6867 2074 696e 656e 7420 6e65
+0000030 6520 656c 6576 206e 7774 6c65 6576 0a0a
+0000040 6909 646e 6e65 6574 2064 2020 2020 2020
+0000050 6220 2079 6174 7362 6c0a 7361 2074 6977
+0000060 6874 756f 2074 6e65 0064               
+0000069
+= 0
+--- b hexdump -C a
+00000000  6f 6e 65 09 74 77 6f 0a  74 68 72 65 65 20 66 6f  |one.two.three fo|
+00000010  75 72 20 66 69 76 65 20  73 69 78 20 73 65 76 65  |ur five six seve|
+00000020  6e 20 65 69 67 68 74 20  6e 69 6e 65 20 74 65 6e  |n eight nine ten|
+00000030  20 65 6c 65 76 65 6e 20  74 77 65 6c 76 65 0a 0a  | eleven twelve..|
+00000040  09 69 6e 64 65 6e 74 65  64 20 20 20 20 20 20 20  |.indented       |
+00000050  20 62 79 20 74 61 62 73  0a 6c 61 73 74 20 77 69  | by tabs.last wi|
+00000060  74 68 6f 75 74 20 65 6e  64                       |thout end|
+00000069
+= 0
+--- b hexdump -C bin
+00000000  78 01 02 68 65 6c 6c 6f  20 77 6f 72 6c 64 00 61  |x..hello world.a|
+00000010  62 00 61 62 63 64 ff 09  54 61 62 20 73 74 61 72  |b.abcd..Tab star|
+00000020  74 0a 65 6e 64 31 32 33  34 35                    |t.end12345|
+0000002a
+= 0
+--- b hexdump -b b
+0000000 101 012 102 012 103 012                                        
+0000006
+= 0
+--- b hexdump -c bin
+0000000   x 001 002   h   e   l   l   o       w   o   r   l   d  \0   a
+0000010   b  \0   a   b   c   d 377  \t   T   a   b       s   t   a   r
+0000020   t  \n   e   n   d   1   2   3   4   5                        
+000002a
+= 0
+--- b hexdump -d b
+0000000   02625   02626   02627                                        
+0000006
+= 0
+--- b hexdump -o b
+0000000  005101  005102  005103                                        
+0000006
+= 0
+--- b hexdump -x b
+0000000    0a41    0a42    0a43                                        
+0000006
+= 0
+--- b hexdump -C -s 5 -n 20 a
+00000005  77 6f 0a 74 68 72 65 65  20 66 6f 75 72 20 66 69  |wo.three four fi|
+00000015  76 65 20 73                                       |ve s|
+00000019
+= 0
+--- b hexdump -C zero
+00000000  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+000186a0
+= 0
+--- b hexdump -v -n 64 -C zero
+00000000  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000010  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000020  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000030  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000040
+= 0
+--- b hexdump -e '4/1 "%02x " "\n"' b
+41 0a 42 0a
+43 0a      
+= 0
+--- b hexdump -e '"%d\n"' c
+171051569
+171182643
+2613
+= 0
+--- b hexdump nothere
+(complains)
+= 1
+--- b hexdump -C < b
+00000000  41 0a 42 0a 43 0a                                 |A.B.C.|
+00000006
+= 0
+--- b hd b
+00000000  41 0a 42 0a 43 0a                                 |A.B.C.|
+00000006
+= 0
+--- b xxd a
+00000000: 6f6e 6509 7477 6f0a 7468 7265 6520 666f  one.two.three fo
+00000010: 7572 2066 6976 6520 7369 7820 7365 7665  ur five six seve
+00000020: 6e20 6569 6768 7420 6e69 6e65 2074 656e  n eight nine ten
+00000030: 2065 6c65 7665 6e20 7477 656c 7665 0a0a   eleven twelve..
+00000040: 0969 6e64 656e 7465 6420 2020 2020 2020  .indented       
+00000050: 2062 7920 7461 6273 0a6c 6173 7420 7769   by tabs.last wi
+00000060: 7468 6f75 7420 656e 64                   thout end
+= 0
+--- b xxd bin
+00000000: 7801 0268 656c 6c6f 2077 6f72 6c64 0061  x..hello world.a
+00000010: 6200 6162 6364 ff09 5461 6220 7374 6172  b.abcd..Tab star
+00000020: 740a 656e 6431 3233 3435                 t.end12345
+= 0
+--- b xxd -p a
+6f6e650974776f0a746872656520666f7572206669766520736978207365
+76656e206569676874206e696e652074656e20656c6576656e207477656c
+76650a0a09696e64656e7465642020202020202020627920746162730a6c
+61737420776974686f757420656e64
+= 0
+--- b xxd -g 1 b
+00000000: 41 0a 42 0a 43 0a                                A.B.C.
+= 0
+--- b xxd -c 8 a
+00000000: 6f6e 6509 7477 6f0a  one.two.
+00000008: 7468 7265 6520 666f  three fo
+00000010: 7572 2066 6976 6520  ur five 
+00000018: 7369 7820 7365 7665  six seve
+00000020: 6e20 6569 6768 7420  n eight 
+00000028: 6e69 6e65 2074 656e  nine ten
+00000030: 2065 6c65 7665 6e20   eleven 
+00000038: 7477 656c 7665 0a0a  twelve..
+00000040: 0969 6e64 656e 7465  .indente
+00000048: 6420 2020 2020 2020  d       
+00000050: 2062 7920 7461 6273   by tabs
+00000058: 0a6c 6173 7420 7769  .last wi
+00000060: 7468 6f75 7420 656e  thout en
+00000068: 64                   d
+= 0
+--- b xxd -l 16 a
+00000000: 6f6e 6509 7477 6f0a 7468 7265 6520 666f  one.two.three fo
+= 0
+--- b xxd -s 3 a
+00000003: 0974 776f 0a74 6872 6565 2066 6f75 7220  .two.three four 
+00000013: 6669 7665 2073 6978 2073 6576 656e 2065  five six seven e
+00000023: 6967 6874 206e 696e 6520 7465 6e20 656c  ight nine ten el
+00000033: 6576 656e 2074 7765 6c76 650a 0a09 696e  even twelve...in
+00000043: 6465 6e74 6564 2020 2020 2020 2020 6279  dented        by
+00000053: 2074 6162 730a 6c61 7374 2077 6974 686f   tabs.last witho
+00000063: 7574 2065 6e64                           ut end
+= 0
+--- b xxd -i b
+unsigned char b[] = {
+  0x41, 0x0a, 0x42, 0x0a, 0x43, 0x0a,
+};
+unsigned int b_len = 6;
+= 0
+--- b xxd -i < b
+  0x41, 0x0a, 0x42, 0x0a, 0x43, 0x0a,
+= 0
+--- b xxd bin | b xxd -r | cmp - bin
+= 0
+--- b xxd -p bin | b xxd -r -p | cmp - bin
+= 0
+--- b xxd nothere
+(complains)
+= 1
+--- cp old f; b patch f d1; cmp f new; cp new f; b patch -R f d1; cmp f old; rm f
+patching file f
+f new differ: char 5, line 1
+patching file f
+f old differ: char 5, line 1
+(complains)
+= 0
+--- cp n1 f; b patch f < d2; cmp f n2; rm f
+patching file f
+= 0
+--- cp n1 f; b patch f -i d2; rm f
+patching file f
+= 0
+--- cp n1 n1.k; b patch -p0 < d2; b patch -p0 -R < d2; cmp n1 n1.k; cp n1.k n1; ls | grep -c '^n[12]......$'
+patching file n2
+patching file n2
+0
+(complains)
+= 1
+--- cp n2 f; b patch -N f d2; cmp f n2; rm f
+patching file f
+f n2 differ: char 9, line 5
+= 0
+--- cp b f; b patch f d2; cmp f b; rm f
+patching file f
+(complains)
+= 0
+--- b patch < d3; cat sub/made; rm -r sub
+(complains)
+= 1
+--- b patch --dry-run -p0 < d2; cp n1 k; cmp k n1.k
+patching file n2
+= 0
+--- b patch f nothere
+(complains)
+= 1
+--- (seq 100 105; cat n1) > f; b patch f d2; (seq 100 105; cat n2) | cmp - f; rm f
+patching file f
+- f differ: char 33, line 11
+= 0
+--- b gzip -c text | gzip -dc | cmp - text
+= 0
+--- b gzip < text | b gunzip | cmp - text
+= 0
+--- b gzip -1 < text | gzip -t; b gzip -9 < text | gzip -t
+= 0
+--- b gzip < empty | b gunzip | wc -c
+0
+= 0
+--- b gzip < zero | b gunzip | cmp - zero
+= 0
+--- b gzip < longer | gzip -d | cmp - longer
+= 0
+--- b gzip < longer | b zcat | cmp - longer
+= 0
+--- b gzip -9c longer | b gzip -dc | cmp - longer
+= 0
+--- gzip -9 < longer | b gunzip | cmp - longer; gzip -1 < text | b zcat | cmp - text
+= 0
+--- b gzip < $BB | gzip -d | cmp - $BB; gzip < $BB | b gunzip | cmp - $BB
+= 0
+--- (gzip < a; gzip < b) | b zcat
+one	two
+three four five six seven eight nine ten eleven twelve
+
+	indented        by tabs
+last without endA
+B
+C
+= 0
+--- cp a f; b gzip f; ls f*; b gunzip f.gz; ls f*; cmp a f; rm f
+f.gz
+f
+= 0
+--- cp a f; b gzip -k f; ls f*; b gzip f; b gzip -f f; ls f*; rm f.gz
+f
+f.gz
+f.gz
+(complains)
+= 0
+--- cp a f; gzip f; b gunzip -k f; b gunzip -c f.gz; b zcat f.gz; b gzip -t f.gz; rm -f f f.gz
+one	two
+three four five six seven eight nine ten eleven twelve
+
+	indented        by tabs
+last without endone	two
+three four five six seven eight nine ten eleven twelve
+
+	indented        by tabs
+last without end(complains)
+= 0
+--- head -c 100 text > f.gz; b gunzip f.gz; b gunzip -t f.gz; ls f*; rm f.gz
+f.gz
+(complains)
+= 0
+--- gzip < text | head -c 500 > f.gz; b gunzip -c f.gz > /dev/null; b gunzip f.gz; ls f*; rm f.gz
+f.gz
+(complains)
+= 0
+--- gzip < text > f.gz; printf 'XXXX' | dd of=f.gz bs=1 seek=300 conv=notrunc 2>/dev/null; b gunzip -t f.gz; rm f.gz
+(complains)
+= 0
+--- b gunzip nothere.gz; b gunzip a; b gzip nothere
+(complains)
+= 1
+--- cp a f.tgz; gzip -c a > f.tgz; b gunzip f.tgz; ls f*; rm f.tar
+f.tar
+= 0
+--- b gzip -d < text
+(complains)
+= 1
+--- echo '1+2*3; 2^100; 10/3; scale=20; 10/3; 7%4; -5/2; (1+2)*3' | b bc
+7
+1267650600228229401496703205376
+3
+3.33333333333333333333
+0
+-2.50000000000000000000
+9
+= 0
+--- echo 'scale=30; sqrt(2); e(1); s(1); c(1); a(1)*4; l(10); j(0,1)' | b bc -l
+1.414213562373095048801688724209
+2.718281828459045235360287471352
+.841470984807896506652502321630
+.540302305868139717400936607442
+3.141592653589793238462643383276
+2.302585092994045684017991454684
+.765197686557966551449717526102
+= 0
+--- echo 'x=5; x++; x; ++x; x--; x+=10; x; x*=2; x' | b bc
+5
+6
+7
+7
+16
+32
+= 0
+--- echo 'define f(n) { if (n<=1) return 1; return n*f(n-1); } f(30)' | b bc
+(complains)
+= 1
+--- echo 'for (i=0;i<5;++i) i*i; while (i>0) { i-=2; if (i==1) break; }; i' | b bc
+0
+1
+4
+9
+16
+1
+= 0
+--- echo 'obase=16; 255; obase=2; 10; ibase=16; obase=10; FF' | b bc
+FF
+1010
+FF
+= 0
+--- echo 'a[3]=7; a[3]*2; length(12345); scale(1.234); "text
+(complains)
+= 2
+--- "; print "a", 1, "\n"' | b bc
+(complains)
+= 2
+--- echo '1/0; 2+2' | b bc
+(complains)
+= 1
+--- echo '2+; 3' | b bc
+(complains)
+= 1
+--- echo 'scale=2; 1.005*3; .5; -.5; 0.10' | b bc
+3.015
+.5
+-.5
+.10
+= 0
+--- echo '2^1000' | b bc
+10715086071862673209484250490600018105614048117055336074437503883703\
+51051124936122493198378815695858127594672917553146825187145285692314\
+04359845775746985748039345677748242309854210746050623711418779541821\
+53046474983581941267398767559165543946077062914571196477686542167660\
+429831652624386837205668069376
+= 0
+--- echo 'scale=200; 4*a(1)' | b bc -l
+3.141592653589793238462643383279502884197169399375105820974944592307\
+81640628620899862803482534211706798214808651328230664709384460955058\
+223172535940812848111745028410270193852110555964462294895493038196
+= 0
+--- echo '1+1' > f; b bc f < empty; rm f
+2
+= 0
+--- echo 'quit' | b bc; echo '5
+(complains)
+= 2
+--- halt
+(complains)
+= 1
+--- 6' | b bc
+(complains)
+= 2
+--- b bc nothere < empty
+(complains)
+= 1
+--- echo '3==3; 3>4; !0; 1&&0; 1||0' | b bc
+1
+0
+1
+0
+1
+= 0
+--- b nc
+(complains)
+= 1
+--- b nc 127.0.0.1 1
+(complains)
+= 1
+--- (echo to; sleep 1) | b nc -l -p 45917 > got & sleep .4; (echo from; sleep .4) | b nc 127.0.0.1 45917; wait; cat got
+to
+from
+= 0
+--- b nc -l -p 45918 -e echo hello & sleep .4; b nc 127.0.0.1 45918 < /dev/null; wait
+hello
+= 0
+--- b nc -w 1 -l -p 45919
+(complains)
+= 1

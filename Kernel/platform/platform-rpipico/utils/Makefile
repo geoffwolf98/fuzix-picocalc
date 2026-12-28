@@ -22,10 +22,10 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk adduser ssh sshd scp bbcbasic lua python frotz wget cc-build/files
+all: $(UTILSBIN) vi awk/awk busybox/busybox ssh sshd scp bbcbasic lua python frotz wget cc-build/files
 
 # All of them again when the library has changed
-$(UTILSBIN) vi awk/awk adduser ssh sshd scp bbcbasic lua python frotz wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
+$(UTILSBIN) vi awk/awk busybox/busybox ssh sshd scp bbcbasic lua python frotz wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -106,14 +106,18 @@ awk/awk: $(AWKOBJ)
 	STACK=12288 $(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections -L$(ROOT)/Library/libs -lm$(USERCPU) $(LINKER_OPT) $(LINKER_TAIL)
 	$(STRIP) $(STRIP_OPT) $@
 
-# adduser, addgroup, deluser and delgroup, from BusyBox: one program
-USERSOBJ = $(patsubst %.c,%.o,$(wildcard users/*.c))
+# The commands from BusyBox: one program, busybox/applets.h has their names. A function
+# that is used without being declared is an error
+BUSYOBJ = $(patsubst %.c,%.o,$(wildcard busybox/*.c))
 
-$(USERSOBJ): %.o: %.c users/libbb.h
-	$(CC) $(CFLAGS) $(CCOPTS) -w -Iusers -c -o $@ $<
+$(BUSYOBJ): %.o: %.c busybox/libbb.h busybox/applets.h
+	$(CC) $(CFLAGS) $(CCOPTS) -Wno-all -Werror=implicit-function-declaration -Ibusybox -c -o $@ $<
 
-adduser: $(USERSOBJ)
-	$(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections $(LINKER_OPT) $(LINKER_TAIL)
+busybox/gethostbyname.o: $(ROOT)/Applications/netd/gethostbyname.c
+	$(CC) $(CFLAGS) $(CCOPTS) -c -o $@ $<
+
+busybox/busybox: $(BUSYOBJ) busybox/gethostbyname.o
+	STACK=8192 $(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections $(LINKER_OPT) $(LINKER_TAIL)
 	$(STRIP) $(STRIP_OPT) $@
 
 vi-%.o: $(LEVEE)/%.c $(LEVEE)/levee.h
@@ -124,8 +128,8 @@ vi: $(LEVEEOBJ)
 	$(STRIP) $(STRIP_OPT) $@
 
 clean:
-	rm -f *.o *.relocs awk/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o adduser users/*.o ssh sshd scp bbcbasic lua python frotz wget
+	rm -f *.o *.relocs awk/*.relocs busybox/*.relocs
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o adduser busybox/*.o ssh sshd scp bbcbasic lua python frotz wget
 	rm -rf wget-build ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
 
 cardcheck: fatimg.o

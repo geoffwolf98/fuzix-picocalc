@@ -33,4 +33,5 @@ for t in same numbers; do
 	python3 ../arm/run.py "$W/$t" </dev/null | tr -d '\r' > "$W/arm.txt"; "$W/${t}pc" > "$W/pc.txt"
 	if cmp "$W/arm.txt" "$W/pc.txt"; then echo "$t: $(wc -l < "$W/pc.txt") lines like this computer's"; else diff "$W/arm.txt" "$W/pc.txt" | head -40; bad=1; fi
 done
+arm pipe && printf '1\n2\n3\n4\n5\n' | python3 ../arm/run.py "$W/pipe" || bad=1
 exit ${bad:-0}

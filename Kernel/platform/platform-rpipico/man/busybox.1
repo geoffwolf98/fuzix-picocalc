@@ -1,0 +1,77 @@
+.TH BUSYBOX 1 "PicoCalc" "FUZIX"
+.SH NAME
+busybox \- one program with many small commands
+.SH SYNOPSIS
+.B busybox
+command [word ...]
+.br
+.B command
+[word ...] 
+.SH DESCRIPTION
+Each of these commands is a second name of the same program. busybox alone shows all
+the names. Without a file, or with \- for it, they read what is piped to them.
+.SH TEXT
+.TP
+strings [\-fo] [\-t o|d|x] [\-n length] [file ...]
+the readable text in any file, from 4 letters on. \-t x: with the place
+.TP
+paste [\-s] [\-d list] [file ...]
+files side by side, with a tab between. \-s: the lines of each file as one
+.TP
+fold [\-bs] [\-w width] [file ...]
+cut long lines, at 80 or the width. \-s: only at spaces. For the screen: fold \-s \-w 40
+.TP
+expand, unexpand [\-t n] [file ...]
+tabs to spaces, and back (unexpand \-a: all, not only in front)
+.TP
+nl [\-b a] [\-v n] [\-i n] [\-w n] [\-s text] [file ...]
+with line numbers. \-b a: empty lines too
+.TP
+tac [file ...]
+the last line first
+.TP
+shuf [\-n number] [file | \-e word ... | \-i from\-to]
+lines, words or numbers in no order. One roll of a die: shuf \-n 1 \-i 1\-6
+.TP
+dos2unix, unix2dos [file ...]
+other line ends, in the file itself
+.SH FILES
+.TP
+stat [\-tL] [\-c format] file ...
+all about a file. In a format: %n name, %s size, %a rights, %U owner, %y changed, %i inode
+.TP
+tree [folder ...]
+folders and what is in them, drawn
+.TP
+truncate [\-c] \-s size file ...
+make a file this long, with zeros or by cutting. 10K, 1M are good
+.TP
+mktemp [\-dqtu] [\-p folder] [nameXXXXXX]
+make a new empty file, or folder with \-d, that nobody else has, and print its name
+.TP
+readlink [\-fnv] file
+where a link points. \-f: the full name in the end
+.TP
+realpath file ...
+the full name without links
+.SH SCRIPTS
+.TP
+printf format [word ...]
+print as told: %s text, %d number, %x hex, %.2f with 2 decimals, \en new line
+.TP
+timeout [\-s signal] [\-k time] time command
+stop the command when the time is up. 30 is seconds, 5m minutes
+.TP
+nice [\-n number] command
+run it behind the others: 10, or the number up to 19. Below 0 only for root
+.SH EXAMPLES
+strings /bin/vi | grep usage
+.br
+printf "%5.2f|%s\\n" 3.14159 pi
+.br
+timeout 10 ping 192.168.0.1
+.br
+nice cc big.c
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2. See also
+adduser, bc, gzip, hexdump, nc and patch, which are in it too.
