@@ -4,7 +4,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <math.h>
-void _fnum(double, char, int, char *);
+void _fnum(double, char, int, int, char *);
 double fz_strtod(const char *, char **);
 int __rem_pio2(double, double *);
 
@@ -27,7 +27,7 @@ int main(void)
 			continue;
 		sprintf(f, "%%.*%c", c);
 		sprintf(b, f, p, v.d);
-		_fnum(v.d, c, p, a);
+		_fnum(v.d, c, p, 0, a);
 		if (strcmp(a, b) && bad++ < 5)
 			printf("%s %d: %s not %s\n", f, p, a, b);
 		sprintf(b, "%.*g", 1 + rand() % 15, v.d);

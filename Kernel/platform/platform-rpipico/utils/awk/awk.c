@@ -944,9 +944,22 @@ static ALWAYS_INLINE int isalnum_(int c)
 	return (isalnum(c) || c == '_');
 }
 
+/* Only decimal numbers: strtod() also takes "nan", "inf" and "0x10", and a word
+ * such as "nancy" is 0 for awk */
 static double my_strtod(char **pp)
 {
-	char *cp = *pp;
+	char *cp = *pp, *s = cp;
+
+	while (isspace((unsigned char)*s))
+		s++;
+	if (*s == '+' || *s == '-')
+		s++;
+	if (s[0] == '0' && (s[1] | 0x20) == 'x') {
+		*pp = s + 1;
+		return 0;
+	}
+	if (!isdigit((unsigned char)*s) && *s != '.')
+		return 0;
 	return strtod(cp, pp);
 }
 #if ENABLE_DESKTOP

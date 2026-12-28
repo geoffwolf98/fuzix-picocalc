@@ -46,3 +46,5 @@ NF { print $NF, $(NF-1) }
 BEGIN { print -2^2, 2^3^2, !0+1, 1 - -1, 10 % 4 * 2 }
 { if (match($0, /[0-9]{2}$/)) print substr($0, RSTART), $0 ~ /[[:upper:]]/ }
 BEGIN { x["a"]; if ("a" in x && !("b" in x)) print "ok"; print 2^-1, 2^3^2, -3 % 2 }
+BEGIN { print "nancy" + 1, "inf" + 1, "0x10" + 1, "-0x1" + 0, " 12abc" + 0, "-.5e1x" + 0, "+3" + 0 }
+BEGIN { split("nancy infinity 0x0 0 1e1", a); print (a[1] == 0), (a[2] > 5), (a[3] == 0), (a[4] == 0), (a[5] == 10) }
