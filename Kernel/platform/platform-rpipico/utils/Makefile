@@ -24,6 +24,9 @@ AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
 all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz wget cc-build/files
 
+# All of them again when the library has changed
+$(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
+
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
 SSHSRC = $(SSH)/build.sh $(wildcard $(SSH)/*.h $(SSH)/port/* $(SSH)/src/*.[ch]) $(ROOT)/Applications/netd/gethostbyname.c
@@ -100,7 +103,7 @@ $(AWKOBJ): %.o: %.c awk/libbb.h awk/xregex.h
 	$(CC) $(CFLAGS) $(CCOPTS) -w -Iawk -c -o $@ $<
 
 awk/awk: $(AWKOBJ)
-	$(LINKER) $(CRT0) $^ -o $@ --gc-sections -L$(ROOT)/Library/libs -lm$(USERCPU) $(LINKER_OPT) $(LINKER_TAIL)
+	$(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections -L$(ROOT)/Library/libs -lm$(USERCPU) $(LINKER_OPT) $(LINKER_TAIL)
 	@arm-none-eabi-nm -n $@ | awk '$$3 == "awk_more_stack" { a = $$1; next } a && $$3 != "__bss_end" { exit 1 } a { exit 0 }' || \
 		{ echo "awk_more_stack is not at the end"; rm $@; exit 1; }
 	$(STRIP) $(STRIP_OPT) $@
@@ -109,7 +112,7 @@ vi-%.o: $(LEVEE)/%.c $(LEVEE)/levee.h
 	$(CC) $(CFLAGS) $(CCOPTS) -c -DVT52=0 -DANSI=1 -DWINSIZE=1 -DGROW=8192 -o $@ $<
 
 vi: $(LEVEEOBJ)
-	$(LINKER) $(CRT0) $^ -o $@ $(LINKER_OPT) $(LINKER_TAIL)
+	$(LINKER) $(CRT0) $(filter %.o,$^) -o $@ $(LINKER_OPT) $(LINKER_TAIL)
 	$(STRIP) $(STRIP_OPT) $@
 
 clean:
@@ -122,7 +125,7 @@ fatimg.o: ../fatimg.c ../fatimg.h
 	$(CC) $(CFLAGS) $(CCOPTS) -c $<
 
 $(UTILSBIN): %: %.o
-	$(LINKER) $(CRT0) $^ -o $@ $(LINKER_OPT) $(LINKER_TAIL)
+	$(LINKER) $(CRT0) $(filter %.o,$^) -o $@ $(LINKER_OPT) $(LINKER_TAIL)
 	$(STRIP) $(STRIP_OPT) $@
 
 %.o: %.c
