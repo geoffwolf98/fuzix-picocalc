@@ -165,16 +165,46 @@ static int afterEsc(void)
 }
 #endif
 
+#if WINSIZE
+/* The keys of a PC, over ssh: ESC [ A or ESC O A, and ESC [ 3 ~. k is the [ or the O.
+   Gives the letter that the PicoCalc's own keyboard sends after ESC, 0 for a key that
+   means nothing here, or -1: no such key, *more is what came behind k (-1: nothing) */
+static int pcKey(int k, int *more)
+{
+    int c, n = 0;
+
+    c = *more = afterEsc();
+    if (c == -1 || (k == 'O' && (c == 0 || !strchr("ABCDHF", c))))
+	return -1;
+    while (c >= '0' && c <= ';') {	/* 1;5A is Ctrl and up */
+	if (c <= '9' && n < 100)
+	    n = n*10 + c-'0';
+	else if (c == ';')
+	    n = 100;			/* only the letter counts */
+	c = afterEsc();
+    }
+    if (c == '~')
+	switch (n) {
+	case 1: case 7: return 'H';
+	case 4: case 8: return 'F';
+	case 3: return 'M';
+	case 5: return 'P';
+	case 6: return 'Q';
+	}
+    return (c > 0 && strchr("ABCDHF", c)) ? c : 0;
+}
+#endif
+
 int getKey(void)
 {
     unsigned char c;
     int n;
 #if WINSIZE
-    static char keys[] = "ABCDHNM", cmds[] = "\013\012\014\010|$x";
+    static char keys[] = "ABCDHNMFPQ", cmds[] = "\013\012\014\010|$x$\002\006";
     static char next[3];		/* keys still to hand out, last first */
     static int nnext = 0;
     char *p;
-    int k;
+    int k, more;
 
     if (nnext > 0)
 	return next[--nnext];
@@ -187,7 +217,19 @@ int getKey(void)
 	}
 #if WINSIZE
 	if (n == 1 && c == ESC && (k = afterEsc()) != -1) {
-	    if (k != 0 && (p = strchr(keys, k))) {
+	    more = -1;
+	    if (k == '[' || k == 'O') {
+		int pc = pcKey(k, &more);
+		if (pc == 0) {
+		    n = 0;
+		    continue;
+		}
+		if (pc > 0)
+		    k = pc;
+	    }
+	    else if (k == 'F' || k == 'P' || k == 'Q')	/* only from a PC, above */
+		k |= 0x100;
+	    if (k > 0 && k < 0x100 && (p = strchr(keys, k))) {
 		c = cmds[p-keys];
 		if (keymode == 2) {	/* no use in a prompt */
 		    n = 0;
@@ -199,8 +241,11 @@ int getKey(void)
 		    c = ESC;
 		}
 	    }
-	    else
+	    else {			/* they were typed */
+		if (more != -1)
+		    next[nnext++] = more;
 		next[nnext++] = k;
+	    }
 	}
 #endif
     } while (n != 1 || (c & 0x80));	/* function keys mean nothing here */

@@ -180,7 +180,7 @@ def step(r):
     cnt = r.choice(['', '', '', '', '2', '3', '7'])
     k = r.random()
     if k < .45: return [cnt + r.choice(['h', 'j', 'k', 'l', 'j', 'k', 'w', 'b', 'e', '$', '^', '0', 'G', '\r', '-', 'H', 'L', 'M', '\x04', '\x15', '\x06', '\x02', '\x05', '\x19', '}', '{']).replace('0', '|' if cnt else '0')]
-    if k < .53: return [r.choice(['\x1bA', '\x1bB', '\x1bC', '\x1bD', '\x1bH'])]
+    if k < .53: return [r.choice(['\x1bA', '\x1bB', '\x1bC', '\x1bD', '\x1bH', '\x1b[A', '\x1b[B', '\x1bOC', '\x1bOD', '\x1b[H', '\x1b[F', '\x1b[5~', '\x1b[6~', '\x1b[1;5C'])]
     if k < .57: return ['z' + r.choice(['\r', '.', '-'])]
     if k < .61: return ['/' + r.choice('abcxyz') + r.choice(['', 'a']) + '\r']
     if k < .81:
@@ -257,6 +257,30 @@ def backspaces(exe, one, two):
         os.kill(v.pid, 9); os.waitpid(v.pid, 0)
         return got
 
+def pckeys(exe):
+    """What a PC sends for a key does the same as the key of the PicoCalc, or the command"""
+    text = ''.join('line %d of the text\n' % i for i in range(60))
+    def go(keys):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'f'); open(p, 'w').write(text)
+            v = Vi(exe, p, 24, 80)
+            for k in keys: v.key(k); v.idle(.05)
+            at = (v.t.y, v.t.x); v.key('\x1b'); v.key(':w! %s\r' % (p + 's')); time.sleep(.2); v.idle()
+            os.kill(v.pid, 9); os.waitpid(v.pid, 0); os.close(v.fd)
+            return at, open(p + 's').read()
+    e = '\x1b'
+    same = [(e + 'A', e + '[A', e + 'OA', e + '[1;5A'), (e + 'B', e + '[B', e + 'OB'), (e + 'C', e + '[C', e + 'OC'), (e + 'D', e + '[D', e + 'OD'),
+            (e + 'H', e + '[H', e + 'OH', e + '[1~', e + '[7~'), (e + 'N', e + '[F', e + 'OF', e + '[4~', e + '[8~'), (e + 'M', e + '[3~')]
+    cases = []
+    for before in (['3j', '5l'], ['3j', '5l', 'i', 'new']):
+        for ks in same: cases += [(before + [ks[0], 'Z' if len(before) > 2 else 'iZ'], before + [k, 'Z' if len(before) > 2 else 'iZ']) for k in ks[1:]]
+    cases += [(['\x06', 'iZ'], [e + '[6~', 'iZ']), (['\x06', '\x06', '\x02', 'iZ'], [e + '[6~', e + '[6~', e + '[5~', 'iZ'])]
+    # keys that mean nothing, also in a prompt, and Esc with a command typed quickly behind it
+    cases += [(['jiZ'], ['j', k, 'iZ']) for k in (e + '[15~', e + '[2~', e + '[Z', e + '[24;5~')]
+    cases += [(['/9 of\r', 'iZ'], ['/9', e + '[A', ' of\r', 'iZ']), (['iab', e, 'Onew'], ['iab', e + 'Onew']), (['iab', e, 'O', '[x'], ['iab', e, 'O[x']), (['iab', e, 'jx'], ['iab' + e + 'jx'])]
+    with ThreadPoolExecutor(8) as p: got = list(p.map(lambda c: (go(c[0]), go(c[1])), cases))
+    return '\n'.join('PC key: %r is not as %r: %r %r' % (c[1], c[0], b[0], a[0]) for c, (a, b) in zip(cases, got) if a != b)
+
 def files(exe):
     """Large files, more text than there was room for, a full disk, a file too large, another
     file in this one, places in the text, and several files. All at the same time"""
@@ -316,7 +340,7 @@ if __name__ == '__main__':
         if len(sys.argv) > 3: other = os.path.join(d, 'old'); build(sys.argv[3], other)
         with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as ex:
             out = list(ex.map(lambda s: one(s, steps, exe, other), range(first, first + seeds)))
-        out.append(backspace(exe)); out.append(files(exe))
+        out.append(backspace(exe)); out.append(pckeys(exe)); out.append(files(exe))
     fails = [o for o in out if o]
     for f in fails[:3]: print(f)
     print('%d runs of %d steps, %d failed' % (seeds, steps, len(fails)))
