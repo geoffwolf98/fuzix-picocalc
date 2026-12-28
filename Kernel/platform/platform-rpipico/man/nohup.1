@@ -1,0 +1,18 @@
+.TH NOHUP 1 "PicoCalc" "FUZIX"
+.SH NAME
+nohup \- run a command that goes on after you log out
+.SH SYNOPSIS
+.B nohup
+command [arguments] &
+.SH DESCRIPTION
+When an ssh window closes, all that was started in it gets a signal to stop. A command
+with nohup in front ignores that. What it prints goes to the end of the file nohup.out
+in this folder, or in your home if that can not be written, unless you send it
+elsewhere. It does not see what you type.
+.SH EXAMPLES
+.nf
+nohup make &
+nohup sort big >sorted 2>errors &
+.fi
+.SH AUTHOR
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

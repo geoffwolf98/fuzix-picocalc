@@ -33,6 +33,7 @@
 /utils/memhog
 /utils/awk/awk
 /utils/adduser
+/utils/nohup
 /utils/ssh
 /utils/sshd
 /utils/scp

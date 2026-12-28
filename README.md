@@ -287,7 +287,7 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `ssh` and `sshd` are [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html)
   by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and
   others. See [its licence](Applications/ssh/LICENSE).
-- `awk`, `adduser`, `addgroup`, `deluser` and `delgroup` are from
+- `awk`, `adduser`, `addgroup`, `deluser`, `delgroup` and `nohup` are from
   [BusyBox](https://busybox.net) by Erik Andersen, Denys Vlasenko and others, GNU General
   Public License 2.
 - `bbcbasic` is [BBC BASIC](https://github.com/rtrussell/BBCSDL) by R. T. Russell. See
