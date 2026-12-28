@@ -23,7 +23,7 @@ ${CC:-cc} -m32 -funsigned-char -w -I utils/awk -o "$W/bin/awk" utils/awk/*.c -lm
 for p in tr cut uniq sort sed grep fgrep head tail cat wc cksum rev join comm \
 	look tsort cmp diff split od dd ed m4 make dc expr seq factor basename \
 	dirname env cal tee xargs mkdir cp ls find tar rm rmdir \
-	touch chmod echo sleep; do
+	touch chmod echo sleep time; do
 	c=$(sed -n "s|^#*bget ../../../\(Applications/.*/$p\)\$|\1|p" update-flash.sh | tail -1)
 	s=$R/$c.c
 	x=$W/src/extra.c
@@ -33,6 +33,7 @@ for p in tr cut uniq sort sed grep fgrep head tail cat wc cksum rev join comm \
 		sed 's/\bgetline\b/fz_getline/g; s/\bbasename\b/fz_basename/g
 			s/\bgetwd\b/fz_getwd/g; s/\bdiv(/fz_div(/g; s/^NULL, stdout}};/NULL, NULL}};/
 			s/^FILE \*offp = stdout;/FILE *offp; __attribute__((constructor)) static void io(void) { offp = outfile[0].fp = stdout; }/
+			s/tms_etime/tms_cutime/g	# only FUZIX has that one
 			s/gets_s(\([a-z]*\), *[^)]*)/fgets(\1,sizeof \1,stdin)/' "$s" > "$W/src/$p.c" &&
 		${CC:-cc} $FLAGS -iquote "$(dirname "$s")" -o "$W/bin/$p" "$W/src/$p.c" $x -lm 2>"$W/src/$p.log"
 	then :; else

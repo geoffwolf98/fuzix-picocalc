@@ -1,351 +1,212 @@
-/* cut - extract columns from a file or stdin.  Author: Michael J. Holme
- *
- *      Copyright 1989, Michael John Holme, All rights reserved.
- *      This code may be freely distributed, provided that this notice
- *      remains intact.
- *
- *      V1.1: 6th September 1989
- *
- *      Bugs, criticisms, etc,
- *      c/o Mark Powell
- *          JANET sq79@uk.ac.liv
- *          ARPA  sq79%liv.ac.uk@nsfnet-relay.ac.uk
- *          UUCP  ...!mcvax!ukc!liv.ac.uk!sq79
- *-------------------------------------------------------------------------
- *      Changed for POSIX1003.2/Draft10 conformance
- *      Thomas Brupbacher (tobr@mw.lpc.ethz.ch), September 1990.
- *      Changes:
- *          - separation of error messages ( stderr) and output (stdout).
- *          - support for -b and -n (no effect, -b acts as -c)
- *          - support for -s
- *-------------------------------------------------------------------------
- */
-
-#include <ctype.h>
-#include <string.h>
-#include <stdlib.h>
-#include <unistd.h>
+/* cut: columns or fields of each line, which can be of any length */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
 
-#define MAX_FIELD	80	/* Pointers to the beginning of each field
-				 * are stored in columns[], if a line holds
-				 * more than MAX_FIELD columns the array
-				 * boundary is exceed. But unlikely at 80 */
+#define MOST	64		/* ranges in a list */
+#define FAR	0x7FFFFFFFL
 
-#define MAX_ARGS	32	/* Maximum number of fields following -f or
-				 * -c switches                                                                                                    */
-int args[MAX_ARGS * 2];
-int num_args;
+static struct range {
+	long from, to;
+} list[MOST];
+static int ranges;
 
-/* Lots of new defines, should easen maintainance... */
-#define DUMP_STDIN	0	/* define for mode: no options */
-#define OPTIONF		1	/* define for mode: option -f  */
-#define OPTIONC		2	/* define for mode: option -c  */
-#define OPTIONB		3	/* define for mode: option -b  */
-#define NOTSET		0	/* option not selected         */
-#define SET		1	/* option selected             */
+static char mode;		/* c or f */
+static char delim = '\t';
+static char only;		/* -s: no lines without a delimiter */
+static char together;		/* -i: several delimiters count as one */
+static int status;
 
-/* Defines for the warnings */
-#define DELIMITER_NOT_APPLICABLE	0
-#define OVERRIDING_PREVIOUS_MODE	1
-#define OPTION_NOT_APPLICABLE		2
-#define UNKNOWN_OPTION			3
-#define FILE_NOT_READABLE		4
+static char *first;		/* the first field, until it is known if there are more */
+static size_t room;
 
-/* Defines for the fatal errors */
-#define SYNTAX_ERROR			101
-#define POSITION_ERROR			102
-#define USAGE				103
-#define LINE_TO_LONG_ERROR		104
-#define RANGE_ERROR			105
-#define MAX_FIELDS_EXCEEDED_ERROR	106
-#define MAX_ARGS_EXCEEDED_ERROR		107
-
-
-int  mode;			/* 0 = dump stdin to stdout, 1=-f, 2=-c */
-int  flag_i;			/* SET = -i set on command line         */
-int  flag_s;			/* SET = -s set on command line         */
-char delim = '\t';		/* default delimiting character         */
-FILE *fd;
-char *name;
-char line[BUFSIZ];
-int  exit_status;
-
-
-void warn(int warn_number, char *option)
+static void fail(const char *what)
 {
-    static const char *warn_msg[] =
-    {
-	"%s: Option -d allowed only with -f\n",
-	"%s: -%s overrides earlier option\n",
-	"%s: -%s not allowed in current mode\n",
-	"%s: Cannot open %s\n"
-    };
-
-    fprintf(stderr, warn_msg[warn_number], name, option);
-    exit_status = warn_number + 1;
-
+	fprintf(stderr, "cut: %s\n", what);
+	exit(1);
 }
 
-void cuterror(int err)
+static void usage(void)
 {
-    static const char *err_mes[] =
-    {
-	"%s: syntax error\n",
-	"%s: position must be >0\n",
-        "%s: usage: cut [-f args [-i] [-d x]]|[-c args] [filename [...]]\n",
-	"%s: line longer than BUFSIZ\n",
-	"%s: range must not decrease from left to right\n",
-	"%s: MAX_FIELD exceeded\n",
-	"%s: MAX_ARGS exceeded\n"
-    };
-
-    fprintf(stderr, err_mes[err - 101], name);
-    exit(err);
+	fail("usage: cut -c list | -f list [-d x] [-i] [-s] [file...]");
 }
 
-
-void get_args(void)
+static long number(const char **s, long none)
 {
-    int i = 0;
-    int arg_ptr = 0;
-    int flag;
+	long n = 0;
 
-    num_args = 0;
-    do {
-	if (num_args == MAX_ARGS)
-	    cuterror(MAX_ARGS_EXCEEDED_ERROR);
-	if (!isdigit(line[i]) && line[i] != '-')
-	    cuterror(SYNTAX_ERROR);
-
-	args[arg_ptr] = 1;
-	args[arg_ptr + 1] = BUFSIZ;
-	flag = 1;
-
-	while (line[i] != ',' && line[i] != 0) {
-	    if (isdigit(line[i])) {
-		args[arg_ptr] = 0;
-		while (isdigit(line[i]))
-		    args[arg_ptr] = 10 * args[arg_ptr] + line[i++] - '0';
-		if (!args[arg_ptr])
-		    cuterror(POSITION_ERROR);
-		arg_ptr++;
-	    }
-	    if (line[i] == '-') {
-		arg_ptr |= 1;
-		i++;
-		flag = 0;
-	    }
+	if (!isdigit((unsigned char)**s))
+		return none;
+	while (isdigit((unsigned char)**s)) {
+		if (n < FAR / 10 - 1)
+			n = n * 10 + **s - '0';
+		++*s;
 	}
-	if (flag && arg_ptr & 1)
-	    args[arg_ptr] = args[arg_ptr - 1];
-	if (args[num_args * 2] > args[num_args * 2 + 1])
-	    cuterror(RANGE_ERROR);
-	num_args++;
-	arg_ptr = num_args * 2;
-    }
-    while (line[i++]);
+	if (n == 0)
+		fail("the first one is 1");
+	return n;
 }
 
-
-void cut(void)
+static void getlist(const char *s)
 {
-    int i, j, length, maxcol;
-    char *columns[MAX_FIELD];
+	struct range *r;
 
-    while (fgets(line, BUFSIZ, fd)) {
-
-	length = strlen(line) - 1;
-	*(line + length) = 0;
-
-	switch (mode) {
-	case DUMP_STDIN:
-	    fputs(line, stdout);
-	    break;
-
-	case OPTIONF:
-	    maxcol = 0;
-	    columns[maxcol++] = line;
-	    for (i = 0; i < length; i++) {
-		if (*(line + i) == delim) {
-		    *(line + i) = 0;
-		    if (maxcol == MAX_FIELD)
-			cuterror(MAX_FIELDS_EXCEEDED_ERROR);
-		    columns[maxcol] = line + i + 1;
-		    while (*(line + i + 1) == delim && flag_i) {
-			columns[maxcol]++;
-			i++;
-		    }
-		    maxcol++;
+	ranges = 0;
+	do {
+		if (ranges == MOST)
+			fail("the list is too long");
+		r = list + ranges++;
+		if (!isdigit((unsigned char)*s) && !(*s == '-' && isdigit((unsigned char)s[1])))
+			fail("bad list");
+		r->from = number(&s, 1);
+		r->to = r->from;
+		if (*s == '-') {
+			s++;
+			r->to = number(&s, FAR);
 		}
-	    }
-	    if (maxcol == 1) {
-		if (flag_s != SET)
-		    fputs(line, stdout);
-	    } else {
-		int first = 1;
-		for (i = 0; i < num_args; i++) {
-		    for (j = args[i * 2]; j <= args[i * 2 + 1] && j <= maxcol; j++) {
-			if (!first)
-			    putchar(delim);
-			first = 0;
-			printf("%s", columns[j - 1]);
-		    }
-		}
-	    }
-	    break;
-
-	case OPTIONC:
-	    for (i = 0; i < num_args; i++) {
-		for (j = args[i * 2]; j <= (args[i * 2 + 1] > length ? length :
-					    args[i * 2 + 1]); j++)
-		    putchar(*(line + j - 1));
-	    }
-	}
-
-	if (maxcol == 1 && flag_s == SET) {
-	    ;
-	} else {
-	    putchar('\n');
-	}
-    }
+		if (r->from > r->to)
+			fail("a range that goes down");
+	} while (*s++ == ',');
+	if (s[-1])
+		fail("bad list");
 }
 
-
-/* The value of an option: the rest of this argument, or the next one */
-static char *optval(char *argv[], int *i)
+static int wanted(long n)
 {
-    if (argv[*i - 1][2])
-	return argv[*i - 1] + 2;
-    if (argv[*i] == NULL)
-	cuterror(USAGE);
-    return argv[(*i)++];
+	int i;
+
+	for (i = 0; i < ranges; i++)
+		if (n >= list[i].from && n <= list[i].to)
+			return 1;
+	return 0;
+}
+
+static void columns(FILE *f)
+{
+	long n = 0;
+	int c, in = 0;
+
+	while ((c = getc(f)) != EOF) {
+		in = c != '\n';
+		if (!in) {
+			putchar(c);
+			n = 0;
+		} else if (wanted(++n))
+			putchar(c);
+	}
+	if (in)
+		putchar('\n');
+}
+
+static void fields(FILE *f)
+{
+	size_t len;
+	long n;
+	int c, want, some;
+	char *p;
+
+	while ((c = getc(f)) != EOF) {
+		for (len = 0; c != '\n' && c != EOF && c != (unsigned char)delim; c = getc(f)) {
+			if (len == room) {
+				p = realloc(first, room + 256);
+				if (p == NULL)
+					fail("no memory");
+				first = p;
+				room += 256;
+			}
+			first[len++] = c;
+		}
+		n = 1;
+		some = 0;
+		want = c == (unsigned char)delim ? wanted(1) : !only;
+		if (want) {
+			fwrite(first, 1, len, stdout);
+			some = 1;
+		} else if (c != (unsigned char)delim)
+			continue;
+		while (c != '\n' && c != EOF) {
+			if (c != (unsigned char)delim) {
+				if (want)
+					putchar(c);
+				c = getc(f);
+				continue;
+			}
+			do
+				c = getc(f);
+			while (together && c == (unsigned char)delim);
+			want = wanted(++n);
+			if (want && some++)
+				putchar(delim);
+		}
+		putchar('\n');
+	}
+}
+
+static void one(const char *name)
+{
+	FILE *f = stdin;
+
+	if (strcmp(name, "-") && (f = fopen(name, "r")) == NULL) {
+		perror(name);
+		status = 1;
+		return;
+	}
+	if (mode == 'f')
+		fields(f);
+	else
+		columns(f);
+	if (ferror(f)) {
+		perror(name);
+		status = 1;
+	}
+	if (f != stdin)
+		fclose(f);
 }
 
 int main(int argc, char *argv[])
 {
-    int i = 1;
-    int numberFilenames = 0;
-    name = argv[0];
+	char *p, *value;
 
-    if (argc == 1)
-	cuterror(USAGE);
-
-    while (i < argc) {
-	if (argv[i][0] == '-') {
-	    switch (argv[i++][1]) {
-	    case 'd':
-		if (mode == OPTIONC || mode == OPTIONB)
-		    warn(DELIMITER_NOT_APPLICABLE, "d");
-		delim = optval(argv, &i)[0];
-		break;
-
-	    case 'f':
-	        strlcpy(line, optval(argv, &i), BUFSIZ);
-		if (mode == OPTIONC || mode == OPTIONB)
-		    warn(OVERRIDING_PREVIOUS_MODE, "f");
-		mode = OPTIONF;
-		break;
-
-	    case 'b':
-	        strlcpy(line, optval(argv, &i), BUFSIZ);
-		if (mode == OPTIONF || mode == OPTIONC)
-		    warn(OVERRIDING_PREVIOUS_MODE, "b");
-		mode = OPTIONB;
-		break;
-
-	    case 'c':
-	        strlcpy(line, optval(argv, &i), BUFSIZ);
-		if (mode == OPTIONF || mode == OPTIONB)
-		    warn(OVERRIDING_PREVIOUS_MODE, "c");
-		mode = OPTIONC;
-		break;
-
-	    case 'i':
-		flag_i = SET;
-		break;
-
-	    case 's':
-		flag_s = SET;
-		break;
-
-	    case '\0':		/* - means: read from stdin */
-		numberFilenames++;
-		break;
-
-	    case 'n':		/* needed for Posix, but no effect here */
-		if (mode != OPTIONB)
-		    warn(OPTION_NOT_APPLICABLE, "n");
-		break;
-
-	    default:
-		warn(UNKNOWN_OPTION, &(argv[i - 1][1]));
-	    }
-	} else {
-	    i++;
-	    numberFilenames++;
-	}
-    }
-
-    /* Here follow the checks, if the selected options are reasonable. */
-
-    if (mode == OPTIONB)	/* since in Minix char == byte */
-	mode = OPTIONC;
-
-    /* Flag -s is only allowed with -f, otherwise warn and reset flag_s */
-    if (flag_s == SET && (mode == OPTIONB || mode == OPTIONC)) {
-	warn(OPTION_NOT_APPLICABLE, "s");
-	flag_s = NOTSET;
-    }
-
-    /* Flag -i is only allowed with -f, otherwise warn and reset flag_i */
-    if (flag_i == SET && mode != OPTIONF) {
-	warn(OPTION_NOT_APPLICABLE, "i");
-	flag_i = NOTSET;
-    }
-
-    get_args();
-
-    if (numberFilenames != 0) {
-	i = 1;
-	while (i < argc) {
-	    if (argv[i][0] == '-') {
-		switch (argv[i][1]) {
-		case 'f':
-		case 'c':
-		case 'b':
-		case 'd':
-		    i += argv[i][2] ? 1 : 2;
-		    break;
-
-		case 'n':
-		case 'i':
-		case 's':
-		    i++;
-		    break;
-
-		case '\0':
-		    fd = stdin;
-		    i++;
-		    cut();
-		    break;
-
-		default:
-		    i++;
+	for (argv++; *argv && **argv == '-' && (*argv)[1]; argv++) {
+		if (!strcmp(*argv, "--")) {
+			argv++;
+			break;
 		}
-	    } else {
-		if ((fd = fopen(argv[i++], "r")) == NULL) {
-		    warn(FILE_NOT_READABLE, argv[i - 1]);
-		} else {
-		    cut();
-		    fclose(fd);
+		for (p = *argv + 1; *p; p++) {
+			switch (*p) {
+			case 's': only = 1; continue;
+			case 'i': together = 1; continue;
+			case 'n': continue;
+			case 'b': case 'c': case 'f': case 'd': break;
+			default: usage();
+			}
+			/* The value: the rest of this one, or the next one */
+			value = p[1] ? p + 1 : *++argv;
+			if (value == NULL)
+				usage();
+			if (*p == 'd')
+				delim = *value;
+			else {
+				if (mode)
+					fail("only one list");
+				mode = *p == 'f' ? 'f' : 'c';
+				getlist(value);
+			}
+			break;
 		}
-	    }
 	}
-    } else {
-	fd = stdin;
-	cut();
-    }
-
-    return (exit_status);
+	if (!mode)
+		usage();
+	if (*argv == NULL)
+		one("-");
+	else
+		while (*argv)
+			one(*argv++);
+	fflush(stdout);
+	if (ferror(stdout)) {
+		perror("cut");
+		status = 1;
+	}
+	return status;
 }

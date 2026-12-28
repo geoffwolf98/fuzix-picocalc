@@ -1,0 +1,14 @@
+.TH TIME 1 "PicoCalc" "FUZIX"
+.SH NAME
+time \- how long a command takes
+.SH SYNOPSIS
+.B time
+command [arguments]
+.SH DESCRIPTION
+Runs the command and then prints three times, to a hundredth of a second. real is
+what a clock on the wall says, user what the command itself worked, and sys what the
+system did for it.
+.SH EXAMPLES
+.nf
+time sort /etc/termcap >/dev/null
+.fi

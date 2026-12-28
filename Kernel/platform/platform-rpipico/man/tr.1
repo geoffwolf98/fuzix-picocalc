@@ -7,6 +7,7 @@ tr \- change characters
 .SH DESCRIPTION
 Copies the input to the output, changing each character of string1 to the one
 in the same place in string2. Ranges such as a\-z work.
+So do \\n, \\t, \\101 and [:alpha:], [:digit:], [:space:] and the like.
 .SH OPTIONS
 .TP
 \-d

@@ -3,7 +3,7 @@
 sort \- sort lines
 .SH SYNOPSIS
 .B sort
-[\-mubdfinrc] [\-tx] [\-o file] [+pos1 [\-pos2]] [file...]
+[\-mubdfinrc] [\-s] [\-k n[,m]] [\-tx] [\-T dir] [\-o file] [+pos1 [\-pos2]] [file...]
 .SH DESCRIPTION
 Sorts the lines of all the files together.
 .SH OPTIONS
@@ -34,6 +34,16 @@ fields are separated by x
 .TP
 +n \-m
 sort on fields n up to m, counting from 0
+.TP
+\-k n,m
+sort on fields n to m, counting from 1. n.c starts at character c of the field, and
+letters behind it are options for this key: \-k 2nr,2
+.TP
+\-s
+leave lines with equal keys in their order
+.TP
+\-T dir
+where the files go when it does not fit in memory, otherwise /tmp
 .TP
 \-o file
 write to this file, which can be one of the inputs
