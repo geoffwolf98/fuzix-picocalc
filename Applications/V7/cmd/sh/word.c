@@ -139,7 +139,10 @@ retry:
 	if (peekc) {
 		c = peekc;
 		peekc = 0;
-	} else if ((f = standin, f->fnxt != f->fend)) {
+	} else if ((f = standin, f->fhigh)) {
+		c = f->fhigh;
+		f->fhigh = 0;
+	} else if (f->fnxt != f->fend) {
 		if ((c = *f->fnxt++) == 0) {
 			if (f->feval) {
 				if (estabf(*f->feval++))
@@ -155,6 +158,10 @@ retry:
 		}
 		if (c == NL) {
 			f->flin++;
+		}
+		if ((c & QUOTE) && !f->fcooked) {
+			f->fhigh = c;
+			c = HIGH;
 		}
 	} else if (f->feof || f->fdes < 0) {
 		c = EOF;

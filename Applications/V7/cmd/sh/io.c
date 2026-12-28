@@ -19,6 +19,7 @@ void initf(UFD fd)
 	register FILE f = standin;
 
 	f->fdes = fd;
+	f->fhigh = f->fcooked = 0;
 	f->fsiz = ((flags & (oneflg | ttyflg)) == 0 ? BUFSIZ : 1);
 	f->fnxt = f->fend = f->fbuf;
 	f->feval = 0;
@@ -45,6 +46,7 @@ void push(FILE af)
 	f->fstak = standin;
 	f->feof = 0;
 	f->feval = 0;
+	f->fhigh = f->fcooked = 0;
 	standin = f;
 }
 
@@ -105,6 +107,18 @@ int tmpfil(void)
 	return create(tmpout);
 }
 
+/* Is this line, as it was read, the end of the text? */
+static BOOL sameline(register const char *s, register const char *end)
+{
+	do {
+		if (*s == HIGH)
+			s++;
+		if (*s != *end++)
+			return FALSE;
+	} while (*s++);
+	return TRUE;
+}
+
 /* set by trim */
 BOOL nosubst;
 
@@ -137,9 +151,18 @@ void copy(IOPTR ioparg)
 			}
 			*clinep = 0;
 
-			if (eof || eq(cline, ends))
+			if (eof || sameline(cline, ends))
 				break;
 
+			/* Without subst() nobody else takes them out */
+			if (nosubst) {
+				register CHAR *p;
+				for (p = clinep = cline; *p; p++) {
+					if (*p == HIGH)
+						p++;
+					*clinep++ = *p;
+				}
+			}
 			*clinep++ = NL;
 			write(fd, cline, clinep - cline);
 		}

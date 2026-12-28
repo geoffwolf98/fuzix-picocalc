@@ -90,6 +90,8 @@ struct fileblk {
 	char * fend;
 	char * *feval;
 	FILE fstak;
+	char fhigh;	/* the second half of a HIGH, for readc() */
+	char fcooked;	/* has the HIGHs already */
 	CHAR fbuf[BUFSIZ];
 };
 
@@ -103,6 +105,8 @@ struct filehdr {
 	char * fend;
 	char * *feval;
 	FILE fstak;
+	char fhigh;	/* the second half of a HIGH, for readc() */
+	char fcooked;	/* has the HIGHs already */
 	CHAR _fbuf[1];
 };
 

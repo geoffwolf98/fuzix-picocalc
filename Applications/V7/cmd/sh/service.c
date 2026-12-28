@@ -278,15 +278,20 @@ extern BOOL nosubst;	/* FIXME */
 
 void trim(char *at)
 {
-	register char *p;
+	register char *p, *t;
 	register char c;
 	register char q = 0;
 
-	if ( (p = at) ) {
-		while ( (c = *p) ) {
-			*p++ = c & STRIP;
-			q |= c;
+	if ( (p = t = at) ) {
+		while ( (c = *p++) ) {
+			if (c == HIGH && *p) {
+				*t++ = *p++;
+			} else {
+				*t++ = c & STRIP;
+				q |= c;
+			}
 		}
+		*t = 0;
 	}
 	nosubst = q & QUOTE;
 }
@@ -309,8 +314,8 @@ char **scan(int argn)
 
 	while (argp) {
 		*--comargn = argp->argval;
-		if ( (argp = argp->argnxt) )
-			trim(*comargn);
+		trim(*comargn);
+		argp = argp->argnxt;
 		if (argp == 0 || ((intptr_t)(argp)) & ARGMK) {
 			gsort(comargn, comargm);
 			comargm = comargn;

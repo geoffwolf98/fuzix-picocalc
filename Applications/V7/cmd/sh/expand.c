@@ -59,6 +59,16 @@ int expand(char *as, int rflg)
 	entry.d_name[DIRSIZ - 1] = 0;	/* to end the string */
 #endif
 
+	/* "/usr/"* is not another place than /usr/ */
+	while (*s) {
+		if (*s == HIGH)
+			s++;
+		else if (*s == (char) ('/' | QUOTE))
+			*s = '/';
+		s++;
+	}
+	s = as;
+
 	/* check for meta chars */
 	{
 		register BOOL slash;
@@ -94,6 +104,16 @@ int expand(char *as, int rflg)
 	#else
 		fs = (s == nullstr) ? "." : s;
 	#endif
+
+	/* Without the quotes. It is gone when the stack is used again */
+	{
+		register char *t = locstak();
+		needstak(t, length(fs));
+		t = locstak();
+		movstr(fs, t);
+		trim(t);
+		fs = t;
+	}
 
 	if (stat(fs, &statb) >= 0
 	    && (statb.st_mode & S_IFMT) == S_IFDIR)
@@ -165,8 +185,12 @@ int expand(char *as, int rflg)
 	{
 		register char c;
 		s = as;
-		while ( (c = *s) )
-			*s++ = (c & STRIP ? c : '/');
+		while ( (c = *s) ) {
+			if (c == HIGH && s[1])
+				s += 2;
+			else
+				*s++ = (c & STRIP ? c : '/');
+		}
 	}
 	return count;
 }
@@ -176,27 +200,44 @@ int gmatch(register char *s, register char *p)
 	register int scc;
 	char c;
 
-	if ( (scc = *s++) ) {
-		if ((scc &= STRIP) == 0) {
-			scc = 0200;
-		}
-	}
+	/* s is as it is, p has the quotes */
+	scc = *s++ & 0377;
 	switch (c = *p++) {
+	case HIGH:
+		return (*p && scc == (*p & 0377)) ? gmatch(s, p + 1) : 0;
+
+
 	case '[':
 		{
 			BOOL ok;
 			int lc;
+			BOOL not = 0;
 			ok = 0;
 			lc = 077777;
+			if (*p == '!') {
+				not = 1;
+				p++;
+			}
 			while ( (c = *p++) ) {
 				if (c == ']') {
-					return (ok ? gmatch(s, p) : 0);
-				} else if (c == MINUS) {
-					if (lc <= scc && scc <= (*p++)) {
+					return (scc && !ok == not ? gmatch(s, p) : 0);
+				} else if (c == MINUS && lc != 077777 && *p != ']') {
+					if (*p == HIGH)
+						c = *++p;
+					else
+						c = *p & STRIP;
+					if (*p == 0)
+						return (0);
+					p++;
+					if (lc <= scc && scc <= (c & 0377)) {
 						ok++;
 					}
 				} else {
-					if (scc == (lc = (c & STRIP))) {
+					if (c == HIGH && *p)
+						lc = *p++ & 0377;
+					else
+						lc = c & STRIP;
+					if (scc == lc) {
 						ok++;
 					}
 				}
@@ -215,10 +256,10 @@ int gmatch(register char *s, register char *p)
 		if (*p == 0)
 			return 1;
 		--s;
-		while (*s) {
-			if (gmatch(s++, p))
+		do {
+			if (gmatch(s, p))
 				return 1;
-		}
+		} while (*s++);
 		return 0;
 
 	case 0:
@@ -233,21 +274,26 @@ static void addg(const char *as1, char *as2, const char *as3)
 	register int c;
 
 	s2 = locstak() + BYTESPERWORD;
-	needstak(s2, length(as1) + length(as2) + (as3 ? length(as3) : 0));
+	needstak(s2, length(as1) + 2 * length(as2) + (as3 ? length(as3) : 0));
 
 	s1 = as1;
 	while ( (c = *s1++) ) {
-		if ((c &= STRIP) == 0) {
+		if (c == 0200) {
 			*s2++ = '/';
 			break;
-			;
 		}
 		*s2++ = c;
+		if ((char) c == HIGH && *s1)
+			*s2++ = *s1++;
 	}
+	/* A name can have a * itself */
 	s1 = as2;
-	while ( (*s2 = *s1++) ) {
-		s2++;
+	while ( (c = *s1++) ) {
+		if (c & QUOTE)
+			*s2++ = HIGH;
+		*s2++ = c | QUOTE;
 	}
+	*s2 = 0;
 	if ( (s1 = as3) ) {
 		*s2++ = '/';
 		while ( (*s2++ = *++s1) );

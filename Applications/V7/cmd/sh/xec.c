@@ -373,7 +373,7 @@ int execute(TREPTR argt, int execflg, int *pf1, int *pf2)
 			} else {
 				ARGPTR schain = gchain;
 				gchain = 0;
-				trim((args = scan(getarg(((FORPTR) t)->forlst)))[0]);
+				args = scan(getarg(((FORPTR) t)->forlst));
 				gchain = schain;
 			}
 			loopcnt++;

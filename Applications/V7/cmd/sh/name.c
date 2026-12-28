@@ -125,6 +125,7 @@ int readvar(char **names)
 		c = nextc(0);
 		if ((*names && any(c, ifsnod.namval)) || eolchar(c)) {
 			zerostak();
+			trim(absstak(rel));
 			assign(n, absstak(rel));
 			setstak(rel);
 			if (*names)

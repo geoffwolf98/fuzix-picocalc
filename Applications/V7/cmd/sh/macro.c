@@ -32,6 +32,14 @@ static char *copyto(char endch)
 		error(badsub);
 }
 
+/* What a variable has: characters as they are */
+static void pushval(register char c)
+{
+	if (c & QUOTE)
+		pushstak(HIGH);
+	pushstak(c | quote);
+}
+
 static int skipto(char endch)
 {
 	/* skip chars up to } */
@@ -142,7 +150,7 @@ retry:
 				if (c != '+') {
 					for (;;) {
 						while ( (c = *v++) )
-							pushstak(c | quote);
+							pushval(c);
 
 						if (dolg == 0 || (++dolg > dolc))
 							break;
@@ -157,8 +165,10 @@ retry:
 					failed(id,
 					       *argp ? argp : badparam);
 				} else if (c == '=') {
-					if (n)
+					if (n) {
 						assign(n, argp);
+						trim((char *)n->namval);
+					}
 					else
 						error(badsub);
 				}
@@ -193,6 +203,7 @@ char *macro(char *as)
 
 	push((void *)&fb);/*FIXME*/
 	estabf(as);
+	fb.fcooked = 1;
 	usestak();
 	quote = 0;
 	quoted = 0;
@@ -246,7 +257,8 @@ static void comsubst(void)
 	await(0);
 
 	while (stakbot != staktop) {
-		if ((*--staktop & STRIP) != NL) {
+		if ((*--staktop & STRIP) != NL
+		    || (staktop != stakbot && staktop[-1] == HIGH)) {
 			++staktop;
 			break;
 		}
@@ -264,8 +276,14 @@ void subst(int in, int ot)
 
 	push(&fb);
 	initf(in);
+	fb.fcooked = 1;
 	/* DQUOTE used to stop it from quoting */
-	while ( (c = (getch(DQUOTE) & STRIP)) ) {
+	while ( (c = getch(DQUOTE)) ) {
+		if (c == HIGH) {
+			pushstak(c);
+			c = readc();
+		} else if ((c &= STRIP) == 0)
+			break;
 		pushstak(c);
 		if (--count == 0) {
 			flush(ot);
@@ -278,6 +296,14 @@ void subst(int in, int ot)
 
 static void flush(int ot)
 {
+	register char *p, *q;
+
+	for (p = q = stakbot; p != staktop; p++) {
+		if (*p == HIGH)
+			p++;
+		*q++ = *p;
+	}
+	staktop = q;
 	write(ot, stakbot, staktop - stakbot);
 	if (flags & execpr)
 		write(output, stakbot, staktop - stakbot);
