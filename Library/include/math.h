@@ -16,12 +16,16 @@ extern double asin(double);
 extern double atan(double);
 extern double atan2(double, double);
 extern double atof(const char *);
+extern double acosh(double);
+extern double asinh(double);
+extern double atanh(double);
 extern double cbrt(double);
 extern double ceil(double);
 extern double copysign(double, double);
 extern double cos(double);
 extern double cosh(double);
 extern double erf(double);
+extern double erfc(double);
 extern double exp(double);
 extern double expm1(double);
 extern double fabs(double);
@@ -175,7 +179,7 @@ extern int __signbit(double x);
 #define rint(a)		rintf(a)
 #define round(a)	roundf(a)
 #define scalbln(a,b)	scalblnf(a,b)
-#define scalbn(a,b)	scalblf(a,b)
+#define scalbn(a,b)	scalbnf(a,b)
 #define sin(a)		sinf(a)
 #define sinh(a)		sinhf(a)
 #define sqrt(a)		sqrtf(a)
@@ -220,6 +224,7 @@ extern float copysignf(float, float);
 extern float cosf(float);
 extern float coshf(float);
 extern float erff(float);
+extern float erfcf(float);
 extern float expf(float);
 extern float expm1f(float);
 extern float fabsf(float);
@@ -253,12 +258,13 @@ extern float remainderf(float, float);
 extern float remquof(float, float, int *);
 extern float rintf(float);
 extern float roundf(float);
-extern float scalblf(float, long);
+extern float scalblnf(float, long);
 extern float scalbnf(float, int);
 extern float sinf(float);
 extern float sinhf(float);
 extern float sqrtf(float);
 extern float tanf(float);
+extern float tanhf(float);
 extern float tgammaf(float);
 extern float truncf(float);
 extern float y0f(float);

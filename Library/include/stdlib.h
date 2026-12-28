@@ -68,6 +68,7 @@ extern int mkstemps(char *__template, int __suffix);
 
 #ifndef __HAS_NO_DOUBLES__
 extern double strtod(const char *__nptr, char **__endptr);
+extern float strtof(const char *__nptr, char **__endptr);
 #endif
 
 extern char **environ;

@@ -1,10 +1,14 @@
 #include "libm.h"
 
-#ifndef FORCE_EVAL
+/* libm.h makes FORCE_EVAL out of this */
 void __force_eval(float f)
 {
 }
-#endif
+
+int __signbitf(float x)
+{
+	return __float_bits(x) >> 31;
+}
 
 #if defined(NO_64BIT) && !defined(double)
 
@@ -53,5 +57,11 @@ int __signbit(double x) {
     return hi >> 31;
 }
 
+#elif !defined(double)
+
+int __signbit(double x)
+{
+	return __double_bits(x) >> 63;
+}
 
 #endif
