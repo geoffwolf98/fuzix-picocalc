@@ -5,7 +5,7 @@ src/        BBC BASIC by R. T. Russell, from https://github.com/rtrussell/BBCSDL
 port/       bbcfuzix.c is bbccon.c from there, altered: no threads or signals,
             memory from brk(), and programs can be plain text.
 lib/        some of its libraries, not altered
-examples/   new
+examples/   samples, see the README there: some are by R. T. Russell and Ian Bond
 build.sh    build.sh FOLDER makes FOLDER/bbcbasic
 Tests: Kernel/platform/platform-rpipico/tests/basic/run.sh
 

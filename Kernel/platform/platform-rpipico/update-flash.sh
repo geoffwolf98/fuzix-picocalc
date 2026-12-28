@@ -1128,6 +1128,28 @@ chmod 0644 makeactions
 #chmod 0644 tune.bas
 #bget ../../../Applications/bbcbasic/examples/sieve.bas
 #chmod 0644 sieve.bas
+#bget ../../../Applications/bbcbasic/examples/README
+#chmod 0644 README
+#bget ../../../Applications/bbcbasic/examples/hanoi.bas
+#chmod 0644 hanoi.bas
+#bget ../../../Applications/bbcbasic/examples/saucer.bas
+#chmod 0644 saucer.bas
+#bget ../../../Applications/bbcbasic/examples/illusion.bas
+#chmod 0644 illusion.bas
+#bget ../../../Applications/bbcbasic/examples/squares.bas
+#chmod 0644 squares.bas
+#bget ../../../Applications/bbcbasic/examples/scarab.bas
+#chmod 0644 scarab.bas
+#bget ../../../Applications/bbcbasic/examples/wheel.bas
+#chmod 0644 wheel.bas
+#bget ../../../Applications/bbcbasic/examples/asteroid.bas
+#chmod 0644 asteroid.bas
+#bget ../../../Applications/bbcbasic/examples/bomb.bas
+#chmod 0644 bomb.bas
+#bget ../../../Applications/bbcbasic/examples/patterns.bas
+#chmod 0644 patterns.bas
+#bget ../../../Applications/bbcbasic/examples/starwars.bas
+#chmod 0644 starwars.bas
 #cd /usr/lib
 #cd /usr/lib/trek
 #bget ../../../Applications/games/startrek.doc

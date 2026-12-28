@@ -2,8 +2,9 @@
 cd "$(dirname "$0")" || exit 1
 R=$(cd ../.. && pwd); O=$1; mkdir -p "$O" || exit 1
 CPU="-mcpu=cortex-m33 -mthumb -mfloat-abi=soft"
-CF="$CPU -mword-relocations -std=gnu11 -fno-common -ffunction-sections -fdata-sections -fno-strict-aliasing -fomit-frame-pointer -fno-builtin -w -isystem $R/Library/include -Isrc -Iport -include port.h -DFUZIX -DPICO -DREDUCE_STACK_SIZE"
-c() { o=$1; f=$2; shift 2; arm-none-eabi-gcc $CF "$@" -c $f -o "$O/$o.o" || touch "$O/failed"; }
+CF="$CPU -mword-relocations -std=gnu11 -fno-common -ffunction-sections -fdata-sections -fno-strict-aliasing -fomit-frame-pointer -fno-builtin -Werror=implicit-function-declaration -isystem $R/Library/include -Isrc -Iport -include port.h -DFUZIX -DPICO -DREDUCE_STACK_SIZE"
+# The warnings go to a file, there are many. A function that is not declared is an error
+c() { o=$1; f=$2; shift 2; arm-none-eabi-gcc $CF "$@" -c $f -o "$O/$o.o" 2> "$O/$o.txt" || { cat "$O/$o.txt"; touch "$O/failed"; }; }
 rm -f "$O/failed"
 # Without the inlining a FN takes a third less of the stack
 FAST="-O2 -fno-inline-functions -fno-inline-small-functions -ffast-math -fno-finite-math-only -fno-signed-zeros"

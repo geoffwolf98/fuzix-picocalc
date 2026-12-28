@@ -9,7 +9,7 @@ cp * "$W" && cd "$W" || exit 2
 B=$HERE/../../utils/bbcbasic
 F=; [ "$1" = --flash ] && F=$1
 {
-	for i in files words errors code; do
+	for i in files words errors code sums list; do
 		echo "--- $i"
 		python3 $HERE/../arm/run.py $F $B -quit $i.bas < /dev/null
 	done

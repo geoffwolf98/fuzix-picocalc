@@ -148,7 +148,7 @@ static uint32_t stat_call(char *name, uint8_t *to)
 /* With --tty: a screen of 40 by 26, and a keyboard read with VMIN 0 and VTIME 1.
    A 0 in the input is half a second without a key. Two seconds after the last one
    the program is stopped, if it did not end. */
-static uint32_t nowait, poll, quiet, no_room;
+static uint32_t nowait, poll, quiet, no_room, taken;
 
 static int32_t keyboard(char *to, uint32_t size)
 {
@@ -323,10 +323,20 @@ void svc_c(uint32_t *f)
 			out("}", 1);
 		}
 		break;
+	case 39: /* kill: a signal to itself that it does not take is the end */
+		if (f[0] != 5) { e = 3; break; }
+		if (f[1] && f[1] < 32 && !(taken & 1UL << f[1]))
+			quit('x', 128 + f[1]);
+		r = 0;
+		break;
 	case 47: /* fcntl */
 		if (f[0] == 0 && f[1] == 1)
 			nowait = f[2] & 16;
+		r = 0;
+		break;
 	case 35: /* signal */
+		if (f[0] && f[0] < 32)
+			taken = f[1] ? taken | 1UL << f[0] : taken & ~(1UL << f[0]);
 	case 37: /* pause */
 		r = 0;
 		break;

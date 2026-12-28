@@ -77,7 +77,6 @@
  */
 
 #include <math.h>
-#include <signal.h>
 #include "libm.h"
 
 static const double tiny = 1.0e-300;
@@ -99,10 +98,8 @@ double sqrt(double x)
 	if (ix0 <= 0) {
 		if (((ix0&~sign)|ix1) == 0)
 			return x;  /* sqrt(+-0) = +-0 */
-		if (ix0 < 0) {
-			raise(SIGFPE);
-			return (x-x)/(x-x); /* sqrt(-ve) = sNaN */
-		}
+		if (ix0 < 0)
+			return (x-x)/(x-x); /* sqrt(-ve) = NaN, and the program goes on */
 	}
 	/* normalize x */
 	m = ix0>>20;

@@ -1428,7 +1428,9 @@ static int loadtext (void)
 		line[n + 1] = 0 ;
 		if (((c == EOF) && (n == 0)) || ((where == 1) && (line[0] == '#')))
 			continue ; // the end, or #!/bin/bbcbasic
-		for (p = line, number = 0; (*p >= '0') && (*p <= '9'); p++)
+		// LIST puts blanks before a number
+		for (p = line; *p == ' '; p++) ;
+		for (number = 0; (*p >= '0') && (*p <= '9') && (number <= 65535); p++)
 			number = number * 10 + *p - '0' ;
 		while (*p == ' ') p++ ;
 		*lexan (p, buff, 1) = 0 ;

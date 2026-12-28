@@ -1,0 +1,35 @@
+REM An optical illusion: all the lines are straight
+REM From the examples of BBCSDL by R. T. Russell. Altered for the PicoCalc:
+REM the size of its screen, and a key at the end
+MODE 8 : OFF
+COLOUR 1,144,208,255
+COLOUR 2, 64, 64,255
+COLOUR 3,255,255,255
+GCOL 1
+FOR X% = 46 TO 1126 STEP 216
+  RECTANGLE FILL X%,0,106,1278
+NEXT
+GCOL 2
+FOR Y% = 46 TO 1126 STEP 216
+  RECTANGLE FILL 0,Y%,1278,106
+NEXT
+GCOL 0
+FOR X% = 46 TO 1234 STEP 108
+  FOR Y% = 46 TO 1234 STEP 108
+    MOVE X%-20,Y%:MOVE BY 20,20:PLOT 113,20,-20
+  NEXT
+NEXT X%
+GCOL 3
+FOR R% = 0 TO 11 : Y% = 46 + 108 * R%
+  FOR C% = 0 TO 11 : X% = 46 + 108 * C%
+    IF (C% EOR R% EOR R% DIV 2) AND 1 THEN
+      MOVE X%-20,Y%:MOVE BY 10,10:PLOT 113,10,-10
+      MOVE BY 10,10:PLOT 113,10,-10
+    ELSE
+      MOVE X%,Y%-20:MOVE BY 10,10:PLOT 113,-10,10
+      MOVE BY 10,10:PLOT 113,-10,10
+    ENDIF
+  NEXT
+NEXT R%
+K = GET
+ON
