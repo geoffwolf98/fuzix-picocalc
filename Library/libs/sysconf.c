@@ -13,7 +13,7 @@ long sysconf(int name)
   
   switch(name) {
     case _SC_ARG_MAX:
-      return 512;
+      return 4096;
     case _SC_CHILD_MAX:
       return info.nproc - 1;
     case _SC_HOST_NAME_MAX:

@@ -1,54 +1,41 @@
-/* Copyright (C) 1995,1996 Robert de Bath <rdebath@cix.compulink.co.uk>
- * This file is part of the Linux-8086 C library and is distributed
- * under the GNU Library General Public License.
- */
-#include <string.h>
 #include <stdlib.h>
-#include <malloc.h>
+#include <string.h>
 
-extern char ** environ;
-#define ADD_NUM 4
+/* The list of the environment, when it is one of ours: at first it is on the stack */
+static char **ours;
+static size_t room;
+
+/* "NAME=value" becomes part of the environment as it is */
+int __putenv(char *entry, size_t namelen)
+{
+	char **p, **list;
+	size_t n = 0;
+
+	for (p = environ; p && *p; p++, n++)
+		if (!strncmp(*p, entry, namelen) && (*p)[namelen] == '=') {
+			*p = entry;
+			return 0;
+		}
+	if (environ != ours || n + 2 > room) {
+		list = malloc((n + 8) * sizeof(char *));
+		if (list == NULL)
+			return -1;
+		if (n)
+			memcpy(list, environ, n * sizeof(char *));
+		free(ours);
+		environ = ours = list;
+		room = n + 8;
+	}
+	environ[n] = entry;
+	environ[n + 1] = NULL;
+	return 0;
+}
 
 int putenv(char *var)
 {
-static char ** mall_env;
-static int extras;
-   char **p, **d;
-   char * r;
-   int len;
+	char *p = strchr(var, '=');
 
-   r = strchr(var, '=');
-   if( r == 0 )  len = strlen(var);
-   else          len = r-var;
-
-   for(p=environ; p && *p; p++)
-   {
-      if( memcmp(var, *p, len) == 0 && (*p)[len] == '=' )
-      {
-         while((p[0] = p[1]) != NULL ) p++;
-         extras++;
-         break;
-      }
-   }
-   if( r == 0 ) return 0;
-   if( extras <= 0 )	/* Need more space */
-   {
-      d = malloc((p-environ+1+ADD_NUM)*sizeof(char*));
-      if( d == 0 ) return -1;
-
-      memcpy((void*) d, (void*) environ, (p-environ+1)*sizeof(char*));
-      p = d + (p-environ);
-      extras=ADD_NUM;
-
-      if( mall_env ) free(mall_env);
-      environ = d;
-      mall_env = d;
-   }
-   *p++ = var;
-   *p = '\0';
-   extras--;
-
-   return 0;
+	if (p == NULL)
+		return unsetenv(var);
+	return __putenv(var, p - var);
 }
-
-

@@ -37,6 +37,8 @@ extern long timezone;
 
 extern clock_t clock(void);
 extern time_t mktime(struct tm * __tp);
+extern time_t timegm(struct tm * __tp);
+extern size_t strftime(char *__s, size_t __max, const char *__format, const struct tm *__tp);
 #define difftime(x,y)	((double)((x)-(y)))
 
 

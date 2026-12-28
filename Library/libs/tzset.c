@@ -192,7 +192,7 @@ void tzset(void)
 	parse_dst(p, 1);
 }
 
-/* Convert the week/day rule into a day of month for this year
+/* Convert the week/day rule into a day of this month
 
    It's a bit odd as the meaning is:
            nth: 1		First day 'd' in the month
@@ -200,103 +200,56 @@ void tzset(void)
            nth: 5		Last day 'd' in the month
  */
 
-static uint8_t do_find_day(struct tm *tm, uint_fast8_t nth, uint_fast8_t d, uint_fast8_t leap)
+static int find_day(struct tm *tm, uint_fast8_t nth, uint_fast8_t d)
 {
         extern const uint8_t __mon_lengths[2][12];
-        /* Note mday is 1 based wday is 0 based */
-        /* Find the day number of the 1st */
-        int_fast8_t sday = tm->tm_mday - tm->tm_wday;
-        /* nth == 1 means 'first occurence of' */
-        if (sday < 0 && nth == 1)
-                sday += 7;
-        else
-                sday %= 7;
-        sday += d;
-        /* We now have the day of month of the first instance */
-        sday += 7 * (nth - 1);
-        /* But are we beyond the end of month ? If so handle the nth 5
-           case and report the last actual occurrence */
-        if (sday >= __mon_lengths[leap][tm->tm_mon])
-                sday -= 7;
-        return sday;
+        /* What day of the week was the 1st ? */
+        int first = (tm->tm_wday - (tm->tm_mday - 1) % 7 + 7) % 7;
+        int day = 1 + (d - first + 7) % 7 + 7 * (nth - 1);
+
+        if (day > __mon_lengths[__isleap(1900 + tm->tm_year)][tm->tm_mon])
+                day -= 7;
+        return day;
 }
 
-static void convert_dow(struct tm *tm)
+/* Is it past change n (0 is to summer time) of this year ? */
+static uint_fast8_t past(struct tm *tm, int32_t secs, uint_fast8_t n)
 {
-        uint_fast8_t leap = __isleap(1900+tm->tm_year);
-        dsday[0] = do_find_day(tm, dswom[0], dsdow[0], leap);
-        dsday[1] = do_find_day(tm, dswom[1], dsdow[1], leap);
+	int now = tm->tm_yday, day = dsday[n];
+
+	/* secs is winter time, but the end is given in summer time */
+	if (n)
+		secs += dstzone - timezone;
+	if (dsmode == 3) {
+		if (tm->tm_mon != dsmon[n])
+			return tm->tm_mon > dsmon[n];
+		now = tm->tm_mday;
+		day = find_day(tm, dswom[n], dsdow[n]);
+	}
+	/* Days 1-365, don't count Feb 29th on leap year */
+	if (dsmode == 2 && (now < 31 + 28 || !__isleap(tm->tm_year + 1900)))
+		now++;
+	return now > day || (now == day && secs >= dstime[n]);
 }
-        
+
 /*
  *	tm is the time structure parsed assuming no local time. secs is
  *	the number of seconds of the day that have passed.
  *
- *	We return 0 if it's not summer time, 1 if it is, -1 if we don't know
+ *	We return 0 if it's not summer time, 1 if it is
  */
 static int8_t calc_is_dst(struct tm *tm, uint32_t secs)
 {
-	uint16_t yday = tm->tm_yday;
-	uint_fast8_t south = 0;
-	
-	switch(dsmode) {
-	default:
-	case 0:
-		return 0;
-	case 2:
-		/* Days 1-365, don't count Feb 29th on leap year. We are
-		   0 based at the moment. Add 1 if it's before the 29th
-		   or not a leap year, then do the normal math */
-		if (yday < 30 + 28 || !__isleap(tm->tm_year + 1900))
-			yday++;
-		/* Fall through */
-	case 1:
-		/* Southern hemisphere ? */
-		if (dsday[0] > dsday[1])
-		        south = 1;
-        	if (yday > dsday[0] && yday < dsday[1])
-			return !south;
-		if (yday < dsday[1] || yday > dsday[0])
-			return south;
+	uint_fast8_t on, off;
 
-                /* Right day not late enough */
-                if (yday == dsday[0]) {
-                        if (secs >= dstime[0])
-                                return !south;
-                        return south;
-                }
-                /* Right day, early enough */
-                if (secs < dstime[1])
-                        return !south;
-		return south;
-	/* We don't yet support the complex format */
-	case 3:
-	        /* No timezone has two changes in the same month so we can
-	           get the direction more simply */
-	        if (dsmon[0] > dsmon[1])
-	                south = 1;
-                /* Can we tell by the month ? */
-                if (tm->tm_mon < dsmon[0] || tm->tm_mon > dsmon[1])
-                        return south;
-                if (tm->tm_mon > dsmon[0] && tm->tm_mon < dsmon[1])
-                        return !south;
-                /* We are in the month it changes. Figure out the dates */
-                convert_dow(tm);
-                /* Now we have a day of month for this month to work with */
-                if (tm->tm_mday < dsday[0] || tm->tm_mday > dsday[1])
-                        return south;
-                if (tm->tm_mday > dsday[0] && tm->tm_mday < dsday[1])
-                        return !south;
-                /* Ok so we are on one of the change days */
-                if (tm->tm_mday == dsday[0]) {
-                        if (secs >= dstime[0])
-                                return !south;
-                        return south;
-                }
-                if (secs >= dstime[1])
-                        return south;
-		return !south;
-	}
+	if (dsmode == 0)
+		return 0;
+	on = past(tm, secs, 0);
+	off = past(tm, secs, 1);
+	/* In the southern hemisphere the year starts in summer time */
+	if (dsmode == 3 ? dsmon[0] > dsmon[1] : dsday[0] > dsday[1])
+		return on || !off;
+	return on && !off;
 }
 
 int32_t __is_dst(struct tm *tm, uint32_t secs)

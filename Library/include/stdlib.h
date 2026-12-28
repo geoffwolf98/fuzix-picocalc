@@ -67,15 +67,21 @@ extern int mkstemp(char *__template);
 extern int mkstemps(char *__template, int __suffix);
 
 #ifndef __HAS_NO_DOUBLES__
+#ifdef __SIZEOF_LONG_LONG__
+extern long long strtoll(const char *__nptr, char **__endptr, int __base);
+extern unsigned long long strtoull(const char *__nptr, char **__endptr, int __base);
+#endif
+
 extern double strtod(const char *__nptr, char **__endptr);
 extern float strtof(const char *__nptr, char **__endptr);
 #endif
 
 extern char **environ;
-extern char *getenv(char *__name);
+extern char *getenv(const char *__name);
 extern int putenv(char *__name);
-extern int setenv(char *__name, char *__value, int __overwrite);
-extern void unsetenv(char *__name);
+extern int setenv(const char *__name, const char *__value, int __overwrite);
+extern int unsetenv(const char *__name);
+extern int clearenv(void);
 
 /* FIXME: atexit_t doesn't appear to be a standard type so should __atexit_t ?? */
 typedef void (*atexit_t)(void);
@@ -103,12 +109,15 @@ extern char **_argv;
 
 extern int getloadavg(unsigned int __loadavg[], int __nelem);
 
+extern long a64l(const char *__str64);
+extern char *l64a(long __value);
+
 extern double drand48(void);
 extern double erand48(unsigned short __xsubi[3]);
-extern unsigned long jrand48(unsigned short __xsubi[3]);
+extern long jrand48(unsigned short __xsubi[3]);
 extern void lcong48(unsigned short __param[7]);
 extern long lrand48(void);
-extern unsigned long mrand48(void);
+extern long mrand48(void);
 extern long nrand48(unsigned short __xsubi[3]);
 extern unsigned short *seed48(unsigned short __seed16v[3]);
 extern void srand48(long __sedval);

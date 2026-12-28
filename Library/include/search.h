@@ -15,9 +15,7 @@ typedef int (*__compar_fn_t)(__ptr_t, __ptr_t);
 typedef struct entry { char *key; char *data; } ENTRY;
 typedef enum { FIND, ENTER } ACTION;
 
-/* Some of our compilers can't do struct arguments at all */
-extern ENTRY * __hsearch(ENTRY *__item, ACTION __action);
-#define hsearch(a,b,c)	__hsearch(&(a),(b),(c))
+extern ENTRY * hsearch(ENTRY __item, ACTION __action);
 extern int     hcreate(unsigned __nel);
 extern void    hdestroy(void);
 
@@ -45,12 +43,10 @@ typedef void (*__action_fn_t)(void *__nodep, VISIT __value, int __level);
 extern void twalk(void * __root, __action_fn_t action);
 
 
-extern void * lfind(void * __key, void * __base,
-			 size_t * __nmemb, size_t __size,
-			 __compar_fn_t __compar);
+extern void insque(void * __element, void * __after);
+extern void remque(void * __element);
 
-extern void * lsearch(void * __key, void * __base,
-			 size_t * __nmemb, size_t __size,
-			 __compar_fn_t __compar);
+/* lfind and lsearch are in stdlib.h */
+#include <stdlib.h>
 
 #endif /* search.h */

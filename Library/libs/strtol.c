@@ -1,125 +1,87 @@
 /*
- * Largely rewritten 2020 Alan Cox from the old ELKS code in order to address
- * the incorrect behaviour of the ELKS one
- *
- * --------------------------------------------------------------------------
- *
- * strtol.c - This file is part of the libc-8086 package for ELKS,
- * Copyright (C) 1995, 1996 Nat Friedman <ndf@linux.mit.edu>.
- * 
- *  This library is free software; you can redistribute it and/or
- *  modify it under the terms of the GNU Library General Public
- *  License as published by the Free Software Foundation; either
- *  version 2 of the License, or (at your option) any later version.
- *
- *  This library is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- *  Library General Public License for more details.
- *
- *  You should have received a copy of the GNU Library General Public
- *  License along with this library; if not, write to the Free
- *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
+ *	Text to a whole number. strtoll.c makes the long long ones of this.
  */
 
 #include <ctype.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <errno.h>
 #include <limits.h>
 
-static unsigned long do_conv(const char *nptr, char **endptr, int base, int uns)
-{
-	unsigned long int number = 0;
-	unsigned long int newv;
-	uint8_t negative = 0;
-	uint8_t overflow = 0;
+#ifndef NUM
+#define NUM	long
+#define STRTOL	strtol
+#define STRTOUL	strtoul
+#endif
 
-	/* Sanity check the arguments */
+typedef unsigned NUM num_t;
+
+static num_t do_conv(const char *nptr, char **endptr, int base, int is_signed)
+{
+	const char *p = nptr;
+	const num_t top = (num_t)-1;
+	num_t number = 0, limit;
+	uint8_t negative = 0, overflow = 0, some = 0;
+
+	if (endptr != NULL)
+		*endptr = (char *)nptr;
 	if (base == 1 || base > 36 || base < 0) {
 		errno = EINVAL;
-		goto done;
+		return 0;
 	}
+	while (isspace((unsigned char)*p))
+		p++;
+	if (*p == '-' || *p == '+')
+		negative = *p++ == '-';
 
-	/* advance beyond any leading whitespace */
-	while (isspace(*nptr))
-		nptr++;
-
-	/* check for optional '+' or '-' */
-	if (*nptr == '-') {
-		negative = 1;
-		nptr++;
-	} else if (*nptr == '+')
-		nptr++;
-
-	/* The rules are a bit odd
-	   base = 0 means 0x is hex 0nnn is octal
-	   base = 16 means 0x is allowed but does nothing */
-	if (*nptr == '0') {
-		if ((base == 0 || base == 16) && (nptr[1] == 'X' || nptr[1] == 'x')) {
-			base = 16;
-			nptr += 2;
-		}
-		if (base == 0) {
-			base = 8;
-			nptr++;
-		}
+	/* base = 0 means 0x is hex and 0nnn is octal, base = 16 means that a 0x is
+	   allowed. Without a digit after it the 0 is all there is */
+	if ((base == 0 || base == 16) && *p == '0' && (p[1] == 'x' || p[1] == 'X') &&
+	    isxdigit((unsigned char)p[2])) {
+		base = 16;
+		p += 2;
 	}
-	/* If base is still 0 (it was 0 to begin with and the string didn't begin
-	   with "0"), then we are supposed to assume that it's base 10 */
 	if (base == 0)
-		base = 10;
+		base = *p == '0' ? 8 : 10;
 
-	/* Now walk through the characters converting */
-	while (isascii(*nptr) && isalnum(*nptr)) {
-		uint8_t ch = toupper(*nptr);
-		ch -= (ch <= '9' ? '0' : 'A' - 10);
-		if (ch > base)
+	for (;; p++) {
+		uint8_t ch = *p;
+
+		if (ch >= '0' && ch <= '9')
+			ch -= '0';
+		else if (isascii(ch) && isalpha(ch))
+			ch = toupper(ch) - 'A' + 10;
+		else
 			break;
-		/* Check for unsigned overflow */
-		newv = (number * base) + ch;
-		if (newv < number)
+		if (ch >= base)
+			break;
+		some = 1;
+		if (number > (top - ch) / base)
 			overflow = 1;
-		number = newv; 
-		nptr++;
+		number = number * base + ch;
 	}
-done:
-	/* Some code is simply _impossible_ to write with -Wcast-qual .. :-\ */
-	if (endptr != NULL)
-		*endptr = (char *) nptr;
-	/* If we overflowed then return the right code */
-	if (overflow) {
+	if (endptr != NULL && some)
+		*endptr = (char *)p;
+
+	if (is_signed) {
+		limit = top / 2 + negative;
+		if (overflow || number > limit) {
+			errno = ERANGE;
+			return limit;		/* the lowest one is its own negative */
+		}
+	} else if (overflow) {
 		errno = ERANGE;
-		if (uns)
-			return ULONG_MAX;
-		if (negative)
-			return LONG_MIN;
-		return LONG_MAX;
+		return top;
 	}
-	/* For signed cases check that even if we didn't unsigned overflow
-	   our final return will not break */
-	if (!uns) {
-		if (number == LONG_MIN && negative) {
-			errno = ERANGE;
-			return LONG_MIN;
-		}
-		if (number > LONG_MAX) {
-			errno = ERANGE;
-			number = LONG_MAX;
-		}
-	}
-	/* All done */
 	return negative ? -number : number;
 }
 
-long strtol(const char *nptr, char **endptr, int base)
+NUM STRTOL(const char *nptr, char **endptr, int base)
 {
-	return (long)do_conv(nptr, endptr, base, 1);
+	return (NUM)do_conv(nptr, endptr, base, 1);
 }
 
-unsigned long strtoul(const char *nptr, char **endptr, int base)
+unsigned NUM STRTOUL(const char *nptr, char **endptr, int base)
 {
 	return do_conv(nptr, endptr, base, 0);
 }
-
-

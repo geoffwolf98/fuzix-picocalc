@@ -24,7 +24,7 @@ node;
 void *tsearch(void *key, void **_rootp, __compar_fn_t compar)
 /* find or insert datum into search tree */
 {
-node **rootp = _rootp;
+node **rootp = (node **)_rootp;
     node *q;
 
     if (rootp == NULL)
@@ -49,10 +49,24 @@ node **rootp = _rootp;
     return (q);
 }
 
+void *tfind(void *key, void **_rootp, __compar_fn_t compar)
+/* find datum in search tree */
+{
+    node *p;
+    int r;
+
+    if (_rootp == NULL)
+	return NULL;
+    for (p = *_rootp; p != NULL; p = r < 0 ? p->left : p->right)
+	if ((r = (*compar)(key, p->key)) == 0)
+	    break;
+    return p;
+}
+
 void *tdelete(void *key, void **_rootp, __compar_fn_t compar)
 /* delete node with given key */
 {
-node **rootp = _rootp;
+node **rootp = (node **)_rootp;
     node *p;
     node *q;
     node *r;

@@ -23,7 +23,10 @@ char *asctime_r(struct tm *ptm, char *buffer)
 	if ((ptm->tm_mon >= 0) && (ptm->tm_mon <= 11))
 		memcpy(buffer + 4, mons + 3 * (ptm->tm_mon), 3);
 	year = ptm->tm_year + 1900;
-	hit(buffer + 8, ptm->tm_mday / 10);
+	if (ptm->tm_mday >= 10)
+		hit(buffer + 8, ptm->tm_mday / 10);
+	else
+		buffer[8] = ' ';
 	hit(buffer + 9, ptm->tm_mday);
 	hit(buffer + 11, ptm->tm_hour / 10);
 	hit(buffer + 12, ptm->tm_hour);

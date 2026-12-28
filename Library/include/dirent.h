@@ -62,9 +62,10 @@ extern off_t telldir(DIR *__dirp);
    sorted using qsort with CMP, and collected in a malloc'd array in
    *NAMELIST.  Returns the number of entries selected, or -1 on error.
  */
-extern int scandir(char *__dir,
+extern int scandir(const char *__dir,
 			 struct dirent ***__namelist,
 			 __dir_select_fn_t __select,
 			 __dir_compar_fn_t __compar);
+extern int alphasort(struct dirent **__d1, struct dirent **__d2);
 
 #endif /* dirent.h  */

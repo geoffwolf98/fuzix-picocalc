@@ -1,5 +1,5 @@
 /*
- *	Print a double as %e, %f or %g (or %E, %G), for vfprintf.c.
+ *	Print a double as %e, %f, %g or %a (or %E, %G, %A), for vfprintf.c.
  *
  *	The value is made into an exact decimal number, 9 digits to a word, and
  *	then rounded once, so all the digits asked for are right.
@@ -88,7 +88,46 @@ static void rounded(uint32_t *a, int e)
 	}
 }
 
-void _fnum(double val, char fmt, int prec, char *p)
+/* m times 2^e in hex: 0x1.8p+1. It has the first bit in place 52 */
+static void hex(uint64_t m, int e, int prec, int alt, char up, char *p)
+{
+	int d, i;
+
+	*p++ = '0';
+	*p++ = 'x' - up;
+	while (m && !(m >> 52)) {
+		m <<= 1;
+		e--;
+	}
+	e = m ? e + 52 : 0;
+	if (prec >= 0 && prec < 13) {
+		uint64_t unit = 1ULL << (52 - 4 * prec), over = m & (unit - 1);
+
+		m -= over;
+		if (over > unit / 2 || (over == unit / 2 && ((m / unit) & 1)))
+			m += unit;
+	}
+	*p++ = '0' + (int)(m >> 52);
+	m &= 0xFFFFFFFFFFFFFULL;
+	if (m || prec > 0 || alt)
+		*p++ = '.';
+	for (i = 0; prec < 0 ? m != 0 : i < prec; i++) {
+		d = m >> 48;
+		m = m << 4 & 0xFFFFFFFFFFFFFULL;
+		*p++ = d < 10 ? '0' + d : 'a' - up + d - 10;
+	}
+	*p++ = 'p' - up;
+	*p++ = e < 0 ? '-' : '+';
+	if (e < 0)
+		e = -e;
+	for (i = 1000; i; i /= 10)
+		if (e >= i || i == 1)
+			*p++ = '0' + e / i % 10;
+	*p = 0;
+}
+
+/* alt: with a point also if nothing is behind it, and %g keeps its zeros */
+void _fnum(double val, char fmt, int prec, int alt, char *p)
 {
 	uint32_t a[WORDS], carry;
 	union { double d; uint64_t u; } v;
@@ -103,14 +142,15 @@ void _fnum(double val, char fmt, int prec, char *p)
 	m = v.u & 0xFFFFFFFFFFFFFULL;
 	if (e == 0x7FF) {
 		strcpy(p, m ? "nan" : "inf");
+		if (fmt < 'a')
+			for (; *p; p++)
+				*p += 'A' - 'a';
 		return;
 	}
-	if (fmt == 'E' || fmt == 'G') {
+	if (fmt < 'a') {
 		big = 1;
 		fmt += 'a' - 'A';
 	}
-	if (prec < 0)
-		prec = 6;
 	if (prec > MAXPREC)
 		prec = MAXPREC;
 
@@ -120,6 +160,12 @@ void _fnum(double val, char fmt, int prec, char *p)
 	else
 		e = 1;
 	e -= 1075;
+	if (fmt == 'a') {
+		hex(m, e, prec, alt, big ? 'a' - 'A' : 0, p);
+		return;
+	}
+	if (prec < 0)
+		prec = 6;
 	memset(a, 0, sizeof(a));
 	a[INTS - 1] = m % BASE;
 	a[INTS - 2] = m / BASE;
@@ -164,7 +210,7 @@ void _fnum(double val, char fmt, int prec, char *p)
 		x = first(a);
 	}
 	/* No zeros on the end with %g */
-	if (isg)
+	if (isg && !alt)
 		while (prec > 0 && !digit(a, (sci ? x : 0) - prec))
 			prec--;
 
@@ -172,7 +218,7 @@ void _fnum(double val, char fmt, int prec, char *p)
 	last = (sci ? x : 0) - prec;
 	for (; i >= last; i--) {
 		*p++ = '0' + digit(a, i);
-		if (i == (sci ? x : 0) && prec)
+		if (i == (sci ? x : 0) && (prec || alt))
 			*p++ = '.';
 	}
 	if (sci) {

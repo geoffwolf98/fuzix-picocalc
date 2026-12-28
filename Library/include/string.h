@@ -26,7 +26,8 @@ extern char *strchr(const char *__s, int __c);
 extern char *strrchr(const char *__s , int __c);
 extern char *strdup(const char *__s);
 /* FIXME: missing but in POSIX */
-extern char *strndup(const char *__s, int __n);
+extern void *memmem(const void *__hay, size_t __len, const void *__needle, size_t __n);
+extern char *strndup(const char *__s, size_t __n);
 
 /* Basic mem functions */
 extern void *memcpy(void *__dest, const void *__src, size_t __n);

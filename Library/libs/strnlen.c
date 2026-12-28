@@ -1,8 +1,10 @@
 #include <string.h>
 
-size_t strnlen(const char *t, size_t n)
+size_t strnlen(const char *s, size_t max)
 {
-	size_t ct = 0;
-	while (*t++ && ct++ < n);
-	return ct;
+	size_t n = 0;
+
+	while (n < max && s[n])
+		n++;
+	return n;
 }

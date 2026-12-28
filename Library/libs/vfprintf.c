@@ -15,7 +15,7 @@
 #include "printf.h"
 
 #ifdef BUILD_LIBM
-extern void _fnum(double val, char fmt, int prec, char *ptmp);
+extern void _fnum(double val, char fmt, int prec, int alt, char *ptmp);
 #endif
 
 /* The largest numbers there are */
@@ -296,7 +296,9 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 				goto printit;
 
 #ifdef BUILD_LIBM
-			case 'e':	/* float */
+			case 'a':	/* float */
+			case 'A':
+			case 'e':
 			case 'f':
 			case 'g':
 			case 'E':
@@ -304,12 +306,19 @@ int _vfnprintf(FILE * op, size_t maxlen, const char *fmt, va_list ap)
 			case 'G':
 				ptmp = tmp;
 				_fnum(va_arg(ap, double),
-				      *fmt == 'F' ? 'f' : *fmt, preci, ptmp);
+				      *fmt, preci, hash, ptmp);
 				if (*ptmp == '-')
 					sign = *ptmp++;
 				if (sign) {
 					prefix[0] = sign;
 					prefix[1] = 0;
+				}
+				/* Zeros go behind the 0x */
+				if (*ptmp == '0' && (ptmp[1] | 32) == 'x') {
+					i = strlen(prefix);
+					prefix[i++] = *ptmp++;
+					prefix[i++] = *ptmp++;
+					prefix[i] = 0;
 				}
 				len = strlen(ptmp);
 				/* Not in front of inf and nan */

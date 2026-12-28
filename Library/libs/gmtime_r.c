@@ -54,7 +54,12 @@ static void __tm_conv(struct tm *tmbuf, time_t * pt)
 	days = *pt / SECS_PER_DAY;
 	rem = *pt % SECS_PER_DAY;
 
+	if (rem < 0) {		/* before 1970 */
+		rem += SECS_PER_DAY;
+		days--;
+	}
 	__compute_tm(tmbuf, days, rem);
+	tmbuf->tm_isdst = 0;
 }
 
 
