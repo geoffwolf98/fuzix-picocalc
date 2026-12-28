@@ -106,7 +106,7 @@ static const struct check commands[] = {
 	{"printf 'AB\\n' | hd | head -1 | cut -c1-18", "00000000  41 42 0a\n"},
 	{"seq 3 | xxd -p | xxd -r -p", "1\n2\n3\n"},
 	{"nice -n 3 nice", "3\n"},
-	{"timeout 1 sleep 9; test $? -ne 0 && echo stopped", "stopped\n"},
+	{"(timeout 1 sleep 9; test $? -ne 0 && echo stopped) 2>/dev/null", "stopped\n"},
 	{"awk 'BEGIN { x = sqrt(-1); print \"goes on\" }'", "goes on\n"},
 	{"awk 'BEGIN { printf \"%.3f %5s|%g\\n\", sqrt(2), \"ab\", 2^40 }'", "1.414    ab|1.09951e+12\n"},
 	{"echo a-b | tr - _", "a_b\n"},
