@@ -234,7 +234,7 @@ them, and `frotz zork1` plays one. No stories come with it.
 
 ## Limits
 
-- A program can use up to 320 KB when swap is in the PSRAM, but only 4 KB of it is
+- A program can use up to 368 KB when swap is in the PSRAM, but only 4 KB of it is
   stack. With swap on a disk it is 64 KB.
 - A program that crashes is stopped, and the rest carries on: it can reach only its
   own memory, and read the flash. The screen then says what it did, for example
@@ -287,6 +287,9 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `ssh` and `sshd` are [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html)
   by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and
   others. See [its licence](Applications/ssh/LICENSE).
+- `awk`, `adduser`, `addgroup`, `deluser` and `delgroup` are from
+  [BusyBox](https://busybox.net) by Erik Andersen, Denys Vlasenko and others, GNU General
+  Public License 2.
 - `bbcbasic` is [BBC BASIC](https://github.com/rtrussell/BBCSDL) by R. T. Russell. See
   [its licence](Applications/bbcbasic/LICENSE).
 - `frotz` is [Frotz](https://gitlab.com/DavidGriffith/frotz) by Stefan Jokisch, David

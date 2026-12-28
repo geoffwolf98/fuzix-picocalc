@@ -1,0 +1,65 @@
+.TH ADDUSER 1 "PicoCalc" "FUZIX"
+.SH NAME
+adduser, addgroup, deluser, delgroup \- add and remove users and groups
+.SH SYNOPSIS
+.B adduser
+[\-h home] [\-g name] [\-s shell] [\-G group] [\-u number] [\-DHS] user
+.br
+.B addgroup
+[\-g number] [\-S] group
+.br
+.B addgroup
+user group
+.br
+.B deluser
+[\-\-remove\-home] user
+.br
+.B delgroup
+[user] group
+.SH DESCRIPTION
+Only root can use these. adduser makes the account, a group of the same name and
+the folder /home/user, and then asks for a password. Until there is one, nobody can
+log in with a password.
+.PP
+With a user and a group, addgroup puts the user in the group and delgroup takes
+the user out.
+.TP
+\-h home
+another folder than /home/user
+.TP
+\-g name
+the full name (for addgroup: the number of the group)
+.TP
+\-s shell
+otherwise the same as root has
+.TP
+\-G group
+this group and not one of its own
+.TP
+\-u number
+the number of the user, otherwise the first free one from 1000
+.TP
+\-D
+do not ask for a password
+.TP
+\-H
+do not make the folder
+.TP
+\-S
+an account for a program, with a number from 101 and no shell
+.TP
+\-\-remove\-home
+delete the folder too, if it is one in /home
+.PP
+To change an account later, edit /etc/passwd with vi. The file as it was before the
+last change is /etc/passwd\-, and the same for /etc/group.
+.SH EXAMPLES
+.nf
+adduser ann
+addgroup ann games
+deluser \-\-remove\-home ann
+.fi
+.SH SEE ALSO
+passwd(1), su(1), id(1)
+.SH AUTHOR
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

@@ -22,10 +22,10 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz wget cc-build/files
+all: $(UTILSBIN) vi awk/awk adduser ssh sshd scp bbcbasic lua python frotz wget cc-build/files
 
 # All of them again when the library has changed
-$(UTILSBIN) vi awk/awk ssh sshd scp bbcbasic lua python frotz wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
+$(UTILSBIN) vi awk/awk adduser ssh sshd scp bbcbasic lua python frotz wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -108,6 +108,16 @@ awk/awk: $(AWKOBJ)
 		{ echo "awk_more_stack is not at the end"; rm $@; exit 1; }
 	$(STRIP) $(STRIP_OPT) $@
 
+# adduser, addgroup, deluser and delgroup, from BusyBox: one program
+USERSOBJ = $(patsubst %.c,%.o,$(wildcard users/*.c))
+
+$(USERSOBJ): %.o: %.c users/libbb.h
+	$(CC) $(CFLAGS) $(CCOPTS) -w -Iusers -c -o $@ $<
+
+adduser: $(USERSOBJ)
+	$(LINKER) $(CRT0) $(filter %.o,$^) -o $@ --gc-sections $(LINKER_OPT) $(LINKER_TAIL)
+	$(STRIP) $(STRIP_OPT) $@
+
 vi-%.o: $(LEVEE)/%.c $(LEVEE)/levee.h
 	$(CC) $(CFLAGS) $(CCOPTS) -c -DVT52=0 -DANSI=1 -DWINSIZE=1 -DGROW=8192 -o $@ $<
 
@@ -117,7 +127,7 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o *.relocs awk/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o ssh sshd scp bbcbasic lua python frotz wget
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o adduser users/*.o ssh sshd scp bbcbasic lua python frotz wget
 	rm -rf wget-build ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
 
 cardcheck: fatimg.o

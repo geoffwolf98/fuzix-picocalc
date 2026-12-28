@@ -32,6 +32,7 @@
 /utils/picokeys
 /utils/memhog
 /utils/awk/awk
+/utils/adduser
 /utils/ssh
 /utils/sshd
 /utils/scp
