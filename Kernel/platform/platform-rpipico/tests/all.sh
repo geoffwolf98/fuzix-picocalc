@@ -44,6 +44,7 @@ one sftp sh sftp/run.sh &
 one signals sh signals/run.sh &
 one c-library sh libc/run.sh &
 one maths libc/maths.py &
+one mkdir sh mkdir/run.sh &
 one basic sh basic/run.sh &
 one drawing sh graph/run.sh &
 one sound sh sound/run.sh &
