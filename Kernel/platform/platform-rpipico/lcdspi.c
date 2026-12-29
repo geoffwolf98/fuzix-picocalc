@@ -987,17 +987,15 @@ int lcd_set_columns(uint8_t devn, int cols) {
 
 int  lcd_getc(uint8_t devn){
     //i2c keyboard
-    static uint8_t pending = 0;
+    static const char *pending = "";
     int c;
 
     if (devn != lcd_shown())
         return -1;
     scr = shown;
     cursor_tick();
-    if (pending) {
-        c = pending;
-        pending = 0;
-        return c;
+    if (*pending) {
+        return *pending++;
     }
     c = read_i2c_kbd();
     if (c < 0)
@@ -1009,26 +1007,37 @@ int  lcd_getc(uint8_t devn){
         lcd_show(c & 0x0F);
         return -1;
     }
-    // Shift+Up and Shift+Down scroll. The keyboard may turn them into page up and down.
+    // Shift+Up and Shift+Down scroll, or are page up and down for the program, as a PC
+    // sends them. The keyboard may turn them into page up and down by itself.
     if (c == 0xD6 || (c == 0xB5 && i2c_kbd_shift)) {
+#ifdef CONFIG_SCROLLBACK
         sb_scroll(TERM_ROWS / 2);
         return -1;
+#else
+        pending = "[5~";
+        return 0x1B;
+#endif
     }
     if (c == 0xD7 || (c == 0xB6 && i2c_kbd_shift)) {
+#ifdef CONFIG_SCROLLBACK
         sb_scroll(-TERM_ROWS / 2);
         return -1;
+#else
+        pending = "[6~";
+        return 0x1B;
+#endif
     }
     sb_scroll(-SB_LINES);
     // Cursor keys as sent by a VT52, which is what TERM is set to
     switch (c) {
         case 0xB1: return 0x1B;           // Esc
-        case 0xB5: pending = 'A'; break;  // up
-        case 0xB6: pending = 'B'; break;  // down
-        case 0xB7: pending = 'C'; break;  // right
-        case 0xB4: pending = 'D'; break;  // left
-        case 0xD2: pending = 'H'; break;  // home
-        case 0xD5: pending = 'N'; break;  // end, as rl_edit() expects it
-        case 0xD4: pending = 'M'; break;  // delete, likewise
+        case 0xB5: pending = "A"; break;  // up
+        case 0xB6: pending = "B"; break;  // down
+        case 0xB7: pending = "C"; break;  // right
+        case 0xB4: pending = "D"; break;  // left
+        case 0xD2: pending = "H"; break;  // home
+        case 0xD5: pending = "N"; break;  // end, as rl_edit() expects it
+        case 0xD4: pending = "M"; break;  // delete, likewise
         default: return c;
     }
     return 0x1B;

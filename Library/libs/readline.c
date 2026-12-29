@@ -415,15 +415,32 @@ int rl_edit_timeout(int fd, int ofd, const char *prompt,
                 insert(c);
                 continue;
             } else if (esc) {
-                if (c == '[')
+                /* A PC sends ESC [ A or ESC O A, and ESC [ 3 ~ with the number of a key */
+                if (esc == 1 && (c == '[' || c == 'O')) {
+                    esc = 2;
                     continue;
+                }
+                if (esc > 1 && ((c >= '0' && c <= '9') || c == ';')) {
+                    esc = esc == 2 && c != ';' ? c : 255;
+                    continue;
+                }
+                if (c == '~' && esc > 1) {
+                    if (esc == '3')
+                        c = 'M';
+                    else if (esc == '1' || esc == '7')
+                        c = 'H';
+                    else if (esc == '4' || esc == '8')
+                        c = 'N';
+                }
                 esc = 0;
+                if (c == '~')		/* page up and others: nothing */
+                    continue;
                 if (c == 'M') {		/* Delete key, never EOF */
                     if (rl_cursor == rl_end)
                         continue;
                     c = CTRL('D');
                 } else if (c >= 'A' && c <= 'N')
-                    c = CTRL("PNFB   A     E"[c - 'A']);
+                    c = CTRL("PNFB E A     E"[c - 'A']);
             }
             else if (c == '\n')
                 break;

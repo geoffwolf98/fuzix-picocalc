@@ -6,6 +6,7 @@ static const char text[] =
 "Special keys on the PicoCalc's own keyboard\n"
 "\n"
 "Ctrl+F1, Ctrl+F2      first or second screen\n"
+"Shift+Up, Shift+Down  page up and down in less and vi\n"
 "Ctrl+C                stop the program\n"
 "\n"
 "When something is stuck: hold for a second\n"

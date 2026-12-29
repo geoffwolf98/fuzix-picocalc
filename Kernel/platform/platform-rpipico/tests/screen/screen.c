@@ -29,7 +29,8 @@ int main(int argc,char**argv){lcd_init();memset(fb,0,sizeof fb);top=0;static con
 #ifdef CONFIG_SCROLLBACK
   key(0xD6);chk("page up",scr->sb_view==R/2&&!same());for(int i=0;i<50;i++)key(0xD6);chk("oldest",scr->sb_view==SB_LINES-R&&!same());put("x");chk("back",scr->sb_view==0&&!same());
 #else
-  for(int i=0;i<50;i++)key(0xD6);if(scr->cursor_on)cursor_draw(false);chk("no scroll back",scr->sb_view==0&&!same());put("x");chk("after page up",at(R-1,0,"scroll 700 ")&&!same());
+  for(int i=0;i<50;i++)key(0xD6);for(int k=0;k<4;k++){static const int in[]={0xD6,0xD7,0xB5,0xB6};char g[9]="";int n=0,c;while(lcd_getc(1)>=0);i2c_kbd_shift=k>1;KEY=in[k];while(n<8&&(c=lcd_getc(1))>=0)g[n++]=c;g[n]=0;i2c_kbd_shift=0;chk("page keys",!strcmp(g,k&1?"\033[6~":"\033[5~"));}
+  if(scr->cursor_on)cursor_draw(false);chk("no scroll back",scr->sb_view==0&&!same());put("x");chk("after page up",at(R-1,0,"scroll 700 ")&&!same());
 #endif
   put("\r\033[K");for(int i=0;i<C+5;i++)b[i]='a'+i%26;b[C+5]=0;put(b);chk("wrap",at(R-2,0,"abc")&&scr->term_col==5&&!same());for(int i=0;i<10;i++)put("\b \b");put("Z");chk("rubout over wrap",term_line(R-2)[C-5]=='Z'&&term_line(R-2)[C-4]==' '&&!same());
   put("\033[H\033[J");chk("clear",at(0,0,"     ")&&!same());put("\033[5;10Hhere\033[1;1H\033[L\033[M\033H\033I");chk("insert",at(5,9,"here")&&!same());put("\033[999;999HQ");chk("corner",term_line(R-1)[C-1]=='Q'&&!same());

@@ -595,6 +595,7 @@ int top(void);
 int bottom(void);
 int swapchars(void);
 int enter_meta(void);
+int pc_key(void);
 int enter_ctrlx(void);
 int enter_quoted(void);
 int filename(void);
@@ -681,6 +682,7 @@ keytable_t table[] = {
 	{CTRL('A'), NORPT, lnbegin},
 	{CTRL('E'), NORPT, lnend},
 	{META | 'G', 0, do_goto},
+	{META | '[', NORPT, pc_key},
 	{META | '<', 0, top},
 	{META | '>', 0, bottom},
 	{CTRL('D'), 0, delete},
@@ -1286,6 +1288,34 @@ int enter_meta(void)
 {
 	keymode = META;
 	warning("M-");
+	return 0;
+}
+
+/* The keys that a PC sends as ESC [ and more: arrows, page up and down, delete.
+   One that means nothing here is read to its end, or it would go into the text */
+int pc_key(void)
+{
+	int c, n = 0;
+
+	while ((c = con_getch()) >= '0' && c <= ';') {
+		if (c <= '9' && n < 100)
+			n = n * 10 + c - '0';
+		else
+			n = 100;
+	}
+	if (c == '~')
+		c = n;
+	switch (c) {
+	case 'A': return up();
+	case 'B': return down();
+	case 'C': return right();
+	case 'D': return left();
+	case 'H': case 1: case 7: return lnbegin();
+	case 'F': case 4: case 8: return lnend();
+	case 3: return delete();
+	case 5: return pgup_half();
+	case 6: return pgdown_half();
+	}
 	return 0;
 }
 

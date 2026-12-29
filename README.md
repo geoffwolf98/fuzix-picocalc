@@ -164,6 +164,7 @@ is not affected.
 | Key | What it does |
 |---|---|
 | Ctrl+F1, Ctrl+F2 | change between two screens, each with its own login |
+| Shift+Up, Shift+Down | page up and down in `less`, `vi` and `emacs` |
 | Up, Down, Ctrl-P, Ctrl-N | earlier commands |
 | Ctrl-R | search the earlier commands: type a part of one, Ctrl-R again for an older one |
 | Ctrl-A, Ctrl-E, Ctrl-B, Ctrl-F, Ctrl-K, Ctrl-W, Ctrl-U | edit the line, as in emacs |

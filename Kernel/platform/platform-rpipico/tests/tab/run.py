@@ -85,6 +85,10 @@ SEARCH = [  # after ls one, cat two, ls three, ls three, echo four: the keys, th
     (R + 'two\x7f\x7f\x7fls\n', 'ls three'), (R + 'two\x1b[D3\n', 'cat tw3o'), (R + 'two\x013\n', '3cat two'),
     ('new' + R + 'two\x03!\n', 'new!'), ('new' + R + 'two\x07!\n', 'new!'), ('new\x02' + R + 'two\n', 'cat two'),
     ('new' + R + '\n', 'new'), ('new\x10\x10' + R + 'one\n', 'ls one'), (R + 'one' + '\x10\n', 'echo four'),
+    # the keys of a PC, and page up and down of the PicoCalc, which do nothing here
+    ('ab\x1b[5~c\x1b[6~d\n', 'abcd'), ('abc\x1b[D\x1b[D\x1b[3~d\n', 'adc'), ('abc\x1bOD\x1bODx\n', 'axbc'), ('abc\x1b[Hx\x1b[Fy\n', 'xabcy'),
+    ('abc\x1b[1~x\x1b[4~y\n', 'xabcy'), ('ab\x1b[15~\x1b[1;5Dc\n', 'acb'), ('ab\x1bD\x1bDx\x1bCy\n', 'xayb'), ('abc\x1bH\x1bM\x1bNx\n', 'bcx'),
+    ('\x1b[A\n', 'echo four'), ('\x1bOA\x1bOA\n', 'ls three'), ('a5\x1b[7~3~\n', '3~a5'),
     (R + 'x' * 50 + '\x03ok\n', 'ok'), (R + '\x7f\x7fls\n', 'ls three'), (R + 'ls ' + R + ' ' + R + '\x15ok\n', 'ok'),
 ]
 def search(a):
