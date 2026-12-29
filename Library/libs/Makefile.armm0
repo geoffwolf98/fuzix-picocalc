@@ -26,6 +26,7 @@ SRC_CRT0 = crt0_$(PLATFORM).S crt0nostdio_$(PLATFORM).S
 OBJ_CRT0 = $(SRC_CRT0:.S=.o)
 SRC_ASM = setjmp_armm0.S longjmp_armm0.S helpers_armm0.S
 OBJ_ASM = $(SRC_ASM:.S=.o)
+OBJ_DCP = dcp_armm0.o
 SRC_C =  __argv.c abort.c accept.c getpeername.c getsockname.c recv.c send.c shutdown.c aes256.c asctime.c asctime_r.c assert.c atexit.c
 SRC_C += basename.c bcmp.c bcopy.c bind.c bsearch.c bzero.c
 SRC_C += calloc.c cfree.c clock.c closedir.c
@@ -128,7 +129,7 @@ OBJ_CT = $(SRC_CT:.c=.o)
 OBJ_RL = $(SRC_RL:.c=.o)
 OBJ_LM = $(SRC_LM:.c=.o)
 OBJ_HARD = $(SRC_HARD:.c=.o)
-OBJ_ALL = $(OBJ_ASM) $(OBJ_C) $(OBJ_LM) $(OBJ_HARD) $(OBJ_RL)
+OBJ_ALL = $(OBJ_ASM) $(OBJ_DCP) $(OBJ_C) $(OBJ_LM) $(OBJ_HARD) $(OBJ_RL)
 
 all: syslib$(PLATFORM).lib liberror.txt $(OBJ_CRT0) curses$(PLATFORM).lib \
      readline$(PLATFORM).lib termcap$(PLATFORM).lib m$(PLATFORM).lib
@@ -182,6 +183,23 @@ readline$(PLATFORM).lib: $(OBJ_RL)
 
 $(OBJ_ASM):%.o: %.s
 	$(CC) $(ASM_OPT) -c -o $@ $(@:.o=.s)
+
+# The double coprocessor of the RP2350, and with it GCC's own routines under other names.
+# All in one file: a program has either these or those of libgcc, never some of each.
+# For the first Pico there is nothing in it
+LIBGCC = $(shell $(CC) $(ARMM0_CPU) -print-libgcc-file-name)
+SOFT = dadd dsub drsub dmul ddiv dcmpeq dcmplt dcmple dcmpge dcmpgt i2d ui2d
+
+$(OBJ_DCP): dcp_armm0.S dcp_armm0.inc
+	rm -rf dcp.tmp
+	mkdir dcp.tmp
+	$(CC) $(ARMM0_CPU) -c -o dcp.tmp/dcp.o dcp_armm0.S
+	if $(CC) $(ARMM0_CPU) -dM -E -x c /dev/null | grep -q __ARM_ARCH_8M_MAIN__; then \
+		(cd dcp.tmp && $(AR) x $(LIBGCC) _arm_addsubdf3.o _arm_muldivdf3.o _arm_cmpdf2.o) && \
+		for f in dcp.tmp/_arm*.o; do arm-none-eabi-objcopy $(foreach f,$(SOFT),--redefine-sym __aeabi_$(f)=__soft_$(f)) $$f || exit 1; done && \
+		arm-none-eabi-ld -r -o $@ dcp.tmp/*.o; \
+	else cp dcp.tmp/dcp.o $@; fi
+	rm -rf dcp.tmp
 
 $(OBJ_CRT0):%.o: %.S
 	$(CC) $(ASM_OPT) -c -o $@ $(@:.o=.S)

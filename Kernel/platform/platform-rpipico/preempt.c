@@ -14,6 +14,7 @@
 #include "globals.h"
 #include "preempt.h"
 #include "sysrq.h"
+#include "dcp.h"
 
 #define ICSR		(*(volatile uint32_t *)0xE000ED04)
 #define ICSR_PENDSVSET	(1UL << 28)
@@ -97,6 +98,9 @@ int preempt_wanted(struct exception_frame *eh)
    unix_syscall() */
 void preempt_handler(void)
 {
+	struct dcp dcp;
+
+	dcp_aside(&dcp);
 	udata.u_insys = 1;
 	need_resched = 0;
 	sysrq_work();
@@ -108,6 +112,7 @@ void preempt_handler(void)
 	ei();
 	chksigs();
 	ei();
+	dcp_back(&dcp);
 	udata.u_insys = 0;
 }
 

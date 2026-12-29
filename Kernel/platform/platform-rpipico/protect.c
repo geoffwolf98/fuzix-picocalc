@@ -20,6 +20,7 @@
 #include <printf.h>
 #include "globals.h"
 #include "trace.h"
+#include "dcp.h"
 #ifdef CONFIG_PROTECT
 
 #define MPU_CTRL	(*(volatile uint32_t *)0xE000ED94)
@@ -54,8 +55,9 @@ void protect_init(void)
 	MPU_RLAR = 0;
 	/* All else is only for the kernel */
 	MPU_CTRL = 4 | 1;
-	/* So are the FPU, whose registers nobody saves, and the other coprocessors */
-	CPACR &= 0x55555555;
+	/* So are the FPU, whose registers nobody saves, and the other coprocessors, but
+	   for number 4, which calculates with doubles: see dcp.h */
+	CPACR = (CPACR & 0x55555555) | 3 << 8;
 	asm volatile("dsb\nisb");
 }
 
@@ -123,9 +125,12 @@ static struct exception_frame *after_signal(struct exception_frame *eh)
 struct exception_frame *program_call(struct exception_frame *eh)
 {
 	uint8_t call = *(uint8_t *)(eh->pc - 2);
+	struct dcp dcp;
 
 	if (call == SIGNAL_RETURN)
 		return deliver_signal(after_signal(eh));
+	/* Only a signal handler can come here with a calculation under way */
+	dcp_aside(&dcp);
 
 	udata.u_callno = call;
 	udata.u_argn = eh->r0;
@@ -144,6 +149,7 @@ struct exception_frame *program_call(struct exception_frame *eh)
 		trace_leave();
 	ei();
 	udata.u_insys = 0;
+	dcp_back(&dcp);
 	return deliver_signal(eh);
 }
 
@@ -152,7 +158,9 @@ void doexec(uaddr_t entry)
 {
 	uint32_t sp = (uint32_t)udata.u_sp;
 	struct exception_frame *eh = (struct exception_frame *)(sp & ~7UL) - 1;
+	struct dcp dcp;
 
+	dcp_aside(&dcp);	/* what an ended program left is of no use */
 	memset(eh, 0, sizeof(*eh));
 	eh->pc = entry & ~1UL;
 	eh->psr = THUMB | (sp & 4 ? PADDED : 0);

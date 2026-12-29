@@ -311,6 +311,9 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   [TRE](https://github.com/laurikari/tre) by Ville Laurikari, and it has them and `fnmatch()`
   from [musl](https://musl.libc.org) by Rich Felker and others. Their licences are in
   `Library/libs/re_comp.c` and `Library/libs/fnmatch.c`.
+- Calculating with doubles on the coprocessor of the Pico 2 is from the
+  [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk). See
+  `Library/libs/dcp_armm0.inc`.
 - `bbcbasic` is [BBC BASIC](https://github.com/rtrussell/BBCSDL) by R. T. Russell. See
   [its licence](Applications/bbcbasic/LICENSE).
 - `frotz` is [Frotz](https://gitlab.com/DavidGriffith/frotz) by Stefan Jokisch, David

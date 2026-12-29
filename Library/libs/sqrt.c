@@ -81,6 +81,10 @@
 
 static const double tiny = 1.0e-300;
 
+#ifdef __ARM_ARCH_8M_MAIN__
+extern double __dcp_sqrt(double x);	/* dcp_armm0.S */
+#endif
+
 double sqrt(double x)
 {
 	double z;
@@ -89,6 +93,10 @@ double sqrt(double x)
 	uint32_t r,t1,s1,ix1,q1;
 
 	EXTRACT_WORDS(ix0, ix1, x);
+#ifdef __ARM_ARCH_8M_MAIN__
+	if (ix0 >= 0x00100000 && ix0 < 0x7ff00000)
+		return __dcp_sqrt(x);
+#endif
 
 	/* take care of Inf and NaN */
 	if ((ix0&0x7ff00000) == 0x7ff00000) {

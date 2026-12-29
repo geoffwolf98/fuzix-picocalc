@@ -1503,12 +1503,227 @@ static void run_shell(void)
 	run_checks(shell);
 }
 
+/* ---- Doubles, on the coprocessor of the Pico 2 (Library/libs/dcp_armm0.S) ---- */
+
+#ifdef __ARM_ARCH_8M_MAIN__
+#define PAIR(n) extern double __aeabi_##n(double, double); extern double __soft_##n(double, double);
+#define TEST(n) extern int __aeabi_##n(double, double); extern int __soft_##n(double, double);
+PAIR(dadd) PAIR(dsub) PAIR(drsub) PAIR(dmul) PAIR(ddiv)
+TEST(dcmpeq) TEST(dcmplt) TEST(dcmple) TEST(dcmpge) TEST(dcmpgt)
+extern double __aeabi_i2d(int), __soft_i2d(int), __aeabi_ui2d(unsigned), __soft_ui2d(unsigned);
+
+typedef union {
+	double d;
+	unsigned long w[2];	/* the low one is first */
+} number;
+
+static unsigned long next_random(void)
+{
+	static unsigned long x = 2463534242UL;
+
+	x ^= x << 13;
+	x ^= x >> 17;
+	return x ^= x << 5;
+}
+
+/* All sorts, and more often than by chance those that are special */
+static double some_number(double other)
+{
+	static const unsigned long high[] = {
+		0, 1, 0x000FFFFF, 0x00100000, 0x03F00000, 0x04000000, 0x1FF00000, 0x20000000,
+		0x3FE00000, 0x3FF00000, 0x3FEFFFFF, 0x40000000, 0x43300000, 0x5FF00000,
+		0x60000000, 0x7FE00000, 0x7FEFFFFF, 0x7FF00000, 0x7FF80000
+	};
+	number n, o;
+	unsigned long r = next_random();
+
+	n.w[0] = next_random();
+	n.w[1] = next_random();
+	o.d = other;
+	switch (r >> 28) {
+	case 0: case 1: case 2:	/* a special one, and what is near to it */
+		n.w[1] = high[(r & 0xFFFF) % (sizeof(high) / sizeof(high[0]))] | (r << 8 & 0x80000000UL);
+		n.w[0] = r & 0x10000 ? 0 : r & 0x20000 ? 1 : 0xFFFFFFFFUL;
+		break;
+	case 3: case 4:		/* few digits: exact results, and halves to round */
+		n.w[0] = 0;
+		n.w[1] = 0x3F000000UL + (r & 0x01FFE000UL);
+		break;
+	case 5: case 6:		/* about as large as the other one */
+		n.w[1] = (n.w[1] & 0x800FFFFFUL) | (((o.w[1] >> 20) + (r & 3) - 1) & 0x7FF) << 20;
+		break;
+	case 7:			/* nearly the same */
+		n = o;
+		n.w[0] ^= r & 7;
+		n.w[1] ^= r << 8 & 0x80000000UL;
+		break;
+	case 8: case 9: case 10: case 11:	/* of an everyday size */
+		n.w[1] = (n.w[1] & 0x81FFFFFFUL) | 0x3E000000UL | (r & 0x40000000UL);
+		break;
+	}
+	return n.d;
+}
+
+static int same_number(double x, double y)
+{
+	number a, b;
+
+	a.d = x;
+	b.d = y;
+	if (a.w[0] == b.w[0] && a.w[1] == b.w[1])
+		return 1;
+	/* What is no number can look different */
+	return (a.w[1] << 1 | !!a.w[0]) > 0xFFE00000UL && (b.w[1] << 1 | !!b.w[0]) > 0xFFE00000UL;
+}
+
+static void show_pair(const char *name, double x, double y)
+{
+	number a, b;
+	char line[80];
+
+	a.d = x;
+	b.d = y;
+	sprintf(line, "      %s %08lx%08lx %08lx%08lx\n", name, a.w[1], a.w[0], b.w[1], b.w[0]);
+	say(line);
+}
+
+static const struct {
+	const char *name;
+	double (*fast)(double, double), (*slow)(double, double);
+} sums[] = {
+	{"add", __aeabi_dadd, __soft_dadd}, {"subtract", __aeabi_dsub, __soft_dsub},
+	{"subtract from", __aeabi_drsub, __soft_drsub},
+	{"multiply", __aeabi_dmul, __soft_dmul}, {"divide", __aeabi_ddiv, __soft_ddiv}
+};
+static const struct {
+	const char *name;
+	int (*fast)(double, double), (*slow)(double, double);
+} tests[] = {
+	{"equal", __aeabi_dcmpeq, __soft_dcmpeq}, {"less", __aeabi_dcmplt, __soft_dcmplt},
+	{"less or equal", __aeabi_dcmple, __soft_dcmple},
+	{"greater or equal", __aeabi_dcmpge, __soft_dcmpge}, {"greater", __aeabi_dcmpgt, __soft_dcmpgt}
+};
+
+/* One result needs all those before it */
+#define CHAIN(add, mul, div, from) \
+	double x = seed, y = 1.0 / 3; \
+	number a, b; \
+	while (n--) { \
+		x = add(mul(x, 1.000001), y); \
+		y = div(from(x, 3.7), add(mul(y, y), 1.5)); \
+		if (x > 1e6 || x < -1e6) \
+			x = seed; \
+	} \
+	a.d = x; \
+	b.d = y; \
+	return a.w[0] ^ a.w[1] ^ b.w[0] ^ b.w[1];
+
+static unsigned long fast_chain(double seed, long n)
+{
+	CHAIN(__aeabi_dadd, __aeabi_dmul, __aeabi_ddiv, __aeabi_drsub)
+}
+
+static unsigned long slow_chain(double seed, long n)
+{
+	CHAIN(__soft_dadd, __soft_dmul, __soft_ddiv, __soft_drsub)
+}
+
+static volatile unsigned long handled;
+static volatile int wrong;
+
+/* It calculates too, and lets others run, wherever it came */
+static void calculate(int sig)
+{
+	static unsigned long want;
+	unsigned long got = fast_chain(2.5, 5);
+
+	if (!want)
+		want = slow_chain(2.5, 5);
+	if (got != want)
+		wrong = 1;
+	if (++handled % 4 == 0)
+		yield();
+	signal(sig, calculate);
+}
+
+static void doubles(void)
+{
+	unsigned i, k, wrong_ones;
+	double x, y;
+	int pid[4], st, ok, left;
+
+	for (k = 0; k < 5; k++) {
+		for (x = 1, wrong_ones = 0, i = 0; i < 30000; i++) {
+			y = some_number(x);
+			if (!same_number(sums[k].fast(x, y), sums[k].slow(x, y)) && wrong_ones++ < 3)
+				show_pair(sums[k].name, x, y);
+			x = some_number(y);
+		}
+		result(sums[k].name, !wrong_ones);
+	}
+	for (k = 0; k < 5; k++) {
+		for (x = 1, wrong_ones = 0, i = 0; i < 20000; i++) {
+			y = some_number(x);
+			if (tests[k].fast(x, y) != tests[k].slow(x, y) && wrong_ones++ < 3)
+				show_pair(tests[k].name, x, y);
+			x = some_number(y);
+		}
+		result(tests[k].name, !wrong_ones);
+	}
+	for (ok = 1, i = 0; i < 20000; i++) {
+		k = next_random() >> (i & 31);
+		if (i & 32)
+			k = -k;
+		ok &= same_number(__aeabi_i2d(k), __soft_i2d(k));
+		ok &= same_number(__aeabi_ui2d(k), __soft_ui2d(k));
+	}
+	result("from whole numbers", ok);
+
+	/* The timer and signals stop them in the middle of calculations */
+	fflush(stdout);
+	for (i = 0; i < 4; i++) {
+		pid[i] = fork();
+		if (pid[i] == 0) {
+			unsigned long want = slow_chain(i + 1.1, 3000);
+
+			signal(SIGCHLD, calculate);
+			for (k = 0; k < 150; k++)
+				if (fast_chain(i + 1.1, 3000) != want)
+					wrong = 1;
+			_exit(wrong ? 1 : handled ? 0 : 2);
+		}
+	}
+	for (ok = left = 1; left; ) {
+		for (left = 0, i = 0; i < 4; i++)
+			if (pid[i] > 0) {
+				if (waitpid(pid[i], &st, WNOHANG) == pid[i]) {
+					ok &= WIFEXITED(st) && WEXITSTATUS(st) == 0;
+					pid[i] = 0;
+				} else {
+					left = 1;
+					kill(pid[i], SIGCHLD);
+				}
+			} else if (pid[i] < 0)
+				ok = 0;
+		/* Now and then they may also run for longer */
+		if (next_random() >> 29)
+			yield();
+		else
+			usleep(20000);
+	}
+	result("4 programs with signals", ok);
+}
+#endif
+
 static const struct {
 	const char *name;
 	void (*run)(void);
 } groups[] = {
 	{"library", library},
 	{"kernel", kernel},
+#ifdef __ARM_ARCH_8M_MAIN__
+	{"doubles", doubles},
+#endif
 	{"protect", protect},
 	{"swap", swap},
 	{"disk", disk},
