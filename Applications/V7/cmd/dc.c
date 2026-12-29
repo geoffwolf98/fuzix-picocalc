@@ -7,6 +7,9 @@
 #include <string.h>
 #include <signal.h>
 
+/* The C library has one with this name too */
+#define div dc_div
+
 #define FATAL 0
 #define NFATAL 1
 #define BLK sizeof(struct blk)

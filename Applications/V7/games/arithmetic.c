@@ -7,6 +7,9 @@
 #include <string.h>
 #include <signal.h>
 
+/* The C library has one with this name too */
+#define random random_below
+
 #define	MAX	100
 
 char types[10];
