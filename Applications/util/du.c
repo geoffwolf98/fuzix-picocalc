@@ -51,6 +51,8 @@
 #define	LINELEN		512
 #define	NR_ALREADY	512
 #define BLOCK_SIZE	512
+#define KEEP		4	/* directories held open: 16 files at most */
+#define DEEPEST		50	/* levels, for the stack: see Makefile.armm0 */
 
 typedef struct already {
     struct already *al_next;
@@ -143,6 +145,7 @@ long dodir(size_t len, int thislev, dev_t dev)
     DIR  *dir;
     struct dirent *entry;
     size_t newlen;
+    off_t at;
 
     if (lstat(path, &s) < 0) {
 	problem();
@@ -167,6 +170,11 @@ long dodir(size_t len, int thislev, dev_t dev)
 	 * directory should not already have been done.
 	 */
 	maybe_print = !silent;
+	if (levels - thislev >= DEEPEST) {
+	    fprintf(stderr, "%s: %s: too deep\n", prog, path);
+	    errors = 1;
+	    break;
+	}
 	if ((dir = opendir(path)) == NULL) {
 	    problem();
 	    break;
@@ -180,10 +188,21 @@ long dodir(size_t len, int thislev, dev_t dev)
 		errors = 1;
 		continue;
 	    }
+	    at = levels - thislev < KEEP ? -1 : telldir(dir);
+	    if (at != -1)
+		closedir(dir);
 	    total += dodir(newlen, thislev - 1, s.st_dev);
 	    path[len] = '\0';
+	    if (at != -1) {
+		if ((dir = opendir(path)) == NULL) {
+		    problem();
+		    break;
+		}
+		seekdir(dir, at);
+	    }
 	}
-	closedir(dir);
+	if (dir)
+	    closedir(dir);
 	break;
 
     case S_IFBLK:

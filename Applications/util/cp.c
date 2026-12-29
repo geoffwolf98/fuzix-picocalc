@@ -70,6 +70,13 @@ struct dslot {
 
 static struct dslot *d0;
 
+#define KEEP	4		/* directories held open: 16 files at most */
+#define DEEPEST	50	/* levels, for the stack: see Makefile.armm0 */
+
+static int within;		/* top is known */
+static ino_t top_ino;		/* the directory that all goes to */
+static dev_t top_dev;
+
 static unsigned errcnt;		/* count of errors */
 static long bflag;		/* buffer size */
 static int dflag;		/* preserve hard links */
@@ -77,6 +84,7 @@ static int fflag;		/* force */
 static int iflag;		/* ask before overwriting */
 static int nflag;		/* ln: do not remove links */
 static int pflag;		/* preserve owner and times */
+static int vflag;		/* say what is done */
 static int rflag;		/* recursive, read FIFOs */
 static int Rflag;		/* recursive, recreate FIFOs */
 static int HLPflag;		/* -H, -L, or -P */
@@ -137,15 +145,15 @@ static void usage(void)
 	switch (pers) {
 	case PERS_CP:
 		fprintf(stderr, "\
-Usage: %s [-i] [-p] f1 f2\n\
-       %s [-i] [-p] f1 ... fn d1\n\
-       %s [-i] [-p] [-r] d1 d2\n", progname, progname, progname);
+Usage: %s [-i] [-p] [-v] f1 f2\n\
+       %s [-i] [-p] [-v] f1 ... fn d1\n\
+       %s [-i] [-p] [-v] [-r] d1 d2\n", progname, progname, progname);
 		break;
 	case PERS_MV:
 		fprintf(stderr, "\
-Usage: %s [-f] [-i] f1 f2\n\
-       %s [-f] [-i] f1 ... fn d1\n\
-       %s [-f] [-i] d1 d2\n", progname, progname, progname);
+Usage: %s [-f] [-i] [-v] f1 f2\n\
+       %s [-f] [-i] [-v] f1 ... fn d1\n\
+       %s [-f] [-i] [-v] d1 d2\n", progname, progname, progname);
 		break;
 	case PERS_LN:
 		{
@@ -498,6 +506,16 @@ setpath(const char *base, char **file, char **filend,
 	strcpy(*filend, base);
 }
 
+/* At once, to see how far it is */
+static void say(const char *src, const char *tgt)
+{
+	if (vflag) {
+		printf("'%s' -> '%s'\n", src, tgt);
+		fflush(stdout);
+	}
+}
+
+/* recursive: 0 is no, otherwise the level, from 1 */
 static enum okay trydelete(const char *path, int recursive)
 {
 	struct stat st;
@@ -513,10 +531,16 @@ static enum okay trydelete(const char *path, int recursive)
 
 		if (recursive == 0)
 			goto do_rmdir;
+		if (recursive > DEEPEST) {
+			fprintf(stderr, "%s: %s: too deep\n", progname, path);
+			errcnt |= 040;
+			return STOP;
+		}
 		if ((Dp = opendir(path)) != NULL) {
 			struct dirent *dp;
 			char *copy, *cend;
 			size_t sz, slen, ss;
+			off_t at;
 
 			getpath(path, &copy, &cend, &sz, &slen);
 			while ((dp = readdir(Dp)) != NULL) {
@@ -527,12 +551,27 @@ static enum okay trydelete(const char *path, int recursive)
 					continue;
 				setpath(dp->d_name, &copy, &cend,
 					slen, &sz, &ss);
-				if ((val =
-				     trydelete(copy, recursive)) == STOP)
+				at = recursive <= KEEP ? -1 : telldir(Dp);
+				if (at != -1)
+					closedir(Dp);
+				val = trydelete(copy, recursive + 1);
+				if (at != -1) {
+					if ((Dp = opendir(path)) == NULL) {
+						fprintf(stderr, "%s: %s: %s\n",
+							progname, path,
+							strerror(errno));
+						errcnt |= 040;
+						val = STOP;
+						break;
+					}
+					seekdir(Dp, at);
+				}
+				if (val == STOP)
 					break;
 			}
 			free(copy);
-			closedir(Dp);
+			if (Dp)
+				closedir(Dp);
 			if (val != STOP) {
 			      do_rmdir:
 				if (rmdir(path) < 0) {
@@ -580,8 +619,10 @@ tryrename(const char *src, const struct stat *ssp,
 				return STOP;
 		}
 	}
-	if (rename(src, tgt) == 0)
+	if (rename(src, tgt) == 0) {
+		say(src, tgt);
 		return STOP;
+	}
 	if (errno != EXDEV) {
 		fprintf(stderr, "%s: cannot rename %s to %s\n%s: %s\n",
 			progname, src, tgt, progname, strerror(errno));
@@ -647,9 +688,23 @@ cpmv(const char *src, const char *tgt, struct stat *dsp, int level)
 		char *scp, *send, *dcp, *dend;
 		size_t ssz, slen, sss, dsz, dlen, dss;
 		int destcreat = 0;
+		struct stat tst;
+		off_t at;
 
 		if (rflag == 0) {
 			fprintf(stderr, "%s: <%s> directory\n",
+				progname, src);
+			errcnt |= 01;
+			return;
+		}
+		if (level >= DEEPEST) {
+			fprintf(stderr, "%s: %s: too deep\n", progname, src);
+			errcnt |= 01;
+			return;
+		}
+		if (level && within && sst.st_ino == top_ino &&
+		    sst.st_dev == top_dev) {
+			fprintf(stderr, "%s: %s: not into itself\n",
 				progname, src);
 			errcnt |= 01;
 			return;
@@ -678,6 +733,12 @@ cpmv(const char *src, const char *tgt, struct stat *dsp, int level)
 				return;
 			}
 			destcreat = 1;
+			say(src, tgt);
+		}
+		if (level == 0) {
+			within = stat(tgt, &tst) == 0;
+			top_ino = tst.st_ino;
+			top_dev = tst.st_dev;
 		}
 		if ((Dp = opendir(src)) == NULL) {
 			fprintf(stderr, "%s: %s: %s\n",
@@ -696,14 +757,27 @@ cpmv(const char *src, const char *tgt, struct stat *dsp, int level)
 				continue;
 			setpath(dp->d_name, &scp, &send, slen, &ssz, &sss);
 			setpath(dp->d_name, &dcp, &dend, dlen, &dsz, &dss);
+			at = level < KEEP ? -1 : telldir(Dp);
+			if (at != -1)
+				closedir(Dp);
 			go(scp, dcp, stat(dcp, &xst) < 0 ? NULL : &xst,
 			   level + 1);
+			if (at != -1) {
+				if ((Dp = opendir(src)) == NULL) {
+					fprintf(stderr, "%s: %s: %s\n",
+						progname, src, strerror(errno));
+					errcnt |= 01;
+					break;
+				}
+				seekdir(Dp, at);
+			}
 		}
 		free(scp);
 		free(dcp);
 		if (destcreat)
 			permissions(tgt, &sst);
-		closedir(Dp);
+		if (Dp)
+			closedir(Dp);
 	} else {
 		if (dsp != NULL && iflag) {
 			fprintf(stderr, "%s: overwrite %s? ",
@@ -711,6 +785,7 @@ cpmv(const char *src, const char *tgt, struct stat *dsp, int level)
 			if (confirm() != OKAY)
 				return;
 		}
+		say(src, tgt);
 		if (dflag && sst.st_nlink > 1) {
 			if (canlink(tgt, &sst))
 				return;
@@ -779,7 +854,7 @@ static const char *getfl(void)
 
 	if (progname[0] == 'm' && progname[1] == 'v') {
 		pers = PERS_MV;
-		optstring = "b:fi";
+		optstring = "b:fiv";
 		dflag = pflag = rflag = Rflag = 1;
 		go = cpmv;
 	} else if (progname[0] == 'l' && progname[1] == 'n') {
@@ -791,7 +866,7 @@ static const char *getfl(void)
 		go = ln;
 	} else {
 		pers = PERS_CP;
-		optstring = "ab:dDfiHLpPrRs";
+		optstring = "ab:dDfiHLpPrRsv";
 		go = cpmv;
 	}
 	return optstring;
@@ -840,6 +915,9 @@ int main(int argc, char **argv)
 			break;
 		case 'p':
 			pflag = 1;
+			break;
+		case 'v':
+			vflag = 1;
 			break;
 		case 'a':
 			dflag = pflag = 1;

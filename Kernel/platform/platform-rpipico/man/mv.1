@@ -1,0 +1,24 @@
+.TH MV 1 "PicoCalc" "FUZIX"
+.SH NAME
+mv \- move or rename files
+.SH SYNOPSIS
+.B mv
+[\-fiv] file newname
+.br
+.B mv
+[\-fiv] file... directory
+.SH DESCRIPTION
+Inside one filesystem only the name changes. To another one it copies, and
+removes the original when all of it has been copied.
+.SH OPTIONS
+.TP
+\-v
+show each file as it is moved
+.TP
+\-i
+ask before replacing a file: y for yes
+.TP
+\-f
+do not ask about files that may not be written
+.SH SEE ALSO
+cp, ln, rm

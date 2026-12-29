@@ -33,3 +33,6 @@ clean:
 
 rmbak:
 	rm -f *~ core
+
+# These call themselves for each directory in a directory, up to 50 deep
+find: export STACK = 8192

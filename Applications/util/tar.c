@@ -19,6 +19,8 @@
     NOTES:
     * cannot extract symbolic links
     * hardlinks are added as normal files
+    * names over 100 characters are split into prefix and name (ustar),
+      and GNU's long names are read
 
     TODO:
     * remove stdio.h gunk
@@ -75,17 +77,28 @@ int noreplace = 0;		/* replace old files? */
 int cksum = 1;			/* don't worry about cksums */
 struct stat astat;		/* stat of archive file */
 
+#define NAMELEN 257		/* 155, a slash, 100 and the end */
+#define KEEP 4			/* directories held open: 16 files at most */
+#define DEEPEST 50	/* levels, for the stack: see Makefile.armm0 */
+char path[NAMELEN + 1];		/* the file we are at, when creating */
+char full[NAMELEN + 1];		/* the entry's name: prefix and name */
+char longname[NAMELEN];		/* from GNU's entry in front, or empty */
+int depth;
+int bad;			/* exit status */
 
-/* read blk from record */
+
+/* read blk from record. A pipe gives less than asked for */
 void blkread(void *buf) {
-	int ret;
+	int ret, n = 0;
 	if (recptr == recend) {
-		ret = read(infile, rec, recz);
-		if (ret < recz) {
-			fprintf(stderr,"wrong blocking factor\n");
+		while (n < recz && (ret = read(infile, rec + n, recz - n)) > 0)
+			n += ret;
+		if (n == 0 || n % 512) {
+			fprintf(stderr, "tar: the archive ends too early\n");
 			exit(1);
 		}
 		recptr = rec;
+		recend = rec + n;
 	}
 	memcpy(buf,recptr,512);
 	recptr += 512;
@@ -144,15 +157,53 @@ static void b8put(uint32_t x, char *ptr)
 /* Print filename for error reporting */
 static void pname(void)
 {
-	fprintf(stderr, "%s ", h.name);
-	perror("");
+	perror(full);
+	bad = 1;
+}
+
+/* The name in the header, which has no end if it is 100 long */
+static void getname(void)
+{
+	char *p = full;
+
+	if (*longname) {
+		strcpy(full, longname);
+		*longname = 0;
+		return;
+	}
+	if (!strncmp(h.ustar, "ustar", 5) && h.ustar[5] == 0 && *h.prefix) {
+		memcpy(p, h.prefix, 155);
+		p[155] = 0;
+		p += strlen(p);
+		*p++ = '/';
+	}
+	memcpy(p, h.name, 100);
+	p[100] = 0;
+}
+
+/* Put the name in full into the header. Not 0 if it does not fit */
+static int putname(void)
+{
+	int n = strlen(full), i;
+
+	if (n <= 100) {
+		memcpy(h.name, full, n);
+		return 0;
+	}
+	for (i = n - 101; i < n - 1 && i <= 155; i++)
+		if (i > 0 && full[i] == '/') {
+			memcpy(h.prefix, full, i);
+			memcpy(h.name, full + i + 1, n - i - 1);
+			return 0;
+		}
+	return -1;
 }
 
 
 /* Change owner/group of file to match tar file */
 static void my_chown(void)
 {
-	int x = chown(h.name, b8get(h.uid, 8),
+	int x = chown(full, b8get(h.uid, 8),
 		      b8get(h.gid, 8));
 	if (x < 0)
 		pname();
@@ -162,7 +213,7 @@ static void my_chown(void)
 /* Change mod of file to match tar file */
 static void my_chmod(void)
 {
-	int x = chmod(h.name, b8get(h.mode, 8));
+	int x = chmod(full, b8get(h.mode, 8));
 	if (x < 0)
 		pname();
 }
@@ -173,24 +224,41 @@ static void printusage(void)
 	exit(1);
 }
 
-/* skip data blocks of regular type file */
+/* skip the data blocks of an entry */
 static void skip(void)
 {
-	uint32_t size = b8get(h.size, 12);
-	uint32_t count = size / 512;
-	uint16_t rem = size % 512;
+	uint32_t count = (b8get(h.size, 12) + 511) / 512;
 
-	if (h.type == 0 || h.type == '0') {
-		off_t x;
-		if (rem)
-			count++;
-		x = lseek(infile, count * 512, SEEK_CUR);
-		if (x < 0) {
-			pname();
-			exit(1);
-		}
+	/* Links, devices, directories have none, whatever the size says */
+	if (h.type >= '1' && h.type <= '6')
+		return;
+	/* Not in a pipe, and not when some of it has been read */
+	if (recptr == recend && lseek(infile, count * 512, SEEK_CUR) >= 0)
+		return;
+	while (count--)
+		blkread(buffer);
+}
 
+/* GNU tar has names over 100 as the data of an entry in front.
+   Not 0 if it was one */
+static int getlong(void)
+{
+	uint32_t size = b8get(h.size, 12), at;
+
+	if (h.type != 'L')
+		return 0;
+	if (size > sizeof(longname)) {
+		fprintf(stderr, "tar: a name is too long\n");
+		bad = 1;
+		skip();
+		return 1;
 	}
+	for (at = 0; at < size; at += 512) {
+		blkread(buffer);
+		memcpy(longname + at, buffer, size - at < 512 ? size - at : 512);
+	}
+	longname[sizeof(longname) - 1] = 0;
+	return 1;
 }
 
 /* Calculate sum of header */
@@ -294,28 +362,30 @@ static void printheader(void)
 
 	}
 	if (key == 't' || verbose)
-		printf("%s\n", h.name);
+		printf("%s\n", full);
 }
 
 
-/* process a file name
+/* process the file in path, whose length is len
    This is called recursively as new subdirs are found */
-static void storedir(char *name)
+static void storedir(size_t len)
 {
+	char *name = path;
+	off_t at;
+	size_t n;
 	struct stat s;
 	int fd;
 	int ret;
 	DIR *dirstream;
 	struct dirent *dir;
-	char cname[100];
 	uint32_t count = 0;
 	uint16_t rem;
 
 	/* stat file */
 	ret = stat(name, &s);
 	if (ret < 0) {
-		fprintf(stderr, "%s ", name);
-		perror("");
+		perror(name);
+		bad = 1;
 		return;
 	}
 
@@ -335,7 +405,17 @@ static void storedir(char *name)
 	bzero(h.name, sizeof(h));
 	memset(h.mode, '0', 57);
 	memset(h.major, '0', 16);
-	strcpy(h.name, name);
+	/* The archive has names from here, not from the root */
+	while (*name == '/')
+		name++;
+	strcpy(full, name);
+	if (S_ISDIR(s.st_mode))
+		strcat(full, "/");
+	if (putname()) {
+		fprintf(stderr, "tar: %s: name too long\n", full);
+		bad = 1;
+		return;
+	}
 	b8put(s.st_mode & 07777, h.mode + 8);
 	b8put(s.st_uid, h.uid + 8);
 	b8put(s.st_gid, h.gid + 8);
@@ -347,8 +427,6 @@ static void storedir(char *name)
 		break;
 	case S_IFDIR:
 		h.type = '5';
-		if (S_ISDIR(s.st_mode))
-			h.name[strlen(name)] = '/';
 		break;
 	case S_IFCHR:
 		h.type = '3';
@@ -369,27 +447,34 @@ static void storedir(char *name)
 	}
 
 	strcpy(h.ustar, "ustar");
-	b8put(0, h.version + 2);
+	memcpy(h.version, "00", 2);
 
 	/* calculate checksum */
 	h.cksum[7] = 32;
 	b8put(cksum_calc(), h.cksum + 7);
 
-	/* write header to file */
-	ret = blkwrite(h.name);
-	if (ret < 512) {
-		pname();
-		exit(1);
+	/* the root itself has no name that could be in there */
+	if (*name) {
+		/* write header to file */
+		ret = blkwrite((char *)&h);
+		if (ret < 512) {
+			pname();
+			exit(1);
+		}
+		printheader();
 	}
-	printheader();
 
 	switch (s.st_mode & S_IFMT) {
 	case S_IFREG:
 		/* open subject file */
-		fd = open(name, O_RDONLY);
+		fd = open(path, O_RDONLY);
 		if (fd < 0) {
-			fprintf(stderr, "%s ", name);
-			perror("");
+			perror(path);
+			bad = 1;
+			/* The header says that there is some: zeros */
+			bzero(buffer, 512);
+			while (count--)
+				blkwrite((char *)buffer);
 			return;
 		}
 		while (count--) {
@@ -405,8 +490,13 @@ static void storedir(char *name)
 		close(fd);
 		break;
 	case S_IFDIR:
+		if (depth >= DEEPEST) {
+			fprintf(stderr, "tar: %s: too deep\n", path);
+			bad = 1;
+			return;
+		}
 		/* open the directory */
-		if ((dirstream = opendir(name)) == NULL) {
+		if ((dirstream = opendir(path)) == NULL) {
 			pname();
 			break;
 		}
@@ -415,21 +505,33 @@ static void storedir(char *name)
 			if (!strcmp(dir->d_name, ".") || !strcmp(dir->d_name, "..")
 			    )
 				continue;
-			strncpy(cname, name, 100);
-			strncat(cname, "/", 100);
-			strncat(cname, dir->d_name, 100);
-			{
-				/* save state of files */
-				uint32_t tell = telldir(dirstream);
+			n = strlen(dir->d_name);
+			if (len + n + 2 > NAMELEN) {
+				fprintf(stderr, "tar: %s/%s: name too long\n",
+					path, dir->d_name);
+				bad = 1;
+				continue;
+			}
+			if (len && path[len - 1] != '/') {
+				path[len] = '/';
+				n++;
+			}
+			strcpy(path + len + (path[len] == '/'), dir->d_name);
+			/* Not one open file for each level */
+			at = depth < KEEP ? -1 : telldir(dirstream);
+			if (at != -1)
 				closedir(dirstream);
-				/* recursive call to this dir */
-				storedir(cname);
-				/* restore state of files */
-				if ((dirstream = opendir(name)) == NULL) {
-					pname();
-					break;
+			depth++;
+			storedir(len + n);
+			depth--;
+			path[len] = 0;
+			if (at != -1) {
+				if ((dirstream = opendir(path)) == NULL) {
+					perror(path);
+					bad = 1;
+					return;
 				}
-				seekdir(dirstream, tell);
+				seekdir(dirstream, at);
 			}
 		}
 		closedir(dirstream);
@@ -458,9 +560,13 @@ static void list(void)
 		/* check for zero block */
 		if (h.name[0] == 0) {
 			if (!--zcount)
-				exit(0);
+				exit(bad);
 			continue;
 		}
+
+		if (getlong())
+			continue;
+		getname();
 
 		uflag = !strncmp(h.ustar, "ustar", 5);
 
@@ -473,7 +579,7 @@ static void list(void)
 /* Attempt to make all parent directories */
 static void makeparents(char *path)
 {
-	static char c[100];
+	static char c[NAMELEN + 1];
 	char *s = path;
 	int l;
 	while (1){
@@ -509,24 +615,28 @@ static void extract(char *argv[])
 		/* check for zero block */
 		if (h.name[0] == 0) {
 			if (!--zcount)
-				exit(0);
+				exit(bad);
 			continue;
 		}
 
 		/* check cksum */
 		if (cksum && (cksum_calc() != b8get(h.cksum, 8))) {
-			fprintf(stderr, "%s: bad chksum\n", h.name);
+			fprintf(stderr, "%.100s: bad chksum\n", h.name);
 			exit(1);
 		}
 
+		if (getlong())
+			continue;
+		getname();
+
 		/* remove trailing '/' */
-		while (h.name[strlen(h.name) - 1] == '/')
-			h.name[strlen(h.name) - 1] = 0;
+		while (*full && full[strlen(full) - 1] == '/')
+			full[strlen(full) - 1] = 0;
 
 		/* does entry match any cmd line args? */
 		if (argv[optind]) {
 			for (x = optind; argv[x]; x++) {
-				if (!strcmp(h.name, argv[x]))
+				if (!strcmp(full, argv[x]))
 					goto cont;
 			}
 			skip();
@@ -537,11 +647,11 @@ static void extract(char *argv[])
 
 		uflag = !strncmp(h.ustar, "ustar", 5);
 
-		makeparents(h.name);
+		makeparents(full);
 
 		switch (h.type) {
 		case '1':	/* a hard link */
-			x = link(h.lname, h.name);
+			x = link(h.lname, full);
 			if (x < 0) {
 				pname();
 				break;
@@ -550,18 +660,19 @@ static void extract(char *argv[])
 			my_chown();
 			break;
 		case '2':	/* a soft link */
-			fprintf(stderr, "soft links not supported\n");
+			fprintf(stderr, "%s: soft links not supported\n", full);
+			bad = 1;
 			break;
 		case '3':	/* a charactor device */
-			x = mknod(h.name, b8get(h.mode, 8) | S_IFCHR, (b8get(h.major, 8) << 8) + b8get(h.minor, 8));
-			if (x > 0) {
+			x = mknod(full, b8get(h.mode, 8) | S_IFCHR, (b8get(h.major, 8) << 8) + b8get(h.minor, 8));
+			if (x < 0) {
 				pname();
 				break;
 			}
 			my_chown();
 			break;
 		case '4':	/* a block device */
-			x = mknod(h.name, b8get(h.mode, 8) | S_IFBLK, (b8get(h.major, 8) << 8) + b8get(h.minor, 8));
+			x = mknod(full, b8get(h.mode, 8) | S_IFBLK, (b8get(h.major, 8) << 8) + b8get(h.minor, 8));
 			if (x < 0) {
 				pname();
 				break;
@@ -569,15 +680,16 @@ static void extract(char *argv[])
 			my_chown();
 			break;
 		case '5':	/* a directory */
-			x = mkdir(h.name, b8get(h.mode, 8));
-			if (x) {
+			x = mkdir(full, b8get(h.mode, 8));
+			/* It may well be there */
+			if (x && (errno != EEXIST || stat(full, &astat) || !S_ISDIR(astat.st_mode))) {
 				pname();
 				break;
 			}
 			my_chown();
 			break;
 		case '6':	/* a FIFO */
-			x = mkfifo(h.name, b8get(h.mode, 8));
+			x = mkfifo(full, b8get(h.mode, 8));
 			if (x < 0) {
 				pname();
 				break;
@@ -596,15 +708,17 @@ static void extract(char *argv[])
 				count = size / 512;
 				rem = size % 512;
 				/* check for existance of file */
-				if (noreplace && !access(h.name, F_OK)) {
+				if (noreplace && !access(full, F_OK)) {
 					errno = EEXIST;
 					pname();
+					skip();
 					continue;
 				}
 				/* open output file */
-				outfile = open(h.name, O_CREAT | O_WRONLY | O_TRUNC, 0700);
+				outfile = open(full, O_CREAT | O_WRONLY | O_TRUNC, 0700);
 				if (outfile < 0) {
 					pname();
+					skip();
 					break;
 				}
 				/* send buffers to file */
@@ -631,7 +745,8 @@ static void extract(char *argv[])
 			}
 			break;
 		default:
-			fprintf(stderr, "unsupported flag\n");
+			/* Notes of other programs. Their data is not a header */
+			skip();
 			break;
 		}
 	}			/* block while */
@@ -645,11 +760,11 @@ static void create(char *argv[])
 
 	/* open outfile */
 	if (ofile)
-		outfile = open(ofile, O_CREAT | O_WRONLY, 0666);
+		outfile = open(ofile, O_CREAT | O_WRONLY | O_TRUNC, 0666);
 	else
 		outfile = 1;
 	if (outfile < 0) {
-		pname();
+		perror(ofile);
 		exit(1);
 	}
 	/* get dev / inode numbers of created tar file for comparing to
@@ -661,13 +776,17 @@ static void create(char *argv[])
 	/* put each file on cmdline to file */
 	while (argv[optind]) {
 		char *s = argv[optind++];
+		size_t n = strlen(s);
+		if (n + 1 > NAMELEN) {
+			fprintf(stderr, "tar: %s: name too long\n", s);
+			bad = 1;
+			continue;
+		}
+		strcpy(path, s);
 		/* remove any trailing / */
-		if (s[strlen(s) - 1] == '/')
-			s[strlen(s) - 1] = 0;
-		/* remove any leading / */
-		if (s[0] == '/')
-			s = s + 1;
-		storedir(s);
+		while (n > 1 && path[n - 1] == '/')
+			path[--n] = 0;
+		storedir(n);
 	}
 	/* write out 2 zero blocks */
 	bzero(buffer, 512);
@@ -676,8 +795,10 @@ static void create(char *argv[])
 	if (x != 1024)
 		perror("writing end of archive");
 	/* close outfile */
-	blkflush();
-	close(outfile);
+	if (blkflush() < 0 || close(outfile)) {
+		perror("tar");
+		bad = 1;
+	}
 }
 
 
@@ -741,5 +862,5 @@ int main(int argc, char *argv[])
 		fprintf(stderr, "tar: option x,c, or t must be used\n");
 		exit(1);
 	}
-	return 0;
+	return bad;
 }

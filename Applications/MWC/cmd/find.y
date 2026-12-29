@@ -21,7 +21,8 @@
 
 #define	NPRIM	(sizeof(primaries)/sizeof(primaries[0]))
 #define	NARG	50
-#define	NRECUR	14		/* Maximum recursion depth before forking */
+#define	KEEP	4		/* Directories held open: 16 files at most */
+#define	DEEPEST	50	/* levels, for the stack: see Makefile.armm0 */
 #define	NFNAME	600		/* size of filename buffer */
 #define	FILEARG	((char *)EOF)
 #define	DAYSEC	(60L*60L*24L)	/* seconds in a day */
@@ -143,7 +144,6 @@ char	*buildname(struct dirent *dp, char *ep);
 int	execute(NODE *np);
 void	find(char *dir);
 void	fentry(char *ep, struct stat *sbp);
-void	ffork(char *ep, struct stat *sbp);
 void	usage(void);
 
 int main(int argc, char *argv[])
@@ -449,20 +449,14 @@ void fentry(char *ep, struct stat *sbp)
 	register char *np;
 	struct dirent *dp;
 	DIR *dir;
-	register int nb;
-	int fd;
 	int dirflag;
-	char *iobuf;
+	off_t at;
 
-	if (sbp != NULL) {
-		dirflag = (sbp->st_mode&S_IFMT)==S_IFDIR;
-		execute(code);
-	} else
-		dirflag = 1;
+	dirflag = (sbp->st_mode&S_IFMT)==S_IFDIR;
+	execute(code);
 	if (dirflag) {
-		if (++depth >= NRECUR) {
-			depth = 0;
-			ffork(ep, sbp);
+		if (depth >= DEEPEST) {
+			warnx("%s: %s", fname, toodeep);
 			return;
 		}
 		if ((dir = opendir(fname)) == NULL) {
@@ -476,48 +470,31 @@ void fentry(char *ep, struct stat *sbp)
 			if (*np++=='.'
 			  && (*np=='\0' || (*np++=='.' && *np=='\0')))
 				continue;
-			np = buildname(dp, ep);
+			if ((np = buildname(dp, ep)) == NULL)
+				continue;
 			if (stat(fname, &sb) < 0) {
 				warn("%s: cannot stat", fname);
 				continue;
 			}
+			/* Not one open file for each level */
+			at = depth < KEEP ? -1 : telldir(dir);
+			if (at != -1)
+				closedir(dir);
+			depth++;
 			fentry(np, &sb);
+			depth--;
+			if (at != -1) {
+				*ep = '\0';
+				if ((dir = opendir(fname)) == NULL) {
+					warn("%s: cannot open directory", fname);
+					return;
+				}
+				seekdir(dir, at);
+			}
 		}
 		*ep = '\0';
 		closedir(dir);
-		depth--;
 	}
-}
-
-/*
- * Fork to do a find on recursive directory
- * structure that is too deep to fit into
- * user's open files.
- */
-void ffork(char *ep, struct stat *sbp)
-{
-	register int i;
-	register int pid;
-	int status;
-	int nfile = sysconf(_SC_OPEN_MAX);
-
-	fflush(stdout);
-	if ((pid = fork()) < 0) {
-		warn(toodeep);
-		return;
-	}
-	if (pid) {
-		while (wait(&status) >= 0)
-			;
-		if (status)
-			warn("panic: child failed: %o", status);
-		return;
-	}
-	for (i=3; i<nfile; i++)
-		close(i);
-	fentry(ep, (struct stat *)NULL);
-	fflush(stdout);
-	exit(0);
 }
 
 /*
@@ -530,7 +507,7 @@ char *buildname(struct dirent *dp, char *ep)
 	register unsigned n = DIRSIZ;
 
 	if (ep+DIRSIZ+2 > &fname[NFNAME-1]) {
-		warn(toodeep);
+		warnx("%s: %s", fname, toodeep);
 		return (NULL);
 	}
 	if (ep>fname && ep[-1]!='/')

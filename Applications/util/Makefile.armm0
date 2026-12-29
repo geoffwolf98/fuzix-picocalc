@@ -2,3 +2,6 @@ ROOT = ../..
 include $(ROOT)/Target/rules.armm0
 include Makefile.generic
 
+# These call themselves for each directory in a directory, up to 50 deep
+chmod du rm tar: export STACK = 8192
+cp: export STACK = 16384

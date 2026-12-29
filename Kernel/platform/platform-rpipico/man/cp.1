@@ -1,0 +1,34 @@
+.TH CP 1 "PicoCalc" "FUZIX"
+.SH NAME
+cp \- copy files
+.SH SYNOPSIS
+.B cp
+[\-adiprv] file newname
+.br
+.B cp
+[\-adiprv] file... directory
+.SH OPTIONS
+.TP
+\-r
+directories too, with all that is in them, up to 50 deep
+.TP
+\-v
+show each file as it is copied
+.TP
+\-i
+ask before replacing a file: y for yes
+.TP
+\-p
+keep the owner, the permissions and the time
+.TP
+\-d
+a file with two names stays one file
+.TP
+\-a
+the same as \-r \-p \-d
+.SH NOTES
+.nf
+cp \-rv notes /tmp
+.fi
+.SH SEE ALSO
+mv, ln, rm

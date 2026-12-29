@@ -30,10 +30,12 @@
 
 #define PATH_MAX	512	/* FIXME: it's a sysconf shouldn't be
                                    static here */
+#define KEEP	4		/* directories held open: 16 files at most */
+#define DEEPEST	50	/* levels, for the stack: see Makefile.armm0 */
 /* Common variables */
 char *symbolic;
 mode_t new_mode, u_mask;
-int  rflag, errors;
+int  rflag, depth;
 struct stat st;
 char path[PATH_MAX + 1];
 
@@ -213,7 +215,9 @@ int do_change(char *name)
     mode_t m;
     DIR *dir;
     register struct dirent *entp;
-    register char *namp;
+    size_t len;
+    off_t at;
+    int errors = 0;
 
     if (lstat(name, &st)) {
 	perror(name);
@@ -231,29 +235,52 @@ int do_change(char *name)
     if (chmod(name, m)) {
 	perror(name);
 	errors = 1;
-    } else {
-	errors = 0;
     }
 
     if (S_ISDIR(st.st_mode) && rflag) {
+	if (depth >= DEEPEST) {
+	    fprintf(stderr, "%s: too deep\n", name);
+	    return 1;
+	}
 	if ((dir = opendir(name)) == NULL) {
 	    perror(name);
 	    return (1);
 	}
-	if (name != path)
+	len = strlen(name);
+	if (name != path) {
+	    if (len > PATH_MAX) {
+		fprintf(stderr, "%s: name too long\n", name);
+		closedir(dir);
+		return 1;
+	    }
 	    strcpy(path, name);
-	namp = path + strlen(path);
-	*namp++ = '/';
+	}
 	while ((entp = readdir(dir)) != NULL) {
-	    if (entp->d_name[0] != '.' ||
-		(entp->d_name[1] &&
-		 (entp->d_name[1] != '.' || entp->d_name[2]))) {
-		strcpy(namp, entp->d_name);
-		errors |= do_change(path);
+	    if (strcmp(entp->d_name, ".") == 0 || strcmp(entp->d_name, "..") == 0)
+		continue;
+	    if (len + strlen(entp->d_name) + 1 > PATH_MAX) {
+		fprintf(stderr, "%s/%s: name too long\n", path, entp->d_name);
+		errors = 1;
+		continue;
+	    }
+	    path[len] = '/';
+	    strcpy(path + len + 1, entp->d_name);
+	    at = depth < KEEP ? -1 : telldir(dir);
+	    if (at != -1)
+		closedir(dir);
+	    depth++;
+	    errors |= do_change(path);
+	    depth--;
+	    path[len] = '\0';
+	    if (at != -1) {
+		if ((dir = opendir(path)) == NULL) {
+		    perror(path);
+		    return 1;
+		}
+		seekdir(dir, at);
 	    }
 	}
 	closedir(dir);
-	*--namp = '\0';
     }
     return (errors);
 }

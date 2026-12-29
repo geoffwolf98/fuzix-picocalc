@@ -6,7 +6,11 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
+#define KEEP 4			/* directories held open: 16 files at most */
+#define DEEPEST 50	/* levels, for the stack: see Makefile.armm0 */
+
 static char path[512];		/* where we are now */
+static int depth;
 static char recurse, force, ask;
 static int bad;
 
@@ -49,6 +53,7 @@ static void rm(void)
     DIR *d;
     unsigned len = strlen(path);
     int before = bad;
+    off_t at;
 
     if (lstat(path, &s) == -1) {
         if (!force || errno != ENOENT)
@@ -67,6 +72,13 @@ static void rm(void)
     }
     if (!yes("remove all in '"))
         return;
+    if (depth >= DEEPEST) {
+        writes("rm: '");
+        writes(path);
+        writes("' is too deep\n");
+        bad = 1;
+        return;
+    }
     d = opendir(path);
     if (d == NULL) {
         wrong();
@@ -82,8 +94,21 @@ static void rm(void)
         }
         path[len] = '/';
         strcpy(path + len + 1, e->d_name);
+        at = depth < KEEP ? -1 : telldir(d);
+        if (at != -1)
+            closedir(d);
+        depth++;
         rm();
+        depth--;
         path[len] = 0;
+        if (at != -1) {
+            d = opendir(path);
+            if (d == NULL) {
+                wrong();
+                return;
+            }
+            seekdir(d, at);
+        }
     }
     closedir(d);
     /* What is still in it has been said */
