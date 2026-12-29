@@ -552,7 +552,7 @@ ln test [
 cd /usr/man/man1
 bget ../../../Applications/levee/levee.1
 chmod 0644 levee.1
-#bget ../../../Applications/util/cp.1
+#bget man/cp.1
 #chmod 0644 cp.1
 #bget ../../../Applications/util/cu.1
 #chmod 0644 cu.1
@@ -562,7 +562,7 @@ chmod 0644 levee.1
 #chmod 0644 man.1
 #bget ../../../Applications/util/mkdir.1
 #chmod 0644 mkdir.1
-#bget ../../../Applications/util/mv.1
+#bget man/mv.1
 #chmod 0644 mv.1
 #bget ../../../Applications/util/ps.1
 #chmod 0644 ps.1
