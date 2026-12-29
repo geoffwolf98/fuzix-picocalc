@@ -92,6 +92,7 @@ computer, as its numbers have 32 bits or as it is fast.
 | du said "Not a directory" and counted too little; -x did nothing on / | One buffer for the names of all levels, since a change for 6502 computers in 2015. And -x took device 0, the root, for none. | FUZIX | 1.10.1 | `fa77296d8` |
 | tar failed with names over 100 characters, with archives from a pipe, and with /etc from another directory | It wrote beyond its buffers, and took a short read for an error. | FUZIX | 1.10.1 | `baab773a6` |
 | cp, rm, chmod, find and du gave up about 12 folders deep; cp could copy a folder into itself | One open file for each level. They work 50 deep now. | FUZIX | 1.10.1 | `baab773a6` |
+| mv could not rename or move a folder | The kernel refused it ("yet", said its source). It changes the folder's .. and the links of both parents now, and refuses to move one into itself. | FUZIX | 1.10.1 | `8f1cb9864` |
 | mkdir -p with a path from / crashed | It called itself for / again and again. | FUZIX | 1.7 | `ff84cd4bf` |
 | tr a-z did nothing, cut -f1 was refused, uniq printed nothing for a file | Each put right. tr, cut, sort and time were written again later (7566cfa19). | FUZIX | 1.0 | `2d18b1cfb` |
 | make looped for ever and never saw the end of a file | Five faults, one of them a char without a sign. | FUZIX | 1.0 | `19ecd2e33` |
@@ -124,7 +125,6 @@ computer, as its numbers have 32 bits or as it is fast.
 
 | What | Remark |
 |---|---|
-| `mv` cannot rename a folder ("Is a directory") | The kernel's rename() refuses it, FUZIX never could. Copy with `cp -r` and remove the old one |
 | The keyboard chip can stop answering | See the README. Its firmware 1.6 and later can start the link again |
 | Symbolic links | FUZIX has none. `tar` says so and goes on |
 
