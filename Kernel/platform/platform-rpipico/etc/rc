@@ -4,6 +4,8 @@ umask 022
 font 64
 # If "wifi disable" was chosen, programs get the memory of the Wi-Fi now
 wifi boot
+# Programs that run from memory instead of the flash (see man fast)
+fast boot
 # The processor at 200 MHz, a third over what it is made for: see man speed. Take the
 # first # away to have it
 #speed 200

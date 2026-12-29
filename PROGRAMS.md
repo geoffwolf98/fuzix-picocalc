@@ -166,6 +166,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 | `picokeys` | list the special keys |
 | `picoctl` | versions, the programs in flash, or restart as a USB drive |
 | `speed` | speed of the processor |
+| `fast` | run a program from memory instead of the flash: more memory, up to 4 times as fast |
 | `sdspeed` | speed of the SD card |
 | `cardcheck` | look for damage on the SD card. It only reads |
 | `gpiotool` | set and read pins |

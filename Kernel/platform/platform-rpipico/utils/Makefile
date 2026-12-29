@@ -8,7 +8,7 @@ ARMM0_CPU ?= -mcpu=cortex-m33 -mfloat-abi=soft -mword-relocations
 endif
 include $(FUZIX_ROOT)/Target/rules.$(USERCPU)
 
-UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c speed.c battery.c lowbat.c cardcheck.c wifi.c ftpd.c netstat.c bench.c bigtest.c picokeys.c memhog.c less.c selftest.c strace.c lsof.c fuser.c sftp-server.c md5sum.c nohup.c reset.c fm.c
+UTILS = picoctl.c picogpio.c dmesg.c loader.c off.c watch.c clear.c file.c top.c font.c beep.c sdspeed.c speed.c battery.c lowbat.c cardcheck.c wifi.c ftpd.c netstat.c bench.c bigtest.c picokeys.c memhog.c less.c selftest.c strace.c lsof.c fuser.c sftp-server.c md5sum.c nohup.c reset.c fm.c fast.c
 UTILSBIN = $(UTILS:.c=)
 
 .PHONY: all clean

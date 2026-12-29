@@ -1,0 +1,35 @@
+.TH FAST 1 "PicoCalc" "FUZIX"
+.SH NAME
+fast \- run a program from memory instead of the flash
+.SH SYNOPSIS
+.B fast
+[program [argument...]]
+.br
+.B fast on|off
+program...
+.SH DESCRIPTION
+Some programs run directly from the flash of the Pico. Their code takes no memory
+then, but the flash is slow. A program that calculates a lot can be 2 to 4 times as
+fast from memory.
+.PP
+With a program it runs that from memory, this one time. It is only for the program
+itself, not for others that it starts.
+.PP
+.B on
+does so each time that the program is started, also after a restart, and
+.B off
+no longer. Only root can do that. What runs already stays as it is. The list is
+in /etc/fast.
+.PP
+Alone it shows which programs are in the flash, and how much more memory each takes
+if it is fast.
+.SH NOTES
+The more memory it takes, the less is left for the data of the program and for others.
+If there is not enough at all, it runs from the flash.
+.SH EXAMPLES
+.TP
+fast bbcbasic saucer.bas
+.TP
+fast on lua python
+.SH SEE ALSO
+free, top, picoctl

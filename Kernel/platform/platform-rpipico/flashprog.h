@@ -34,4 +34,7 @@ struct flash_prog {
 #define FLASH_ID_SIZE	7
 #define FLASH_STACK(p)	((uint32_t)(p)->id[FLASH_ID_SIZE] << 10)
 
+/* What has to be left for arguments and data, or it runs from the flash after all */
+#define FAST_ROOM	(16 * 1024)
+
 #endif

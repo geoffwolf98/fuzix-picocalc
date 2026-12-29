@@ -107,6 +107,18 @@ struct process_line {
    Returns how many kB they have then. EBUSY: Wi-Fi was on already. After it
    PICOIOC_WIFI_START says ENOMEM */
 #define PICOIOC_WIFI_GIVE 0x0011
+/* Programs that are in the flash can run from memory too: that takes more of it, and is
+   faster. 0: the next program that this process starts. Otherwise a struct fast_program:
+   ENOENT if it is not in the flash. FAST_ASK returns FAST_OFF or FAST_ON, and only root
+   can set them, for each start of it from now on */
+#define PICOIOC_FAST 0x0012
+#define FAST_OFF 0
+#define FAST_ON 1
+#define FAST_ASK 2
+struct fast_program {
+	char name[16];		/* as PICOIOC_FLASH_LINE has it */
+	uint32_t what;
+};
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2

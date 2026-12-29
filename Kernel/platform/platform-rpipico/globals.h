@@ -69,6 +69,7 @@ extern const struct flash_prog *flashprog_find(const uint8_t *ident);
 extern void flashprog_started(const struct flash_prog *p);
 extern void flashprog_missed(const uint8_t *ident, const char *name);
 extern int flashprog_line(char *data);
+extern int flashprog_fast(char *data);
 #endif
 
 #endif

@@ -528,6 +528,72 @@ static unsigned long work(unsigned long n)
 
 static long now(void);
 
+#ifndef ON_PC
+/* How often a program ran from the flash, -1 if it is not there */
+static long ran(int sys, const char *name)
+{
+	struct flash_line l;
+
+	memset(&l, 0, sizeof(l));
+	for (l.index = 0; ioctl(sys, PICOIOC_FLASH_LINE, &l) == 0; l.index++)
+		if (!strncmp(l.name, name, sizeof(l.name)))
+			return l.starts;
+	return -1;
+}
+
+static int run_ls(int sys, int fast)
+{
+	pid_t pid = fork();
+
+	if (pid == 0) {
+		if (fast && ioctl(sys, PICOIOC_FAST, 0) == -1)
+			_exit(9);
+		execl("/bin/ls", "ls", "/dev/null", (char *)0);
+		_exit(8);
+	}
+	return pid != -1 && child_status(pid) == 0;
+}
+
+/* The command fast. Here only for one start, so that nobody's setting changes */
+static void from_memory(void)
+{
+	int sys = open("/dev/sys", O_RDONLY), ok;
+	struct fast_program f;
+	long n = ran(sys, "ls");
+	pid_t pid;
+
+	fflush(stdout);
+	memset(&f, 0, sizeof(f));
+	strcpy(f.name, "ls");
+	f.what = FAST_ASK;
+	if (n == -1 || ioctl(sys, PICOIOC_FAST, &f) != FAST_OFF) {
+		say("      fast: not tried, ls is not in the flash or set to fast\n");
+		close(sys);
+		return;
+	}
+	ok = run_ls(sys, 0) && ran(sys, "ls") == n + 1;
+	ok &= run_ls(sys, 1) && ran(sys, "ls") == n + 1;
+	ok &= run_ls(sys, 0) && ran(sys, "ls") == n + 2;
+	result("a program from memory and from the flash", ok);
+
+	pid = fork();
+	if (pid == 0) {
+		if (getuid() == 0)
+			setuid(100);
+		f.what = FAST_ON;
+		ok = ioctl(sys, PICOIOC_FAST, &f) == -1 && errno == EPERM;
+		f.what = 77;
+		ok &= ioctl(sys, PICOIOC_FAST, &f) == -1 && errno == EINVAL;
+		strcpy(f.name, "no such one");
+		f.what = FAST_ASK;
+		ok &= ioctl(sys, PICOIOC_FAST, &f) == -1 && errno == ENOENT;
+		_exit(!ok);
+	}
+	result("fast on only for root", pid != -1 && child_status(pid) == 0);
+	close(sys);
+}
+#endif
+
 static void kernel(void)
 {
 	long ms;
@@ -834,6 +900,7 @@ static void kernel(void)
 		_exit(!ok);
 	}
 	result("Wi-Fi only for root", pid != -1 && child_status(pid) == 0);
+	from_memory();
 #endif
 	alarm(47);
 	i = alarm(0);

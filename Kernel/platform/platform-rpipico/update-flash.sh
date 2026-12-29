@@ -253,6 +253,7 @@ bget utils/battery
 #bget utils/scp
 #bget utils/sftp-server
 #bget utils/fm
+#bget utils/fast
 #bget utils/strace
 #bget utils/lsof
 #bget utils/fuser
@@ -402,6 +403,7 @@ chmod 0755 battery
 #chmod 0755 scp
 #chmod 0755 sftp-server
 #chmod 0755 fm
+#chmod 0755 fast
 #chmod 0755 strace
 #chmod 0755 lsof
 #chmod 0755 fuser
@@ -633,6 +635,7 @@ chmod 0644 levee.1
 #bget man/scp.1
 #bget man/sftp-server.1
 #bget man/fm.1
+#bget man/fast.1
 #bget man/strace.1
 #bget man/lsof.1
 #bget man/fuser.1
@@ -657,6 +660,7 @@ chmod 0644 levee.1
 #chmod 0644 scp.1
 #chmod 0644 sftp-server.1
 #chmod 0644 fm.1
+#chmod 0644 fast.1
 #chmod 0644 strace.1
 #chmod 0644 lsof.1
 #chmod 0644 fuser.1

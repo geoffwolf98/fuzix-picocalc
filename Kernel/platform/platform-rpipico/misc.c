@@ -339,6 +339,8 @@ int plt_dev_ioctl(uarg_t request, char *data)
 #ifdef CONFIG_FLASH_PROGRAMS
     if (request == PICOIOC_FLASH_LINE)
         return flashprog_line(data);
+    if (request == PICOIOC_FAST)
+        return flashprog_fast(data);
 #endif
 #ifdef CONFIG_WIFI
     if (request == PICOIOC_WAIT)

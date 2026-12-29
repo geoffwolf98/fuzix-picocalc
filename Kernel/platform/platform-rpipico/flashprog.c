@@ -23,6 +23,8 @@ _Static_assert(sizeof(struct flash_dir) == 20 && sizeof(struct flash_prog) == 52
 
 static uint32_t flash_end = FLASH_PROGS;	/* nothing there */
 static uint16_t starts[FLASH_PROGS_MAX];
+static uint8_t fast[FLASH_PROGS_MAX];		/* these run from memory */
+static uint16_t once[PTABSIZE];		/* and the next one of this process */
 
 /* Told already that these are not in the flash */
 static uint8_t missed[8][FLASH_ID_SIZE];
@@ -69,7 +71,7 @@ uaddr_t flashprog_in_file(uaddr_t a)
 }
 
 /* Is this file in the flash? */
-const struct flash_prog *flashprog_find(const uint8_t *ident)
+static const struct flash_prog *find(const uint8_t *ident)
 {
 	const uint8_t *id = ident + FLASH_ID_AT;
 	uint32_t i;
@@ -82,6 +84,48 @@ const struct flash_prog *flashprog_find(const uint8_t *ident)
 			if (memcmp(id, PROG[i].id, FLASH_ID_SIZE) == 0)
 				return PROG + i;
 	return NULL;
+}
+
+/* Is it to run from there? Not if somebody wants it to be fast, and it fits */
+const struct flash_prog *flashprog_find(const uint8_t *ident)
+{
+	const struct flash_prog *p = find(ident);
+	uint16_t *pid = once + (udata.u_ptab - ptab);
+	uint8_t now = *pid == udata.u_ptab->p_pid;
+
+	*pid = 0;
+	if (p && (now || fast[p - PROG]) &&
+	    p->text_size + p->top + (FLASH_STACK(p) ? FLASH_STACK(p) : USERSTACK) + FAST_ROOM <= ramtop - PROGLOAD)
+		return NULL;
+	return p;
+}
+
+int flashprog_fast(char *data)
+{
+	struct fast_program f;
+	uint32_t i;
+
+	if (!data) {
+		once[udata.u_ptab - ptab] = udata.u_ptab->p_pid;
+		return 0;
+	}
+	if (uget(data, &f, sizeof(f)))
+		return -1;
+	if (f.what > FAST_ASK) {
+		udata.u_error = EINVAL;
+		return -1;
+	}
+	if (f.what != FAST_ASK && esuper())
+		return -1;
+	if (flash_end != FLASH_PROGS)
+		for (i = 0; i < DIR->count; i++)
+			if (strncmp(f.name, PROG[i].name, sizeof(f.name)) == 0) {
+				if (f.what != FAST_ASK)
+					fast[i] = f.what;
+				return fast[i];
+			}
+	udata.u_error = ENOENT;
+	return -1;
 }
 
 void flashprog_started(const struct flash_prog *p)
@@ -100,7 +144,7 @@ void flashprog_missed(const uint8_t *ident, const char *name)
 
 	for (i = 0; i < FLASH_ID_SIZE; i++)
 		any |= id[i];
-	if (!any || misses == 8)
+	if (!any || misses == 8 || find(ident))
 		return;
 	for (i = 0; i < misses; i++)
 		if (memcmp(id, missed[i], FLASH_ID_SIZE) == 0)
