@@ -19,6 +19,8 @@
 #include <sys/wait.h>
 #ifndef ON_PC
 #include <syscalls.h>
+#include <sys/ioctl.h>
+#include "../pico_ioctl.h"
 #endif
 
 #ifndef DIR_
@@ -167,6 +169,8 @@ static const struct check commands[] = {
 	{"echo a b | tsort", "a\nb\n"},
 	{"cmp c1 c3 >/dev/null; echo $?", "0\n"},
 	{"cmp c1 c2 >/dev/null; echo $?", "1\n"},
+	{"cmp -s c1 c3 && cmp -s c1 - <c3 && echo same; cmp -s c1 c2; echo $?", "same\n1\n"},
+	{"cmp -l c1 c2; cmp -s c1 nofile; echo $?", "1 141 142\n3 142 143\n2\n"},
 	{"diff c1 c3; echo $?", "0\n"},
 	{"diff c1 c2", "1d0\n< a\n2a2\n> c\n"},
 	{"split -3 f; cat xab", "four\nfive\nsix\n"},
@@ -235,6 +239,9 @@ static const struct check shell[] = {
 	{"cat pw | sort | cut -d: -f1 | tail -n 1", "root\n"},
 	{"sleep 1 & wait; echo done", "done\n"},
 	{"sh -c 'echo $1' x y", "y\n"},
+	{"set -- -a 'b c' d; echo $# $1 $2; set -- ; echo $# $1", "3 -a b c\n0\n"},
+	{"set -e -- x y; echo $# $1; set z; echo $# $1; false; echo no", "2 x\n1 z\n"},
+	{"mkdir w; test -w w && test -x w && test -e w && echo y; chmod 644 c1; test -x c1 || echo n; rmdir w; test -e w || echo n", "y\nn\nn\n"},
 	{"sh -c nosuchcommand 2>/dev/null; echo after", "after\n"},
 	{NULL, NULL}
 };
@@ -372,7 +379,7 @@ static void library(void)
 {
 	static int v[200];
 	char *e, s[20];
-	int i, a = 0, ok;
+	int i, n, a = 0, ok;
 	double x = 0;
 	FILE *f;
 
@@ -405,6 +412,21 @@ static void library(void)
 		ok &= v[i - 1] <= v[i];
 	result("qsort", ok);
 	result("malloc", test_malloc());
+#ifndef ON_PC
+	srandom(7);
+	for (ok = 1, i = 0, n = 0; i < 1000; i++) {
+		long v = random();
+
+		ok &= v >= 0;
+		n |= v > 0x40000000L;
+	}
+	result("random", ok && n);
+	strcpy(buf, "/tmp/selfXXXXXX");
+	ok = mkdtemp(buf) != NULL && rmdir(buf) == 0;
+	result("mkdtemp", ok && !strcmp(getprogname(), "selftest"));
+	result("ffs, div, stpcpy", ffs(0) == 0 && ffs(40) == 4 && div(-7, 2).rem == -1 &&
+		lldiv(10000000000LL, 3).rem == 1 && stpcpy(buf, "abc") == buf + 3);
+#endif
 	for (i = 1; i <= 100; i++)
 		x += 1.0 / i;
 	result("floating point", (long)(x * 1000000) == 5187377L);
@@ -640,6 +662,44 @@ static void kernel(void)
 	t = time(NULL) - t;
 	result("alarm after 2 seconds", caught == 1 && t >= 1 && t <= 4);
 	result("clock in tenths of a second", ms >= 1800 && ms <= 2500);
+#ifndef ON_PC
+	/* A child that ends and SIGCONT are nothing to us, so we sleep on */
+	signal(SIGCHLD, SIG_DFL);
+	pid = fork();
+	if (pid == 0) {
+		usleep(400000);
+		kill(getppid(), SIGCONT);
+		_exit(0);
+	}
+	ms = now();
+	i = sleep(2);
+	ms = now() - ms;
+	result("sleep goes on when a child ends", pid != -1 && i == 0 && ms >= 1800);
+	if (pid != -1)
+		child_status(pid);
+
+	/* What ps and top show */
+	pid = fork();
+	if (pid == 0) {
+		struct process_line l;
+		int sys = open("/dev/sys", O_RDONLY);
+
+		l.pid = getpid();
+		ok = ioctl(sys, PICOIOC_PROCESS, &l) == 0 && l.length && l.data &&
+			strstr(l.text, "selftest") != NULL;
+		l.pid = getppid();
+		ok &= ioctl(sys, PICOIOC_PROCESS, &l) == 0 && l.length;
+		if (getuid() == 0) {	/* The parent stays root's */
+			setuid(100);
+			ok &= ioctl(sys, PICOIOC_PROCESS, &l) == 0 && !l.length && l.data;
+		}
+		l.pid = 0;
+		ok &= ioctl(sys, PICOIOC_PROCESS, &l) == 0 && l.data > 64 && l.data < 520;
+		_exit(!ok);
+	}
+	result("the arguments of programs, only of one's own",
+		pid != -1 && child_status(pid) == 0);
+#endif
 	alarm(47);
 	i = alarm(0);
 	result("time left of an alarm", i == 46 || i == 47);

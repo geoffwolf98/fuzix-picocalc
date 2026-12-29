@@ -1,4 +1,5 @@
-/* top: show what is running, busiest first. Fits 40 columns. */
+/* top: show what is running, busiest first. Fits 40 columns, and shows more on a wider
+ * screen. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +10,7 @@
 #include <proc.h>
 #include <syscalls.h>
 #include <sys/ioctl.h>
+#include "../pico_ioctl.h"
 
 #define MAXPROC 64
 
@@ -26,6 +28,34 @@ static void restore(void)
 	tcsetattr(0, TCSANOW, &saved);
 }
 
+/* The whole command, if we may see it, or the name from the process table. No more than
+ * fits in the line, and nothing in it can move the cursor */
+static void command(const struct p_tab *p, const struct process_line *l, int room)
+{
+	const char *s = p->p_name, *slash;
+	int n = strnlen(p->p_name, sizeof(p->p_name)), i;
+	char c;
+
+	if (l->length) {
+		s = l->text;
+		n = l->length;
+		/* The end of the last one, if it is there */
+		if (s[n - 1] == 0)
+			n--;
+		/* Not the folder it is in */
+		slash = memchr(s, 0, n);
+		i = slash ? slash - s : n;
+		while (i && s[i - 1] != '/')
+			i--;
+		s += i;
+		n -= i;
+	}
+	for (i = 0; i < n && i < room; i++) {
+		c = s[i];
+		putchar(c == 0 ? ' ' : c < ' ' || c > 126 ? '?' : c);
+	}
+}
+
 /* tenths of a second since boot */
 static uint32_t now(void)
 {
@@ -38,8 +68,9 @@ int main(int argc, char *argv[])
 {
 	struct termios t;
 	struct winsize w;
-	int fd = open("/dev/proc", O_RDONLY);
-	int size, count, i, j, n, rows = 24, once = 0;
+	int fd = open("/dev/proc", O_RDONLY), sys = open("/dev/sys", O_RDONLY);
+	int size, count, i, j, n, rows = 24, columns = 80, once = 0;
+	struct process_line l;
 	uint32_t last = 0, time0;
 	char c;
 
@@ -57,8 +88,6 @@ int main(int argc, char *argv[])
 	}
 	if (count > MAXPROC)
 		count = MAXPROC;
-	if (ioctl(1, TIOCGWINSZ, &w) == 0 && w.ws_row > 8)
-		rows = w.ws_row;
 	if (!once) {
 		if (tcgetattr(0, &saved)) {
 			perror("top");
@@ -74,6 +103,14 @@ int main(int argc, char *argv[])
 	}
 	for (;;) {
 		uint32_t ticks, idle = 1000;
+
+		/* Each time: the window or the font can change */
+		if (ioctl(1, TIOCGWINSZ, &w) == 0) {
+			if (w.ws_row > 8)
+				rows = w.ws_row;
+			if (w.ws_col >= 32)
+				columns = w.ws_col;
+		}
 
 		lseek(fd, 0L, SEEK_SET);
 		for (i = 0; i < count; i++)
@@ -116,21 +153,37 @@ int main(int argc, char *argv[])
 		       (int)(time0 / 3600), (int)(time0 / 60 % 60),
 		       (int)(time0 % 60), n);
 		printf("cpu  %3d%% busy\033[K\n", (int)((1000 - idle) / 10));
-		printf("mem  %dK of %dK used\033[K\n", uts.i.usedk, uts.i.memk);
-		printf("swap %dK of %dK used\033[K\n\033[K\n", uts.i.swapusedk,
+		printf("mem  %dK of %dK used", uts.i.usedk, uts.i.memk);
+		l.pid = 0;
+		if (ioctl(sys, PICOIOC_PROCESS, &l) == 0)
+			printf(", kernel %dK", l.data);
+		printf("\033[K\nswap %dK of %dK used\033[K\n\033[K\n", uts.i.swapusedk,
 		       uts.i.swapk);
-		printf("  PID TTY S   KB  CPU%%   TIME CMD\033[K\n");
+		if (columns < 60)
+			printf("  PID S   KB DATA CPU%% CMD\033[K\n");
+		else
+			printf("  PID TTY S   KB DATA  CPU%%   TIME CMD\033[K\n");
 		for (j = 0; j < n && j < rows - 7; j++) {
 			struct p_tab *p = &buf[order[j]].p_tab;
 			uint32_t s = used[order[j]] / uts.i.ticks;
+			char state = p->p_status < sizeof(states) - 1 ?
+					states[p->p_status] : '?';
+			int part = cpu[order[j]];
 
-			printf("%5d %3d %c %4d %3d.%d %3d:%02d %.8s\033[K\n",
-			       p->p_pid, p->p_tty,
-			       p->p_status < sizeof(states) - 1 ?
-					states[p->p_status] : '?',
-			       (int)p->p_size, cpu[order[j]] / 10,
-			       cpu[order[j]] % 10, (int)(s / 60), (int)(s % 60),
-			       p->p_name);
+			l.pid = p->p_pid;
+			if (ioctl(sys, PICOIOC_PROCESS, &l))
+				l.length = l.data = 0;
+			if (columns < 60)
+				printf("%5d %c %4d %4d %4d ", p->p_pid, state,
+				       (int)p->p_size, l.data, part / 10);
+			else
+				printf("%5d %3d %c %4d %4d %3d.%d %3d:%02d ",
+				       p->p_pid, p->p_tty, state, (int)p->p_size,
+				       l.data, part / 10, part % 10,
+				       (int)(s / 60), (int)(s % 60));
+			/* The last column stays free, or the line may wrap */
+			command(p, &l, columns - (columns < 60 ? 24 : 38));
+			fputs("\033[K\n", stdout);
 		}
 		if (once)
 			return 0;

@@ -479,7 +479,16 @@ arg_t _pause(void)
 		udata.u_ptab->p_timeout = t + 1;
 		ptimer_insert();
 	}
-	psleep(0);
+	for (;;) {
+		psleep(0);
+		/* A signal that we do not catch, like SIGCHLD or SIGCONT, wakes us
+		   too, but it must not end the wait */
+		if (chksigs())
+			break;
+		di();
+		if (t && udata.u_ptab->p_timeout <= 1)
+			break;
+	}
 	irqrestore(irq);
 	/* Were we interrupted ? */
 	if (!t || udata.u_ptab->p_timeout > 1) {

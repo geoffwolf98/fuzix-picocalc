@@ -165,6 +165,10 @@ arg_t _access(void)
 	if (~getperm(ino) & (mode & 07)) {
 		udata.u_error = EACCES;
 		retval = -1;
+	} else if ((mode & 02) && (ino->c_flags & CRDONLY)
+		&& (getmode(ino) == MODE_R(F_REG) || getmode(ino) == MODE_R(F_DIR))) {
+		udata.u_error = EROFS;
+		retval = -1;
 	}
 
 	i_deref(ino);

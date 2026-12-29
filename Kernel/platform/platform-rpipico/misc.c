@@ -313,6 +313,8 @@ int plt_dev_ioctl(uarg_t request, char *data)
     if (request == PICOIOC_CARD_SECTOR)
         return card_sector(data);
 #endif
+    if (request == PICOIOC_PROCESS)
+        return process_line(data);
     if (request == PICOIOC_SPEED)
         return speed_ioctl((int)data);
     if (request >= PICOIOC_OPEN_LINE && request <= PICOIOC_TRACE_READ)

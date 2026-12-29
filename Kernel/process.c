@@ -489,6 +489,9 @@ void timer_interrupt(void)
 		ptptr p, *q;
 		ticks_this_dsecond = 0;
 		++ticks.full;
+		/* Before the timers below: all that they wake at this moment would
+		   count as busy, though most of them only look and sleep again */
+		load_average();
 		q = &alarms;
 		while(*q) {
 			p = *q;
@@ -511,7 +514,6 @@ void timer_interrupt(void)
 				q = &(p->p_timerq);
 		}
 		updatetod();
-                load_average();
 #ifdef CONFIG_AUDIO
 		audio_tick();
 #endif

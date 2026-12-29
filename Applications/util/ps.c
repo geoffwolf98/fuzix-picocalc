@@ -49,6 +49,7 @@ static uint16_t optflags;
 #define F_t		32		/* TTY match */
 #define F_u		64		/* UID match */
 #define F_l		128		/* Long */
+#define F_f		256		/* Full: with the arguments */
 
 static uint16_t outflags;
 #define OF_F		1		/* Flags (octal/additive) */
@@ -66,6 +67,17 @@ static uint16_t outflags;
 #define OF_TTY		4096		/* Controlling tty */
 #define OF_TIME		8192		/* Cumulative execution time */
 #define OF_CMD		16384		/* Command line */
+
+/* The arguments, where the kernel can tell: only the PicoCalc's (see its pico_ioctl.h).
+   Of the processes of others only root gets them */
+#define PICOIOC_PROCESS	0x0010
+static struct {
+	uint16_t pid;
+	uint16_t data;
+	uint8_t length;
+	char text[127];
+} line;
+static int sysfd = -1;
 
 static const char *month = "JanFebMarAprMayJunJulAugSepOctNovDec";
 
@@ -415,16 +427,20 @@ void display_process(struct p_tab *pp, int i)
 			(int)c, mins, secs);
 	}
 	if (outflags & OF_CMD) {
-		char name[9];
-		strncpy(name, pp->p_name, 8);
-		name[8] = '\0';
+		const char *name = pp->p_name;
+		int n = strnlen(name, 8);
 
-		for (j = 0; j < 8; ++j) {
-			if (name[j] != 0)
-				if (name[j] < ' ' || name[j] > 126)
-					name[j] = '?';
+		line.pid = pp->p_pid;
+		if ((optflags & F_f) && ioctl(sysfd, PICOIOC_PROCESS, &line) == 0 && line.length) {
+			name = line.text;
+			n = line.length;
+			if (name[n - 1] == 0)
+				n--;
 		}
-		fputs(name, stdout);
+		for (j = 0; j < n; ++j) {
+			char c = name[j];
+			putchar(c == 0 ? ' ' : c < ' ' || c > 126 ? '?' : c);
+		}
 		if (pp->p_status == P_ZOMBIE)
 			fputs(" <defunct>", stdout);
 		putchar('\n');
@@ -567,6 +583,7 @@ int main(int argc, char *argv[])
 					    OF_WCHAN|OF_TTY|OF_TIME|OF_CMD;
 				break;
 			case 'f':
+				optflags |= F_f;
 				outflags |= OF_UID|OF_PID|OF_PPID|OF_C|
 					    OF_STIME|OF_TTY|OF_TIME|OF_CMD;
 				break;
@@ -577,6 +594,7 @@ int main(int argc, char *argv[])
 	if (optind != argc)
 		usage();
 
+	sysfd = open("/dev/sys", O_RDONLY);
 	_uname(&uts.i, sizeof(uts));
 	if (!uts.i.ticks)
 		uts.i.ticks = 1;

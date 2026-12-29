@@ -93,6 +93,16 @@ struct trace_record {
 /* The clock of the processor. Returns it in MHz. 0: only that, or 150 or 200 for
    root. EIO: a memory does not work so fast, and it is 150 again */
 #define PICOIOC_SPEED 0x000F
+/* What the process table does not say of the process pid. Of those of others only root
+   gets the arguments. ESRCH: there is none. pid 0 is the kernel */
+#define PICOIOC_PROCESS 0x0010
+struct process_line {
+	uint16_t pid;
+	uint16_t data;		/* KB of data and stack, with its code if that was loaded.
+				   Of the kernel all of its memory */
+	uint8_t length;		/* of text, 0 if they are not known */
+	char text[127];		/* the arguments, each ends with a 0. As many as fit */
+};
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2

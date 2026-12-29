@@ -260,6 +260,7 @@ int pagemap_alloc(ptptr p)
     }
 
 	p->p_page = 1;
+    p->p_size = blocks*BLOCKSIZE / 1024;
     #ifdef DEBUG
         kprintf("done alloc\n");
         debug_blocks();
@@ -429,11 +430,15 @@ void clonecurrentprocess(ptptr p)
     #endif
 }
 
-/* Its first block starts with it. Of who is on a disk we do not know */
+/* Its first block starts with it, and the program's own memory follows. All of what is
+ * asked for has to be in one block. Of who is on a disk we do not know */
 int peek_udata(ptptr p, uint32_t at, uint32_t *to, uint32_t bytes)
 {
     int slot = get_slot(p);
-    struct mapentry* b = find_block(slot, 0);
+    int block = at / BLOCKSIZE;
+    struct mapentry* b = find_block(slot, block);
+
+    at %= BLOCKSIZE;
 
     if (b)
     {
@@ -442,7 +447,7 @@ int peek_udata(ptptr p, uint32_t at, uint32_t *to, uint32_t bytes)
     }
     if (swap_dev == SWAP_PSRAM)
         for (int i=0; i<POOL_BLOCKS; i++)
-            if (pool[i].slot == slot && pool[i].block == 0)
+            if (pool[i].slot == slot && pool[i].block == block)
             {
                 psram_read(i * BLOCKSIZE + at, to, bytes);
                 return 0;

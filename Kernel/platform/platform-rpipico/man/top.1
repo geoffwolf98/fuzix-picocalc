@@ -18,6 +18,15 @@ another screen; q logs out.
 .SH MEMORY
 KB is all the memory a program has, its data and also its code if that was loaded, in
 the main memory or swapped out. Code that runs from the flash is not in it: see
-"picoctl programs". The line "mem" is only the main memory for programs, 392K.
+"picoctl programs". The line "mem" is only the main memory for programs, 392K, and "kernel" what the
+kernel keeps of the 520K for itself.
+.PP
+DATA is what the program has asked for: its variables, stack and what it got since, and
+its code if that was loaded. The rest of KB is 4K for the kernel, and what is left over
+in the last 4K.
+.SH COMMANDS
+CMD is the command with its arguments, as much as fits. A normal user sees only the
+arguments of their own programs, and the first 8 letters of the names of others. root sees
+all of them. On a screen with less than 60 columns there is no TTY and no TIME.
 .SH STATES
 R running, S sleeping, D waiting for a device, T stopped, Z finished.

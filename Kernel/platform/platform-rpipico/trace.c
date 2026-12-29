@@ -1,6 +1,6 @@
 /*
  * What programs do, for strace, and which files they have open, for lsof and
- * fuser. All of it is for root only.
+ * fuser. All of that is for root only. And the arguments and sizes for ps and top.
  *
  * strace names a process, and from then on each of its system calls leaves two
  * records here: when it goes in, and when it comes out. Its children too, if
@@ -11,9 +11,20 @@
 #include <kdata.h>
 #include <printf.h>
 #include <stddef.h>
+#include <hardware/regs/addressmap.h>
 #include "globals.h"
 #include "pico_ioctl.h"
 #include "trace.h"
+
+static ptptr find(uint16_t pid)
+{
+	ptptr p;
+
+	for (p = ptab; p < ptab_end; p++)
+		if (p->p_pid == pid && p->p_status != P_EMPTY && p->p_status != P_ZOMBIE)
+			return p;
+	return NULL;
+}
 
 #ifdef CONFIG_PROTECT
 #define RECORDS	18
@@ -32,16 +43,6 @@ static void stop(void)
 	memset(traced, 0, sizeof(traced));
 	used = 0;
 	wakeup(&used);
-}
-
-static ptptr find(uint16_t pid)
-{
-	ptptr p;
-
-	for (p = ptab; p < ptab_end; p++)
-		if (p->p_pid == pid && p->p_status != P_EMPTY && p->p_status != P_ZOMBIE)
-			return p;
-	return NULL;
 }
 
 /* A slot can have gone to another process: the number has to be the same */
@@ -319,6 +320,57 @@ static int open_line(char *data)
 	}
 	udata.u_error = ENOENT;
 	return -1;
+}
+
+/* A word of the program's own memory, by its address there */
+static bool own_word(ptptr p, uint32_t address, uint32_t *to)
+{
+	uint32_t at = address - PROGBASE;
+
+	return !(at & 3) && at >= UDATA_SIZE && at < p->p_top - PROGBASE &&
+		peek_udata(p, at, to, 4) == 0;
+}
+
+/* The program can have written over its arguments and the pointers to them, so nothing
+ * that comes from there is trusted */
+int process_line(char *data)
+{
+	struct process_line l;
+	uint32_t sp, count, at, word;
+	ptptr p;
+
+	if (uget(data, &l.pid, sizeof(l.pid)))
+		return -1;
+	memset(&l.data, 0, sizeof(l) - offsetof(struct process_line, data));
+	if (l.pid == 0) {
+		l.data = (SRAM_END - SRAM_BASE - USERMEM) / 1024;
+		return uput(&l, data, sizeof(l));
+	}
+	p = find(l.pid);
+	if (!p) {
+		udata.u_error = ESRCH;
+		return -1;
+	}
+	if (peek_udata(p, offsetof(struct u_data, u_break), &at, 4) == 0 &&
+		at - PROGLOAD < USERMEM)
+		l.data = (at - PROGLOAD + 1023) / 1024;
+
+	/* The stack begins with how many there are and the address of their list. The
+	   list begins with the address of the first text, and the others follow that */
+	if ((udata.u_euid == 0 || udata.u_ptab->p_uid == p->p_uid) &&
+		peek_udata(p, offsetof(struct u_data, u_isp), &sp, 4) == 0 &&
+		own_word(p, sp, &count) && own_word(p, sp + 4, &at) &&
+		own_word(p, at, &at) && own_word(p, at & ~3UL, &word))
+		while (count && l.length < sizeof(l.text)) {
+			char c = ((char *)&word)[at++ & 3];
+
+			l.text[l.length++] = c;
+			if (c == 0)
+				count--;
+			if ((at & 3) == 0 && !own_word(p, at, &word))
+				break;
+		}
+	return uput(&l, data, sizeof(l));
 }
 
 int trace_ioctl(uint16_t request, char *data)
