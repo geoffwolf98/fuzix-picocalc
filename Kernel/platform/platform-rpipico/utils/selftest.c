@@ -1628,14 +1628,26 @@ static unsigned long slow_chain(double seed, long n)
 	CHAIN(__soft_dadd, __soft_dmul, __soft_ddiv, __soft_drsub)
 }
 
-static volatile unsigned long handled;
+/* Is a calculation under way? */
+static int under_way(void)
+{
+	long r;
+
+	asm volatile("mrc2 p4, #0, %0, c0, c0, #1" : "=r"(r));
+	return r < 0;
+}
+
+static volatile unsigned long handled, halfway;
 static volatile int wrong;
 
 /* It calculates too, and lets others run, wherever it came */
 static void calculate(int sig)
 {
 	static unsigned long want;
-	unsigned long got = fast_chain(2.5, 5);
+	unsigned long got;
+
+	halfway += under_way();
+	got = fast_chain(2.5, 5);
 
 	if (!want)
 		want = slow_chain(2.5, 5);
@@ -1687,17 +1699,24 @@ static void doubles(void)
 			unsigned long want = slow_chain(i + 1.1, 3000);
 
 			signal(SIGCHLD, calculate);
-			for (k = 0; k < 150; k++)
+			for (k = 0; k < 100 || (halfway < 2 && k < 3000); k++)
 				if (fast_chain(i + 1.1, 3000) != want)
 					wrong = 1;
-			_exit(wrong ? 1 : handled ? 0 : 2);
+			signal(SIGCHLD, SIG_IGN);
+			if (under_way())
+				wrong = 1;
+			_exit(wrong ? 1 : halfway < 2 ? 2 : 0);
 		}
 	}
 	for (ok = left = 1; left; ) {
 		for (left = 0, i = 0; i < 4; i++)
 			if (pid[i] > 0) {
 				if (waitpid(pid[i], &st, WNOHANG) == pid[i]) {
-					ok &= WIFEXITED(st) && WEXITSTATUS(st) == 0;
+					if (st) {
+						sprintf(buf, "      program %u: status %04x\n", i, st);
+						say(buf);
+						ok = 0;
+					}
 					pid[i] = 0;
 				} else {
 					left = 1;

@@ -55,6 +55,7 @@ __dcp_aside:			/* leaves r0 to r3 alone, 24 bytes on the stack */
 	strd	r0, r1, [sp, #16]
 	REFD	r0, r1
 	strd	r0, r1, [sp, #24]
+	RDDM	r0, r1			/* only this ends it: REFD does not */
 	pop	{r0, r1}
 	bx	lr
 .thumb_func
