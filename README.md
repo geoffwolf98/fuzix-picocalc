@@ -79,7 +79,7 @@ $ make flashprogs BUILD=build-wifi
 $ ./mkfatimg.sh
 ```
 
-The kernel is then `build-wifi/fuzix-flash.uf2`. It has 51 common programs with it,
+The kernel is then `build-wifi/fuzix-flash.uf2`. It has 48 common programs with it,
 which run from the Pico's flash memory and so leave more memory free. It belongs to the
 `FUZIX.IMG` made after it: with another one those programs run from the card instead.
 `picoctl programs` lists them.

@@ -182,7 +182,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 
 | Command | What it does |
 |---|---|
-| `wifi` | join the network and set the clock |
+| `wifi` | join the network, set the clock, and choose if Wi-Fi goes on at each start or its memory is for programs |
 | `wget`, `curl` | get files and pages from the web, also `https://` |
 | `htget` | older and simpler: `htget url file`, only `http://` |
 | `ssh` | log in to another computer |
