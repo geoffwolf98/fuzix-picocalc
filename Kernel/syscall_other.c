@@ -27,8 +27,28 @@ put inside itself!
 #define src (uint8_t *)udata.u_argn
 #define dst (uint8_t *)udata.u_argn1
 
+/* Is dir the directory top, or somewhere below it? The path says nothing about
+   that: it may start from a current directory in there. Both are on one device. */
+static bool is_below(inoptr dir, inoptr top)
+{
+	inoptr up;
+
+	i_ref(dir);
+	while (dir != top && dir->c_num != ROOTINODE) {
+		up = srch_dir(dir, (uint8_t *)"..");
+		i_deref(dir);
+		/* A damaged disk: better not */
+		if (up == NULLINODE)
+			return true;
+		dir = up;
+	}
+	i_deref(dir);
+	return dir == top;
+}
+
 arg_t _rename(void)
 {
+	bool isdir, moves;
 	staticfast inoptr srci, srcp, dsti, dstp;
 	uint8_t fname[FILENAME_LEN + 1];
 	arg_t ret;
@@ -61,22 +81,38 @@ arg_t _rename(void)
 	   put the new node in -> so fail */
 	if (dstp == NULLINODE)
 		goto nogood3;
+	isdir = getmode(srci) == MODE_R(F_DIR);
+	/* A directory that gets another parent: its .. changes too */
+	moves = isdir && srcp != dstp;
+	/* Not what something is mounted on */
+	if (isdir && srci->c_num == ROOTINODE) {
+		udata.u_error = EBUSY;
+		goto nogood;
+	}
 	/* Can't rename between devices */
 	if (srci->c_dev != dstp->c_dev) {
 		udata.u_error = EXDEV;
 		goto nogood;
 	}
-	/* Can't rename a directory yet.. need to fix this but to do so we
-	   must update .. in the child. Probably a LEVEL 2 functionality ? */
-	if (getmode(srci) == MODE_R(F_DIR)) {
-		udata.u_error = EISDIR;
-		goto nogood;
-	}
-	/* Can't rename one dir into another */
-	if (udata.u_rename == NULL) {
-		/* dst is within src */
-		udata.u_error = EINVAL;
-		goto nogood;
+	if (isdir) {
+		/* . and .. are not names that can go. And not into itself */
+		if ((fname[0] == '.' && (!fname[1] || (fname[1] == '.' && !fname[2]))) ||
+		    is_below(dstp, srci)) {
+			udata.u_error = EINVAL;
+			goto nogood;
+		}
+		if (dsti) {
+			udata.u_error = getmode(dsti) == MODE_R(F_DIR) ? EEXIST : ENOTDIR;
+			goto nogood;
+		}
+		if (moves && !(getperm(srci) & OTH_WR)) {
+			udata.u_error = EACCES;
+			goto nogood;
+		}
+		if (moves && dstp->c_node.i_nlink == 0xFFFF) {
+			udata.u_error = EMLINK;
+			goto nogood;
+		}
 	}
 	/* Check we can write the src dir, we don't want to fail on
 	   ch_link */
@@ -106,6 +142,22 @@ arg_t _rename(void)
 		goto nogood2;
 	}
 	i_unlock(dstp);
+	if (moves) {
+		i_lock(srci);
+		if (!ch_link(srci, (uint8_t *)"..", (uint8_t *)"..", dstp)) {
+			i_unlock(srci);
+			/* As it was: the new name goes again */
+			i_lock(dstp);
+			ch_link(dstp, lastname, (uint8_t *)"", NULLINODE);
+			i_unlock(dstp);
+			goto nogood2;
+		}
+		i_unlock(srci);
+		wr_inode(srci);
+		/* Each .. is a link to the parent */
+		dstp->c_node.i_nlink++;
+		srcp->c_node.i_nlink--;
+	}
 	/* A fail here is bad */
 	i_lock(srcp);
 	if (!ch_link(srcp, fname, (uint8_t *)"", NULLINODE)) {

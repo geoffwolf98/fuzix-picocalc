@@ -215,6 +215,10 @@ static const struct check commands[] = {
 	{"tar -cf t2.tar t; rm -r t u; ls -d t u 2>/dev/null; cat t2.tar | tar -x; du -s t; rm -r t", "19\tt\n"},
 	{"mkdir -p a_long_name_for_a_directory1/a_long_name_for_a_directory2/a_long_name_for_a_directory3/a_long_name_for_a_directory4; echo x >a_long_name_for_a_directory1/a_long_name_for_a_directory2/a_long_name_for_a_directory3/a_long_name_for_a_directory4/the_file; tar -cf t2.tar a_long*; rm -r a_long*; tar -xf t2.tar; find a_long* -type f -print; rm -r a_long*",
 		"a_long_name_for_a_directory1/a_long_name_for_a_directory2/a_long_name_for_a_directory3/a_long_name_for_a_directory4/the_file\n"},
+	{"mkdir -p r1/s r2; echo x >r1/s/f; mv r1/s r2/t; cat r2/t/f; ls r2/t/..; rmdir r1; echo $?", "x\nt\n0\n"},
+	{"mv r2 r3; ls -ld r3 r3/t | awk '{ print $2 }'; ls r3/t", "3\n2\nf\n"},
+	/* Into itself: the second time the path does not show it */
+	{"mv r3 r3/t/u 2>/dev/null; echo $?; cd r3/t; mv ../../r3 v 2>/dev/null; echo $?; cd ../..; rm -r r3; echo $?", "1\n1\n0\n"},
 	{"cp -v c1 c9; mv -v c9 c8; rm c8", "'c1' -> 'c9'\n'c9' -> 'c8'\n"},
 	{"rm dir/b; tar -xf t.tar 2>/dev/null; cat dir/b", "a\nb\n"},
 	{"rm dir/b; rmdir dir; ls dir 2>/dev/null", ""},
