@@ -4,6 +4,26 @@ What is in the disk image, by subject. `man ls` tells more about one of them, an
 nearly all have such a page. The commands are in `/bin`, the games in `/usr/games`.
 `picoctl programs` shows which of them run from the flash and so take less memory.
 
+## Faster calculations
+
+Large programs such as `python`, `lua` and `bbcbasic` run directly from the flash. That
+saves memory, and for most things it is fast enough. For a long calculation, put `fast`
+in front:
+
+| Command | What it does |
+|---|---|
+| `fast bbcbasic saucer.bas` | run it from memory, this one time |
+| `fast on lua` | always run `lua` from memory, also after a restart. Only for root |
+| `fast off lua` | from the flash again |
+| `fast` | what is set, and how much more memory each program would take |
+
+It can be 2 to 4 times as fast, and takes 120 to 200 KB more memory. If there is not
+enough, the program runs from the flash as usual.
+
+`python`, `lua`, `awk`, `bbcbasic` and C programs with `double` calculate on the double
+coprocessor of the Pico 2, without any setting. C programs compiled earlier have to be
+compiled again for that.
+
 ## Files and folders
 
 | Command | What it does |
@@ -109,7 +129,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 |---|---|
 | `cc` | C compiler, with library and headers |
 | `make` | build what is out of date |
-| `python` | MicroPython 1.29 |
+| `python` | MicroPython 1.29. `fast python` for long calculations, as for the next two |
 | `lua` | Lua 5.4 |
 | `bbcbasic` | BBC BASIC with graphics and sound. `*VI` edits the program in `vi` |
 | `fforth` | Forth |
@@ -166,7 +186,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 | `picokeys` | list the special keys |
 | `picoctl` | versions, the programs in flash, or restart as a USB drive |
 | `speed` | speed of the processor |
-| `fast` | run a program from memory instead of the flash: more memory, up to 4 times as fast |
+| `fast` | run a program from memory instead of the flash, see [above](#faster-calculations) |
 | `sdspeed` | speed of the SD card |
 | `cardcheck` | look for damage on the SD card. It only reads |
 | `gpiotool` | set and read pins |
