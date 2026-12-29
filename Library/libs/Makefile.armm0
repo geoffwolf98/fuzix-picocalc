@@ -5,6 +5,16 @@ export PLATFORM
 # A platform can ask for a later processor. Without -mword-relocations the
 # compiler may use pairs of instructions for addresses that the loader can't change.
 ARMM0_CPU ?= -mcpu=Cortex-M0plus
+
+# Not one part for this processor and the next for another one
+ifeq ($(filter clean,$(MAKECMDGOALS)),)
+BUILT_FOR := $(shell cat .cpu-armm0 2>/dev/null)
+ifeq ($(BUILT_FOR),)
+$(shell echo '$(ARMM0_CPU)' > .cpu-armm0)
+else ifneq ($(BUILT_FOR),$(strip $(ARMM0_CPU)))
+$(error This library was built for $(BUILT_FOR). Set ARMM0_CPU to that, or make clean first)
+endif
+endif
 CC_OPT = $(ARMM0_CPU) -ffunction-sections -fdata-sections -fno-strict-aliasing -fomit-frame-pointer -fno-builtin -Wall -g -Os -c -I../include 
 # Any of the processors can run these
 ASM_OPT = -g -mcpu=cortex-m0plus -mthumb
@@ -195,6 +205,7 @@ $(OBJ_HARD):%.o: %.c
 $(OBJ_RL):%.o: %.c
 	$(CC) $(CC_OPT) $(@:.o=.c)
 clean:
+	rm -f .cpu-armm0
 	rm -rf *.o *.asm *.sym *.lst *.lib *~ syscall.l libc.l syslib.l \
 	libc$(PLATFORM).a libm$(PLATFORM).a libtermcap$(PLATFORM).a \
 	libcurses$(PLATFORM).a libreadline$(PLATFORM).a liberror.txt
