@@ -3,17 +3,18 @@
 ln \- give a file another name
 .SH SYNOPSIS
 .B ln
-[\-f] [\-s] file newname
+[\-f] [\-n] file newname
 .br
 .B ln
-[\-f] [\-s] file... directory
+[\-f] [\-n] file... directory
 .SH DESCRIPTION
-Without \-s both names are equal, and the file goes when the last one is removed.
-That only works inside one filesystem.
+Both names are equal, and the file goes when the last one is removed.
+That only works inside one filesystem, and not for directories.
+FUZIX has no symbolic links.
 .SH OPTIONS
-.TP
-\-s
-make a symbolic link, if the filesystem supports them
 .TP
 \-f
 replace newname if it exists
+.TP
+\-n
+do not replace newname if it exists

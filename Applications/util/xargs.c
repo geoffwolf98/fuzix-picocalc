@@ -16,6 +16,7 @@
  */
 
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -31,7 +32,10 @@
 
 int max_args = MAX_ARGS;
 int max_chars = MAX_CHARS;
-int status = 0;		/* 1 when a command failed */
+int status = 0;		/* 123 when a command failed */
+int zeros;		/* -0: what we read ends with a 0, not with a space */
+int not_empty;		/* -r: without arguments do not run it at all */
+int trace;		/* -t: say what is run */
 
 char * progname;
 
@@ -52,7 +56,7 @@ char * nargv[MAX_ARGS + MAX_IARGS + 2];
 
 void usage(char ** argv)
 {
-	fprintf(stderr, "%s [-n max-args] [-s max-chars] [command [initial-arguments]]\n", argv[0]);
+	fprintf(stderr, "usage: %s [-0rt] [-n max-args] [-s max-chars] [command [initial-arguments]]\n", argv[0]);
 	exit(1);
 }
 
@@ -72,41 +76,40 @@ void usage(char ** argv)
 
 int do_args(int argc, char ** argv)
 {
-	int i = 1, j, k;
+	int c;
 
-	while(i < argc && argv[i][0] == '-') {
-		k = 0;
-		for(j = 1; j < strlen(argv[i]); j++) {
-			switch (argv[i][j]) {
-				case 'n':
-					k++;
-					if ((i + k) < argc) {
-						max_args = atoi(argv[i+k]);
-					}
-					break;
-				case 's':
-					k++;
-					if ((i + k) < argc) {
-						max_chars = atoi(argv[i+k]);
-					}
-					break;
-				default:
-					usage(argv);
-			}
+	/* The options end where the command begins, it can have its own */
+	while (optind < argc && argv[optind][0] == '-' &&
+	       (c = getopt(argc, argv, "0n:rs:t")) != -1) {
+		switch (c) {
+		case '0':
+			zeros = 1;
+			break;
+		case 'n':
+			max_args = atoi(optarg);
+			if (max_args < 1)
+				usage(argv);
+			break;
+		case 'r':
+			not_empty = 1;
+			break;
+		case 's':
+			max_chars = atoi(optarg);
+			if (max_chars < 1)
+				usage(argv);
+			break;
+		case 't':
+			trace = 1;
+			break;
+		default:
+			usage(argv);
 		}
-		i += k;
-		i++;
 	}
-	if (max_args > MAX_ARGS) {
+	if (max_args > MAX_ARGS)
 		max_args = MAX_ARGS;
-	}
-	if (max_args < 1) {
-		max_args = 1;
-	}
-	if (max_chars > MAX_CHARS || max_chars < 1) {
+	if (max_chars > MAX_CHARS)
 		max_chars = MAX_CHARS;
-	}
-	return i;
+	return optind;
 }
 
 /*
@@ -157,6 +160,12 @@ char * next_token(void)
 	}
 	for(;;) {
 		int inp = fgetc(stdin);
+		if (zeros && inp != EOF) {
+			buf[tail] = inp;
+			if (inp == 0)
+				return buf;
+			tail++;
+		} else
 		switch (inp) {
 			case EOF:
 				if (tail != 0) {
@@ -206,7 +215,12 @@ char * next_token(void)
 void run(char * argv0, char ** argv)
 {
 	int pid, st;
-	
+
+	if (trace) {
+		for (st = 0; argv[st]; st++)
+			fprintf(stderr, "%s ", argv[st]);
+		fputc('\n', stderr);
+	}
 	pid = fork();
 	switch (pid) {
 		case -1:
@@ -216,13 +230,24 @@ void run(char * argv0, char ** argv)
 		case 0:
 			break;
 		default:
-			if (waitpid(pid, &st, 0) != pid || st)
-				status = 1;
+			if (waitpid(pid, &st, 0) != pid)
+				status = 123;
+			else if (!WIFEXITED(st)) {
+				fprintf(stderr, "%s: %s: ended by signal %d\n", progname, argv0, WTERMSIG(st));
+				exit(125);
+			} else if (WEXITSTATUS(st) == 126 || WEXITSTATUS(st) == 127)
+				exit(WEXITSTATUS(st));
+			else if (WEXITSTATUS(st) == 255) {
+				fprintf(stderr, "%s: %s: exited with status 255; aborting\n", progname, argv0);
+				exit(124);
+			} else if (st)
+				status = 123;
 			return;
 	}
 	execvp(argv0, argv);
+	pid = errno;
 	perror(argv0);
-	_exit(127);
+	_exit(pid == ENOENT ? 127 : 126);
 }
 
 int main(int argc, char ** argv)
@@ -248,6 +273,10 @@ int main(int argc, char ** argv)
 
 	/* tok is one ahead: what no longer fits goes to the next command */
 	tok = next_token();
+	if (tok == NULL && !not_empty) {
+		nargv[nargc] = NULL;
+		run(nargv[0], nargv);
+	}
 	while (tok != NULL) {
 		int i;
 

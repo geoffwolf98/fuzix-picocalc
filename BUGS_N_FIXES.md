@@ -8,7 +8,7 @@ column has the details.
 *ours* came with something added here. Some of the first kind only show on this
 computer, as its numbers have 32 bits or as it is fast.
 
-**Fixed in** is the first release with it. 1.10.1 is not released yet.
+**Fixed in** is the first release with it. 1.11 is not released yet.
 
 
 ## Crashes and hangs of the whole system
@@ -29,6 +29,7 @@ computer, as its numbers have 32 bits or as it is fast.
 
 | What went wrong | Why, and the fix | Where from | Fixed in | Commit |
 |---|---|---|---|---|
+| `mv -i` and `cp -i` replaced files without asking when the input was not a keyboard | -i was switched off then. Now nobody to answer means no. | FUZIX | 1.11 | (Toybox tests) |
 | Files in use were handed out again ("i_open: bad disk inode") | A copy of sizeof(int) for a 16 bit number ran over the next field, each time the list of free blocks was filled. | FUZIX | 1.0 | `fecf969aa` |
 | A new pipe could share its inode with a file | The pipe was not marked as changed. The same commit fixes renaming a file to itself. | FUZIX | 1.0 | `fecf969aa` |
 | Files over 137 KB were damaged when emptied and written again, files over 9 KB when shortened | Pointers to blocks that had been freed stayed in the file. | FUZIX | 1.0 | `c49122761` |
@@ -125,8 +126,36 @@ computer, as its numbers have 32 bits or as it is fast.
 
 | What | Remark |
 |---|---|
-| The keyboard chip can stop answering | See the README. Its firmware 1.6 and later can start the link again |
+| The keyboard chip can stop answering | See the README. Its firmware 1.6 and later can start the link again after 2.5 seconds, so its makers seem to know the fault. Seen again on 29 Dec 2026 with 1.10.1 and firmware 1.6: nobody typed, no test ran, on battery without a USB cable. Both lines of the link were free, the chip was silent, and it answered again after 4 seconds of quiet. With firmware 1.4 only switching off helped |
 | Symbolic links | FUZIX has none. `tar` says so and goes on |
+
+## Found with the tests of Toybox (tests/toybox)
+
+All of these are in 1.11, and all but the ones marked *ours* were in FUZIX before.
+
+| What went wrong | Why, and the fix |
+|---|---|
+| `grep -e one -e two` only looked for the last one | There was room for one pattern. Up to 32 now |
+| `grep` found things in the last line that were not in it | Without a newline at the end the rest of an older, longer line stayed behind it |
+| `grep -c` with more than one file, or with -n, printed a name or number for each line | Only one count for each file now, with its name |
+| `head -n 5` did not work, only `head -5`, and one missing file ended it | Written again, with -n, -c, -q, -v and `-` |
+| `head` in a loop took more of the input than it printed | It goes back to the end of what it printed, if the input is a file |
+| `cat` said that all was well when a file was missing or the disk was full | It ends with 1, and stops when it cannot write |
+| `wc` did not count the last word without a newline, and took a form feed for a line | Corrected. It knows `-` too, and ends with 1 when a file is missing |
+| `tail -n 1` gave two lines when the last had no newline | That is a line too. `tail -` reads the input |
+| `echo -ne` printed -ne | The letters can be in one word now. \x41, \a and \e are known |
+| `basename /` was empty, `dirname a b` said nothing | Corrected |
+| `mkdir -p` could not make folders in its own when umask forbids it to get in | It lets itself into those on the way. -m and -v are new |
+| `mv dir/ .` did not work | The / at the end was taken for the end of the name |
+| `[ "$x" = y ]` was wrong when x was -e or another option | With one or three words these are never options now |
+| `test` ended with 255 after an error, as if killed by a signal | It is 2. -p, -b, -c, -ef and == are new |
+| `xargs` ended with 0 when the command was not found, and did not take `-n2` | The usual values 123 to 127. -0, -r and -t are new. Without names the command runs once, as elsewhere |
+| `tsort` wrote over its memory with words of 50 letters, and said nothing of a cycle | 255 letters, and it ends with 1 |
+| `ln.1` described -s | There are no symbolic links |
+
+Still open: `sed` crashes with some scripts (`N;2D`), writes past its room with very long
+lines, and damages letters outside of ASCII in what it puts in. `grep` takes `|`, `+`, `?`
+and `( )` for special, also without -E.
 
 ## How they were found
 

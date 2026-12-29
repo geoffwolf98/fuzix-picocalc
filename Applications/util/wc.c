@@ -45,13 +45,13 @@ int main(int argc, char *argv[])
 {
     int  k;
     char *cp;
-    int  tflag, files;
+    int  tflag, files, status = 0;
 
     /* Get flags. */
     files = argc - 1;
     k = 1;
     cp = argv[1];
-    if (argc > 1 && *cp++ == '-') {
+    if (argc > 1 && *cp++ == '-' && *cp) {
 	files--;
 	k++;			/* points to first file */
 	while (*cp != 0) {
@@ -91,15 +91,20 @@ int main(int argc, char *argv[])
     while (k < argc) {
 	FILE *f;
 
-	if ((f = fopen(argv[k], "r")) == NULL) {
+	if (argv[k][0] == '-' && !argv[k][1])
+	    f = stdin;
+	else
+	    f = fopen(argv[k], "r");
+	if (f == NULL) {
 	    fprintf(stderr, "wc: cannot open %s\n", argv[k]);
+	    status = 1;
 	} else {
 	    count(f);
 	    if (lflag) printf(" %6ld", lcount);
 	    if (wflag) printf(" %6ld", wcount);
 	    if (cflag) printf(" %6ld", ccount);
 	    printf(" %s\n", argv[k]);
-	    fclose(f);
+	    if (f != stdin) fclose(f);
 	}
 	k++;
     }
@@ -112,7 +117,7 @@ int main(int argc, char *argv[])
     }
     fflush(stdout);
 
-    return 0;
+    return status;
 }
 
 void count(FILE *f)
@@ -134,8 +139,9 @@ void count(FILE *f)
 	    word = 1;
 	}
 
-	if (c == '\n' || c == '\f') lcount++;
+	if (c == '\n') lcount++;
     }
+    if (word) wcount++;		/* the last one needs no space after it */
     ltotal += lcount;
     wtotal += wcount;
     ctotal += ccount;

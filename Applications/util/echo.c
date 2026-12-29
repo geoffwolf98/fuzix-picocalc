@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 
 int main(int argc, const char *argv[])
 {
@@ -12,15 +13,14 @@ int main(int argc, const char *argv[])
     nflag = eflag = 0;
     p = *(++argv);
 
-    while (p && *p == '-') {
-        c = *(++p);
-	if (c == 'n')
-	    nflag = 1;
-	else if (c == 'e')
-	    eflag = 1;
-	else
-	    break;
-	if (*(++p)) break;
+    /* -n, -e, -E, or some of them in one word. Any other word is text, all of it */
+    while (p && *p == '-' && p[1] && p[1 + strspn(p + 1, "neE")] == 0) {
+	while ((c = *++p) != 0) {
+	    if (c == 'n')
+		nflag = 1;
+	    else
+		eflag = c == 'e';
+	}
 	p = *(++argv);
     }
     
@@ -32,6 +32,16 @@ int main(int argc, const char *argv[])
 	        	   for (i = 0; i < 3 && *p >= '0' && *p <= '7'; ++i)
 	        	       c = (c << 3) + *p++ - '0';
 	        	   break;
+		case 'x':  if (!isxdigit((unsigned char)*p)) {
+			       --p;
+			       break;
+			   }
+			   c = 0;
+			   for (i = 0; i < 2 && isxdigit((unsigned char)*p); ++i, ++p)
+			       c = (c << 4) + (*p <= '9' ? *p - '0' : (*p & 15) + 9);
+			   break;
+		case 'a':  c = '\a'; break;
+		case 'e':  c = '\033'; break;
 		case 'b':  c = '\b'; break;
 		case 'c':  return 0;
 		case 'f':  c = '\f'; break;

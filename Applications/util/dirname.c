@@ -18,16 +18,20 @@ int main(int argc, char *argv[])
 {
     char *line;
 
-    if (argc == 2) {
-	strip_trailing_slashes(argv[1]);
-	line = rindex(argv[1], '/');
+    if (argc < 2) {
+	write(STDERR_FILENO, "usage: dirname name ...\n", 24);
+	return 1;
+    }
+    while (*++argv) {
+	strip_trailing_slashes(*argv);
+	line = rindex(*argv, '/');
 	if (line == NULL) {
 	    line = ".";
 	} else {
-	    while (line > argv[1] && *line == '/')
+	    while (line > *argv && *line == '/')
 		--line;
 	    line[1] = 0;
-	    line = argv[1];
+	    line = *argv;
 	}
 
 	write(STDOUT_FILENO, line, strlen(line));

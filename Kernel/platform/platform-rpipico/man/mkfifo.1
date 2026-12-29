@@ -3,6 +3,10 @@
 mkfifo \- make a named pipe
 .SH SYNOPSIS
 .B mkfifo
-name...
+[\-m mode] name...
 .SH DESCRIPTION
 What one program writes to it, another can read.
+.SH OPTIONS
+.TP
+\-m mode
+the permissions, a number as for chmod

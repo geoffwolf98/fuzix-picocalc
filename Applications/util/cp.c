@@ -874,7 +874,12 @@ static const char *getfl(void)
 
 static char *basename(char *p)
 {
-	char *x = strrchr(p, '/');
+	char *x = p + strlen(p);
+
+	/* A / at the end is no name: mv a/b/ c */
+	while (x > p + 1 && x[-1] == '/')
+		*--x = 0;
+	x = strrchr(p, '/');
 	if (x)
 		return x + 1;
 	return p;
@@ -945,15 +950,10 @@ int main(int argc, char **argv)
 		usage();
 	umask(umsk = umask(0));
 	ontty = isatty(0);
-#if defined (SUS)
-	/* nothing */
-#elif defined (S42)
-	if (pers == PERS_MV && !ontty)
-		iflag = 0;
-#else				/* !SUS, !S42 */
-	if (!ontty)
-		iflag = 0;
-#endif				/* !SUS, !S42 */
+	/* -i asks always. Without anybody to say yes the answer is no, or a
+	   script would write over what -i is there to keep */
+	if (iflag)
+		fflag = 0;
 	myuid = geteuid();
 	mygid = getegid();
 	inull = scalloc(1, sizeof *inull);

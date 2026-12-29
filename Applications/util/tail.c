@@ -227,7 +227,7 @@ int main(int argc, char *argv[])
 	usage();
   }
 
-  if (argc > 0) {		/* an actual file */
+  if (argc > 0 && (argv[0][0] != '-' || argv[0][1])) {	/* an actual file */
 	if (freopen(argv[0], "r", stdin) != stdin) {
 		fputs("tail: could not open ", stderr);
 		fputs(argv[0], stderr);
@@ -320,6 +320,9 @@ int tail(int count, int bytes, int read_until_killed)
  */
   if (finish != buf || wrapped_once) {		/* file was not empty */
 	start = (finish == buf) ? buf_end - 1 : finish - 1;
+	/* A last line without a newline is a line too */
+	if (!bytes && *start != '\n')
+		++count;
 	while (start != finish) {
 		if ((bytes || *start == '\n') && ++count == 0)
 			break;

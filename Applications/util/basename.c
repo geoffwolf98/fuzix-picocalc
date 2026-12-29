@@ -27,7 +27,7 @@ char *basename(char *name)
     char *base;
 
     base = rindex(name, '/');
-    return base ? base + 1 : name;
+    return base && base[1] ? base + 1 : name;
 }
 
 
@@ -45,7 +45,10 @@ int main(int argc, char *argv[])
 {
     char *line;
 
-    if (argc == 2 || argc == 3) {
+    if (argc != 2 && argc != 3) {
+	write(STDERR_FILENO, "usage: basename name [ending]\n", 30);
+	return 1;
+    } else {
 	strip_trailing_slashes(argv[1]);
 	line = basename(argv[1]);
 	if (argc == 3)

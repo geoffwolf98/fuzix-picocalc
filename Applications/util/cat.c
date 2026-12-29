@@ -35,6 +35,15 @@ static char buff[BUFFER_SIZE];
 
 char *filename;
 
+static int status;
+
+static void complain(void)
+{
+    fputs("cat: ", stderr);
+    perror(filename);
+    status = 1;
+}
+
 int open_file(char *new_filename)
 {
     int fd;
@@ -49,7 +58,7 @@ int open_file(char *new_filename)
      * report the error and move on to the next file in the argument list.
      */
     if ((fd = open(filename, O_RDONLY)) < 0)
-	perror(filename);
+	complain();
 
     return (fd);
 }
@@ -64,10 +73,13 @@ int output_file(int fd)
     int bytes_read;
 
     while ((bytes_read = read(fd, buff, BUFFER_SIZE)) > 0)
-	write(STDOUT_FILENO, buff, bytes_read);
+	if (write(STDOUT_FILENO, buff, bytes_read) != bytes_read) {
+	    perror("cat: write");
+	    exit(1);
+	}
 
     if (bytes_read < 0)
-        perror(filename);
+	complain();
 
     return (1);
 }
@@ -91,12 +103,11 @@ int main(int argc, char **argv)
 
 	if (curr_input_fd >= 0) {
 	    output_file(curr_input_fd);
-	    close(curr_input_fd);
+	    if (curr_input_fd != STDIN_FILENO)
+		close(curr_input_fd);
 	}
 	arg_num++;
     }
 
-    close(1);
-
-    return (0);
+    return (status);
 }

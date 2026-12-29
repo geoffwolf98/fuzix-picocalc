@@ -54,7 +54,10 @@
 /* Private storage */
 static char *program;		/* program name */
 static char flags[26];		/* invocation flags */
-static regexp *expression;	/* compiled search pattern */
+#define PATTERNS	32
+static regexp *expression[PATTERNS];	/* compiled search patterns */
+static char *pattern[PATTERNS];
+static int patterns;
 
 /* External variables. */
 extern int optind;
@@ -71,45 +74,46 @@ void regerror(const char *msg);
 int main(int argc, char *argv[])
 {
   int opt;			/* option letter from getopt() */
-  char *pattern;		/* search pattern */
+  int i;
   int exit_status = NO_MATCH;	/* exit status for our caller */
   int file_status = 0;		/* status of search in one file */
   FILE *input;			/* input file (if not stdin) */
 
   program = argv[0];
   memset(flags, 0, sizeof(flags));
-  pattern = NULL;
 
 /* Process any command line flags. */
   while ((opt = getopt(argc, argv, "e:cilnsv")) != EOF) {
 	if (opt == '?')
 		exit_status = FAILURE;
 	else
-	if (opt == 'e')
-		pattern = optarg;
+	if (opt == 'e') {
+		if (patterns == PATTERNS)
+			error_exit("%s: too many patterns\n");
+		pattern[patterns++] = optarg;
+	}
 	else
 		SET_FLAG(opt);
   }
 
 /* Detect a few problems. */
-  if ((exit_status == FAILURE) || (optind == argc && pattern == NULL))
+  if ((exit_status == FAILURE) || (optind == argc && !patterns))
 	error_exit("Usage: %s [-cilnsv] [-e] expression [file ...]\n");
 
 /* Ensure we have a usable pattern. */
-  if (pattern == NULL)
-	pattern = argv[optind++];
+  if (!patterns)
+	pattern[patterns++] = argv[optind++];
 
 /* Map pattern to lowercase if -i given. */
-  if (FLAG('i')) {
+  for (i = 0; i < patterns; i++) {
 	char *p;
-	for (p = pattern; *p != '\0'; p++) {
+	for (p = pattern[i]; FLAG('i') && *p != '\0'; p++) {
 		if (uppercase(*p))
 			*p = downcase(*p);
 	}
+	if ((expression[i] = regcomp(pattern[i])) == NULL)
+		error_exit("%s: bad regular expression\n");
   }
-
-  if ((expression = regcomp(pattern)) == NULL)
-	error_exit("%s: bad regular expression\n");
 
 /* Process the files appropriately. */
   if (optind == argc) {		/* no file names - find pattern in stdin */
@@ -157,6 +161,16 @@ int main(int argc, char *argv[])
  * function handles those cases specially.
  */
 
+static int found(const char *line)
+{
+  int i;
+
+  for (i = 0; i < patterns; i++)
+	if (regexec(expression[i], (char *)line))
+		return 1;
+  return 0;
+}
+
 static int match(FILE *input, char *label, char *filename)
 {
   char *line, *testline;	/* pointers to input line */
@@ -167,7 +181,7 @@ static int match(FILE *input, char *label, char *filename)
   if (FLAG('s') || FLAG('l')) {
 	while ((line = get_line(input)) != NULL) {
 		testline = FLAG('i') ? map_nocase(line) : line;
-		if (regexec(expression, testline)) {
+		if (found(testline)) {
 			status = MATCH;
 			break;
 		}
@@ -182,28 +196,36 @@ static int match(FILE *input, char *label, char *filename)
   while ((line = get_line(input)) != NULL) {
 	++lineno;
 	testline = FLAG('i') ? map_nocase(line) : line;
-	if (regexec(expression, testline)) {
+	if (found(testline)) {
 		status = MATCH;
 		if (!FLAG('v')) {
-			if (label != NULL)
-				printf("%s:", label);
-			if (FLAG('n'))
-				printf("%ld:", lineno);
-			if (!FLAG('c')) puts(line);
+			if (!FLAG('c')) {
+				if (label != NULL)
+					printf("%s:", label);
+				if (FLAG('n'))
+					printf("%ld:", lineno);
+				puts(line);
+			}
 			matchcount++;
 		}
 	} else {
 		if (FLAG('v')) {
-			if (label != NULL)
-				printf("%s:", label);
-			if (FLAG('n'))
-				printf("%ld:", lineno);
-			if (!FLAG('c')) puts(line);
+			if (!FLAG('c')) {
+				if (label != NULL)
+					printf("%s:", label);
+				if (FLAG('n'))
+					printf("%ld:", lineno);
+				puts(line);
+			}
 			matchcount++;
 		}
 	}
   }
-  if (FLAG('c')) printf("%ld\n", matchcount);
+  if (FLAG('c')) {
+	if (label != NULL)
+		printf("%s:", label);
+	printf("%ld\n", matchcount);
+  }
   return status;
 }
 
@@ -244,8 +266,11 @@ static char *get_line(FILE *input)
 		}
 		*bp++ = c;
 	}
-	if (c == EOF)
+	if (c == EOF) {
+		/* The last line may have no newline */
+		*bp = '\0';
 		return (ferror(input) || bp == buf) ? NULL : buf;
+	}
 	new_size = buf_size << 1;
 	if ((new_buf = (char *) realloc(buf, new_size)) == NULL) {
 		fprintf(stderr, "%s: line too long - truncated\n", program);

@@ -3,10 +3,19 @@
 xargs \- run a command with arguments from the input
 .SH SYNOPSIS
 .B xargs
-[\-n number] [\-s size] [command [argument...]]
+[\-0rt] [\-n number] [\-s size] [command [argument...]]
 .SH DESCRIPTION
 Reads names from the input and puts them after the command.
 .SH OPTIONS
+.TP
+\-0
+the names end with a 0 byte, not with a space or a new line
+.TP
+\-r
+do not run the command at all when there are no names
+.TP
+\-t
+print each command before it runs
 .TP
 \-n number
 at most this many for each run, 500 if it is not given
@@ -15,8 +24,11 @@ at most this many for each run, 500 if it is not given
 at most this many characters for each run, with the command. 4000 if it is not given, and
 no more than that
 .SH NOTES
-Ends with 1 when one of the commands failed.
+Ends with 123 when one of the commands failed, 124 when one ended with 255,
+126 when it cannot be run and 127 when there is no such command.
+.PP
+Without any names the command is run once, on its own. \-r stops that.
 .PP
 .nf
-find . \-name "*.bak" \-print | xargs rm
+find . \-name "*.bak" \-print | xargs \-r rm
 .fi

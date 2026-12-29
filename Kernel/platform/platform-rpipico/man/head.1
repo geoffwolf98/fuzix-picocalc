@@ -3,6 +3,20 @@
 head \- the first lines of files
 .SH SYNOPSIS
 .B head
-[\-number] [file...]
+[\-qv] [\-n lines] [\-c bytes] [\-lines] [file...]
 .SH DESCRIPTION
-Prints the first 10 lines, or as many as you say.
+Prints the first 10 lines, or as many as you say. A file named \- is the
+standard input. With more than one file their names are printed too.
+.SH OPTIONS
+.TP
+\-n lines
+so many lines. head \-5 is the same as head \-n 5
+.TP
+\-c bytes
+so many bytes
+.TP
+\-q
+never print the names of the files
+.TP
+\-v
+always print them

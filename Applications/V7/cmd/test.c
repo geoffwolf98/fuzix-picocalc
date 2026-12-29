@@ -26,7 +26,7 @@ void synbad(const char *s1, const char *s2)
 	write(2, s1, strlen(s1));
 	write(2, s2, strlen(s2));
 	write(2, "\n", 1);
-	exit(255);
+	exit(2);
 }
 
 const char *nxtarg(int mt)
@@ -82,6 +82,22 @@ int ftype(const char *f)
 	return (FIL);
 }
 
+int special(const char *f, int type)
+{
+	struct stat statb;
+
+	return stat(f, &statb) == 0 && (statb.st_mode & S_IFMT) == type;
+}
+
+/* Two names of one file */
+int same(const char *f, const char *g)
+{
+	struct stat s, t;
+
+	return stat(f, &s) == 0 && stat(g, &t) == 0 &&
+		s.st_dev == t.st_dev && s.st_ino == t.st_ino;
+}
+
 int fsizep(const char *f)
 {
 	struct stat statb;
@@ -126,6 +142,15 @@ int e3(void)
 	if (EQ(a, "-f"))
 		return (ftype(nxtarg(0)) == FIL);
 
+	if (EQ(a, "-p"))
+		return (special(nxtarg(0), S_IFIFO));
+
+	if (EQ(a, "-b"))
+		return (special(nxtarg(0), S_IFBLK));
+
+	if (EQ(a, "-c"))
+		return (special(nxtarg(0), S_IFCHR));
+
 	if (EQ(a, "-s"))
 		return (fsizep(nxtarg(0)));
 
@@ -144,7 +169,10 @@ int e3(void)
 	p2 = nxtarg(1);
 	if (p2 == 0)
 		return (!EQ(a, ""));
-	if (EQ(p2, "="))
+	if (EQ(p2, "-ef"))
+		return (same(a, nxtarg(0)));
+
+	if (EQ(p2, "=") || EQ(p2, "=="))
 		return (EQ(nxtarg(0), a));
 
 	if (EQ(p2, "!="))
@@ -218,5 +246,13 @@ int main(int argc, const char *argv[])
 	argv[ac] = 0;
 	if (ac <= 1)
 		exit(1);
-	exit(expr()? 0 : 1);
+	/* The number of words comes first: they can be anything, also -f or ! */
+	if (ac == 2)
+		exit(*argv[1] ? 0 : 1);
+	if (ac == 4 && (EQ(argv[2], "=") || EQ(argv[2], "==")))
+		exit(strcmp(argv[1], argv[3]) ? 1 : 0);
+	if (ac == 4 && EQ(argv[2], "!="))
+		exit(strcmp(argv[1], argv[3]) ? 0 : 1);
+	ac = expr();
+	exit(ac ? 0 : 1);
 }

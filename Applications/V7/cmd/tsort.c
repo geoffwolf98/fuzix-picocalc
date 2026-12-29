@@ -161,14 +161,15 @@ int main(int argc, const char *argv[])
 	FILE *input = stdin;
 	register struct nodelist *i, *j;
 	int x;
-	char precedes[50], follows[50];
+	static char precedes[256], follows[256];
+	int status = 0;
 	if (argc > 1) {
 		input = fopen(argv[1], "r");
 		if (input == NULL)
 			error("cannot open ", argv[1]);
 	}
 	for (;;) {
-		x = fscanf(input, "%s%s", precedes, follows);
+		x = fscanf(input, "%255s%255s", precedes, follows);
 		if (x == EOF)
 			break;
 		if (x != 2)
@@ -193,9 +194,12 @@ int main(int argc, const char *argv[])
 		}
 		if (x == 0)
 			break;
-		if (i->nextnode == NULL)
+		if (i->nextnode == NULL) {
 			i = findloop();
+			status = 1;
+		}
 		printf("%s\n", i->name);
 		i->live = DEAD;
 	}
+	return status;
 }
