@@ -31,17 +31,24 @@
  *  1.9:	Added -x flag to not cross device boundaries.  Type fixes.
  *
  *		Ported to UZI180 10 Jun 2001 (Hector Peraza)
+ *
+ *		FUZIX: one path that grows and shrinks with the depth. The
+ *		buffer for the names was shared by all levels, so a directory
+ *		lost its own name after its first subdirectory. Messages for
+ *		what cannot be read, and exit status 1 then.
+ *		-x works from the root filesystem, which is device 0.
  */
 
 
 #include <dirent.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define	LINELEN		256
+#define	LINELEN		512
 #define	NR_ALREADY	512
 #define BLOCK_SIZE	512
 
@@ -53,9 +60,8 @@ typedef struct already {
 } ALREADY;
 
 int  main(int argc, char *argv[]);
-int  makedname(char *d, char *f, char *out, int outlen);
 int  done(dev_t dev, ino_t inum, nlink_t nlink);
-long dodir(char *d, int thislev, dev_t dev);
+long dodir(size_t len, int thislev, dev_t dev);
 
 char *prog;			/* program name */
 char *optstr = "asxdkl:";	/* options */
@@ -66,26 +72,31 @@ int  kbytes = 0;		/* report size in kilobytes, not blocks */
 char *startdir = ".";		/* starting from here */
 int levels = 20000;		/* # of directory levels to print */
 ALREADY *already[NR_ALREADY];
-int alc;
+char path[LINELEN];		/* the path we are at */
+int errors = 0;			/* exit status */
 
 /*
- *	makedname - make the pathname from the directory name, and the
- *	directory entry, placing it in out. If this would overflow,
- *	return 0, otherwise 1.
+ *	problem - say why the path could not be read.
  */
-int makedname(char *d, char *f, char *out, int outlen)
+static void problem(void)
 {
-    char *cp;
-    int length;
+    fprintf(stderr, "%s: %s: %s\n", prog, path, strerror(errno));
+    errors = 1;
+}
 
-    length = strlen(f);
-    if (strlen(d) + length + 2 > outlen) return 0;
-    for (cp = out; *d; *cp++ = *d++) ;
-    if (*(cp - 1) != '/') *cp++ = '/';
-    while (length--) *cp++ = *f++;
-    *cp = '\0';
+/*
+ *	addname - add a directory entry to the path, whose length is len.
+ *	Returns the new length, or 0 if it does not fit.
+ */
+static size_t addname(size_t len, char *f)
+{
+    size_t n = strlen(f);
 
-    return 1;
+    if (len + n + 2 > sizeof(path)) return 0;
+    if (len && path[len - 1] != '/') path[len++] = '/';
+    strcpy(path + len, f);
+
+    return len + n;
 }
 
 /*
@@ -121,24 +132,25 @@ int done(dev_t dev, ino_t inum, nlink_t nlink)
 }
 
 /*
- *	dodir - process the directory d. Return the long size (in blocks)
- *	of d and its descendants.
+ *	dodir - process the file or directory in path, whose length is
+ *	len. Return the long size (in blocks) of it and its descendants.
  */
-long dodir(char *d, int thislev, dev_t dev)
+long dodir(size_t len, int thislev, dev_t dev)
 {
     int  maybe_print;
     struct stat s;
     long total;
     DIR  *dir;
     struct dirent *entry;
-    static char dent[LINELEN];
+    size_t newlen;
 
-    if (lstat(d, &s) < 0) {
-	fprintf(stderr, "%s: %s: %s\n", prog, d, strerror(errno));
+    if (lstat(path, &s) < 0) {
+	problem();
 	return 0L;
     }
 
-    if (s.st_dev != dev && dev != 0 && crosschk)
+    /* Not at the start: 0 is a device too, that of the root filesystem. */
+    if (thislev != levels && s.st_dev != dev && crosschk)
 	return 0L;
 
     total = s.st_size;
@@ -155,14 +167,21 @@ long dodir(char *d, int thislev, dev_t dev)
 	 * directory should not already have been done.
 	 */
 	maybe_print = !silent;
-	if ((dir = opendir(d)) == NULL) break;
+	if ((dir = opendir(path)) == NULL) {
+	    problem();
+	    break;
+	}
 	while ((entry = readdir(dir)) != NULL) {
 	    if (strcmp(entry->d_name, ".") == 0 ||
 		strcmp(entry->d_name, "..") == 0)
 		continue;
-	    if (!makedname(d, entry->d_name, dent, sizeof(dent)))
+	    if ((newlen = addname(len, entry->d_name)) == 0) {
+		fprintf(stderr, "%s: %s/%s: name too long\n", prog, path, entry->d_name);
+		errors = 1;
 		continue;
-	    total += dodir(dent, thislev - 1, s.st_dev);
+	    }
+	    total += dodir(newlen, thislev - 1, s.st_dev);
+	    path[len] = '\0';
 	}
 	closedir(dir);
 	break;
@@ -179,7 +198,7 @@ long dodir(char *d, int thislev, dev_t dev)
 	break;
     }
     if (thislev >= levels || (maybe_print && thislev >= 0))
-	printf("%ld\t%s\n", total, d);
+	printf("%ld\t%s\n", total, path);
 
     return (total);
 }
@@ -219,9 +238,14 @@ int main(int argc, char *argv[])
 
     do {
 	if (optind < argc) startdir = argv[optind++];
-	alc = 0;
-	dodir(startdir, levels, 0);
+	if (strlen(startdir) >= sizeof(path)) {
+	    fprintf(stderr, "%s: %s: name too long\n", prog, startdir);
+	    errors = 1;
+	    continue;
+	}
+	strcpy(path, startdir);
+	dodir(strlen(path), levels, 0);
     } while (optind < argc);
 
-    return 0;
+    return errors;
 }
