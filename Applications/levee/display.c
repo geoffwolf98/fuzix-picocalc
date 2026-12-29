@@ -671,9 +671,16 @@ ok_to_scroll(int top, int bottom)
 
 #endif /*WINSIZE*/
 
+#if WINSIZE
+int statline = 0;	/* the line number on show at the bottom, 0 if there is none */
+#endif
+
 PROC
 clrprompt(void)
 {
+#if WINSIZE
+    statline = 0;
+#endif
     mvcur(LINES-1,0);
     strput(CE);
 }

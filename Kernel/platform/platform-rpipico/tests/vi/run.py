@@ -257,6 +257,20 @@ def backspaces(exe, one, two):
         os.kill(v.pid, 9); os.waitpid(v.pid, 0)
         return got
 
+def linenumber(exe):
+    """The number at the bottom follows the cursor while it is there, and paging shows it"""
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'f'); open(p, 'w').write(''.join('line %d\n' % (i + 1) for i in range(200)))
+        v = Vi(exe, p, 24, 80)
+        for k, shown in (('j', 0), ('\x06', 1), ('\x06', 1), ('\x02', 1), ('\x1b[6~', 1), ('5j', 1), ('k', 1), ('G', 1), ('100G', 1), ('\x04', 1), ('\x15', 1),
+                ('x', 0), ('j', 0), ('\x06', 1), ('/line 7\r', 0), ('j', 0), ('\x07', 1), ('3k', 1), ('ix\x1b', 0), ('\x02', 1), ('1G', 1), ('\x02', 1)):
+            v.key(k); v.idle(.05); g = v.t.rows(); m = re.search(r' line (\d+) -', g[-1])
+            at = re.search(r'\d+', g[v.t.y]); at = at and at.group()
+            if (m and m.group(1)) != (at if shown else None): bad.append('line number: after %r it says %r, cursor on %r' % (k, g[-1].strip(), g[v.t.y].strip()))
+        os.kill(v.pid, 9); os.waitpid(v.pid, 0); os.close(v.fd)
+    return '\n'.join(bad)
+
 def pckeys(exe):
     """What a PC sends for a key does the same as the key of the PicoCalc, or the command"""
     text = ''.join('line %d of the text\n' % i for i in range(60))
@@ -340,7 +354,7 @@ if __name__ == '__main__':
         if len(sys.argv) > 3: other = os.path.join(d, 'old'); build(sys.argv[3], other)
         with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as ex:
             out = list(ex.map(lambda s: one(s, steps, exe, other), range(first, first + seeds)))
-        out.append(backspace(exe)); out.append(pckeys(exe)); out.append(files(exe))
+        out.append(backspace(exe)); out.append(pckeys(exe)); out.append(files(exe)); out.append(linenumber(exe))
     fails = [o for o in out if o]
     for f in fails[:3]: print(f)
     print('%d runs of %d steps, %d failed' % (seeds, steps, len(fails)))

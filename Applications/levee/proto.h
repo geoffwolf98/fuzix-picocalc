@@ -163,6 +163,10 @@ int  PROC uputcmd(struct  undostack *u,int  size,int  start,char  cmd);
 int  PROC version(void);
 int  PROC whatline(void);
 void PROC wr_stat(void);
+#if WINSIZE
+extern int statline;
+void PROC new_stat(void);
+#endif
 int  PROC writefile(void);
 int  PROC writeline(int  y,int  x,int  start);
 int  PROC zdraw(char  code);

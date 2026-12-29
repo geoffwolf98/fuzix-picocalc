@@ -582,8 +582,10 @@ editcore(void)
 #if WINSIZE
 	if (curr >= bufmax && bufmax > 0)	/* :99 in a short file */
 	    setpos(bufmax-1);
-	if (macro < 0)
+	if (macro < 0) {
+	    new_stat();
 	    paint(curr);
+	}
 #endif
 	ch = 0x7f & readchar();			/* get 7-bits of a char */
 	if (ch == '0')				/* not a count */
@@ -598,6 +600,9 @@ editcore(void)
 	  case WINDOW_UP:
 	  case WINDOW_DOWN:
 	    scroll(cmd==WINDOW_UP);		/* scroll the window */
+#if WINSIZE
+	    statline = -1;			/* and say where that is */
+#endif
 	    break;
 
 	  case REDRAW_C:			/* redraw the window */

@@ -280,10 +280,23 @@ void fixmarkers(int base, int offset)
 } /* fixmarkers */
 
 
+#if WINSIZE
+/* The number follows the cursor for as long as it is there */
+PROC
+void new_stat(void)
+{
+    if (statline && bufmax > 0 && to_line(curr) != statline)
+	wr_stat();
+}
+#endif
+
 PROC
 void wr_stat(void)
 {
     clrprompt();
+#if WINSIZE
+    statline = bufmax > 0 ? to_line(curr) : 0;
+#endif
     if (filenm[0] != 0) {
 	printch('"');
 	prints(filenm);
