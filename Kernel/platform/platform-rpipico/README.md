@@ -148,7 +148,7 @@ not save its registers. Such programs do not run on the first Pico.
 
 For the Pico, Fuzix runs generic Cortex M0 ELF pie binaries, which are
 theoretically portable to other ARM or Cortex devices, but this hasn't been
-tried yet. There's 64kB available for both code and data, or 368kB with swap
+tried yet. There's 64kB available for both code and data, or 392kB with swap
 in the PSRAM; the system call interface uses `svc`.
 
 The Pico's mask ROM contains many useful routines which can be used instead of
@@ -232,22 +232,23 @@ of the protection are out of its reach: trying ends it with SIGSEGV and a messag
 
 ## Memory map
 
-For a Pico 2 W with Wi-Fi (`TOTALMEM=372`). The sizes change a little with each version.
+For a Pico 2 W with Wi-Fi (`TOTALMEM=396`). The sizes change a little with each version.
+With scroll back on the screens (`-DSCROLLBACK=ON`) it is 372 KB for programs, and 25 KB more for the kernel's data.
 
 | Address | Size | What |
 |---|---|---|
 | **RAM, 520 KB** | | |
 | `0x20000000` | 15 KB | the kernel's code that has to be fast, or can not run from the flash |
 | `0x20003CA0` | 5 KB | the kernel's data with a value at the start |
-| `0x20005040` | 372 KB | programs. The one that runs is always at the bottom |
-| `0x20062040` | 114 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
-| `0x2007E6E0` | 6 KB | free |
+| `0x20005040` | 396 KB | programs. The one that runs is always at the bottom |
+| `0x20068040` | 91 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
+| `0x2007EDE0` | 5 KB | free |
 | `0x20080000` | 8 KB | the stacks of the two cores |
 | **Flash, 4 MB** | | |
 | `0x10000000` | 408 KB | the kernel |
-| `0x10065F68` | 40 KB | room for it to grow |
-| `0x10070000` | 1106 KB | programs in flash |
-| `0x10184800` | 2.5 MB | not used by FUZIX. A loader has its place here |
+| `0x10066130` | 40 KB | room for it to grow |
+| `0x10070000` | 1227 KB | programs in flash |
+| `0x101A2C00` | 2.4 MB | not used by FUZIX. A loader has its place here |
 | **PSRAM of the PicoCalc, 8 MB** | | |
 | `0` | 4800 KB | swap |
 | `0x4B0000` | 3360 KB | `/tmp` |

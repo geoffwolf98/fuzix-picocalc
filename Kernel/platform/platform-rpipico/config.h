@@ -172,7 +172,7 @@ extern void no_file(int inodes);
 #if PICO_RP2040
 #define NUM_DEV_TTY_LCD 1
 #else
-#define NUM_DEV_TTY_LCD 2 /* virtual screens, max 5. 16kB each */
+#define NUM_DEV_TTY_LCD 2 /* virtual screens, max 5. 3kB each, 16kB with SCROLLBACK */
 #endif
 #ifdef CONFIG_WIFI
 #define NUM_DEV_TTY_PTY 4 /* for who logs in over the network, devpty.c. The last ones */

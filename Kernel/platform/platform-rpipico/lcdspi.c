@@ -493,9 +493,13 @@ void ScrollLCDSPI(int lines) {
 
 /******************************************************************************************
  The terminal, understanding VT52 and the more common ANSI sequences. It has a choice of
- text sizes. The text is kept in a ring of lines, which also gives us scroll back.
+ text sizes. The text is kept in a ring of lines. With CONFIG_SCROLLBACK (cmake
+ -DSCROLLBACK=ON) there are more than fit on the display, to scroll back to: 13kB more
+ for each screen. Without it only what is on show is kept.
 *****************************************************************************************/
-#if PICO_RP2040
+#ifndef CONFIG_SCROLLBACK
+#define SB_LINES 40 // the most rows in term_fonts
+#elif PICO_RP2040
 #define SB_LINES 60 // short of memory
 #else
 #define SB_LINES 200
@@ -595,6 +599,7 @@ static void term_paint(int y1, int y2) {
 
 // Go back this many lines, or forward if negative
 static void sb_scroll(int lines) {
+#ifdef CONFIG_SCROLLBACK
     if (scr->picture)
         return;
     int view = scr->sb_view + lines;
@@ -607,6 +612,7 @@ static void sb_scroll(int lines) {
         scr->cursor_on = false; // painted over
         term_paint(0, LCD_HEIGHT - 1);
     }
+#endif
 }
 
 static void term_draw(uint8_t c, int fc, int bc) {

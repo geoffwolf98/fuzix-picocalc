@@ -26,7 +26,11 @@ int main(int argc,char**argv){lcd_init();memset(fb,0,sizeof fb);top=0;static con
   if(argc>1){for(int i=1;i<argc;i++){FILE*h=fopen(argv[i],"rb");int c;while((c=getc(h))!=EOF){if(c=='\n')lcd_putc(1,'\r');lcd_putc(1,c);}fclose(h);} if(scr->cursor_on&&scr==shown)cursor_draw(false);chk("file",!same());sprintf(b,"shot%d.pgm",m[k]);shot(b);continue;}
   int R=TERM_ROWS,C=TERM_COLS;
   for(int i=1;i<=700;i++){sprintf(b,"\nscroll %-4d ab~{}|gq",i);put(b);if(i%37==0)chk("scrolling",!same());} chk("last line",at(R-1,0,"scroll 700"));
+#ifdef CONFIG_SCROLLBACK
   key(0xD6);chk("page up",scr->sb_view==R/2&&!same());for(int i=0;i<50;i++)key(0xD6);chk("oldest",scr->sb_view==SB_LINES-R&&!same());put("x");chk("back",scr->sb_view==0&&!same());
+#else
+  for(int i=0;i<50;i++)key(0xD6);if(scr->cursor_on)cursor_draw(false);chk("no scroll back",scr->sb_view==0&&!same());put("x");chk("after page up",at(R-1,0,"scroll 700 ")&&!same());
+#endif
   put("\r\033[K");for(int i=0;i<C+5;i++)b[i]='a'+i%26;b[C+5]=0;put(b);chk("wrap",at(R-2,0,"abc")&&scr->term_col==5&&!same());for(int i=0;i<10;i++)put("\b \b");put("Z");chk("rubout over wrap",term_line(R-2)[C-5]=='Z'&&term_line(R-2)[C-4]==' '&&!same());
   put("\033[H\033[J");chk("clear",at(0,0,"     ")&&!same());put("\033[5;10Hhere\033[1;1H\033[L\033[M\033H\033I");chk("insert",at(5,9,"here")&&!same());put("\033[999;999HQ");chk("corner",term_line(R-1)[C-1]=='Q'&&!same());
   int seen=0;put("\rA\b");for(int i=0;i<1000;i++){lcd_getc(1);seen+=scr->cursor_on;}chk("cursor",seen>450&&seen<550);

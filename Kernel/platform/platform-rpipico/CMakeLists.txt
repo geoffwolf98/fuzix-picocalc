@@ -125,10 +125,17 @@ target_link_libraries(fuzix
 	tinyusb_device
 )
 
+# cmake -DSCROLLBACK=ON: Shift+Up shows the last 200 lines of each screen. Takes 25 kB
+# from the programs: with Wi-Fi use TOTALMEM=372 then, not 396
+option(SCROLLBACK "Scroll back on the PicoCalc's screens" OFF)
+if (SCROLLBACK)
+	target_compile_definitions(fuzix PRIVATE CONFIG_SCROLLBACK)
+endif()
+
 # cmake -DWIFI=ON: the Wi-Fi chip of the Pico 2 W, on the second core
 # In a folder of its own, beside the usual build:
 #   PICO_SDK_FETCH_FROM_GIT= PICO_SDK_PATH=../build/_deps/pico_sdk-src \
-#   cmake -DPICO_BOARD=pico2_w -DTOTALMEM=372 -DWIFI=ON ..
+#   cmake -DPICO_BOARD=pico2_w -DTOTALMEM=396 -DWIFI=ON ..
 option(WIFI "Wi-Fi" OFF)
 if (WIFI)
 	target_sources(fuzix PRIVATE wifi.c wifilog.c wificonf.c netcore.c devnet.c devpty.c)

@@ -73,16 +73,26 @@ $ ./mkfatimg.sh
 That kernel has no Wi-Fi. For the one in the releases, which has it:
 
 ```console
-$ cmake -S . -B build-wifi -DPICO_BOARD=pico2_w -DWIFI=ON -DTOTALMEM=336
+$ cmake -S . -B build-wifi -DPICO_BOARD=pico2_w -DWIFI=ON -DTOTALMEM=396
 $ make -C build-wifi
 $ make flashprogs BUILD=build-wifi
 $ ./mkfatimg.sh
 ```
 
-The kernel is then `build-wifi/fuzix-flash.uf2`. It has 43 common programs with it,
+The kernel is then `build-wifi/fuzix-flash.uf2`. It has 51 common programs with it,
 which run from the Pico's flash memory and so leave more memory free. It belongs to the
 `FUZIX.IMG` made after it: with another one those programs run from the card instead.
 `picoctl programs` lists them.
+
+`TOTALMEM` is how much memory the programs get, in KB. Options for the `cmake` line:
+
+| Option | What it does |
+|---|---|
+| `-DWIFI=ON` | Wi-Fi, for the Pico 2 W |
+| `-DSCROLLBACK=ON -DTOTALMEM=372` | Shift+Up and Shift+Down scroll back through the last 200 lines of each screen. That takes 25 KB, so the programs get 372 KB and not 396 |
+
+To change an option later, run the `cmake` line again with the new one (`OFF` takes it
+out), then the lines after it.
 
 The first build downloads the Raspberry Pi Pico SDK. The last step makes the
 full 32 MB image. You need two files from `Kernel/platform/platform-rpipico`:
@@ -154,7 +164,6 @@ is not affected.
 | Key | What it does |
 |---|---|
 | Ctrl+F1, Ctrl+F2 | change between two screens, each with its own login |
-| Shift+Up, Shift+Down | scroll back through the last 200 lines |
 | Up, Down, Ctrl-P, Ctrl-N | earlier commands |
 | Ctrl-R | search the earlier commands: type a part of one, Ctrl-R again for an older one |
 | Ctrl-A, Ctrl-E, Ctrl-B, Ctrl-F, Ctrl-K, Ctrl-W, Ctrl-U | edit the line, as in emacs |
@@ -170,6 +179,9 @@ them for a second; a short press does nothing.
 | Ctrl+F8 | save everything to the card |
 | Ctrl+F10, then Y | save and restart. The next start checks the disk, so normally type `reboot` |
 | Ctrl+F10 for 5 seconds | restart at once, without saving |
+
+The screens do not scroll back: that memory is for programs. Use `less` for long output,
+as in `ls -l /bin | less`. A kernel with scroll back can be built, see below.
 
 If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was.
 
@@ -234,12 +246,12 @@ them, and `frotz zork1` plays one. No stories come with it.
 
 ## Limits
 
-- A program can use up to 368 KB when swap is in the PSRAM, but only 4 KB of it is
-  stack. With swap on a disk it is 64 KB.
+- A program can use up to 392 KB when swap is in the PSRAM. With swap on a disk it is
+  64 KB. It gets 4 KB of stack if it does not ask for more: `cc -z stack-size=16384`.
 - A program that crashes is stopped, and the rest carries on: it can reach only its
   own memory, and read the flash. The screen then says what it did, for example
-  `not its memory: 0x0`. One can still go wrong inside its own memory: 4 KB of stack is
-  soon full, and nothing stops it from growing into the program's data.
+  `not its memory: 0x0`. A program that uses more stack than it has is stopped as well.
+  One can still go wrong inside its own memory.
 - The network is new. FUZIX can not connect to its own address, and there is no
   `telnet` yet.
 - There is no job control.
