@@ -548,6 +548,8 @@ static int run_ls(int sys, int fast)
 	if (pid == 0) {
 		if (fast && ioctl(sys, PICOIOC_FAST, 0) == -1)
 			_exit(9);
+		close(1);
+		open("/dev/null", O_WRONLY);
 		execl("/bin/ls", "ls", "/dev/null", (char *)0);
 		_exit(8);
 	}
