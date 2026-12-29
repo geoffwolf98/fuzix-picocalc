@@ -210,11 +210,14 @@ char *buf;
 arg_t _times(void)
 {
 	irqflags_t irq;
+	clock_t etime;
 
 	irq = di();	
 
+	/* This one counts tenths of a second, the others and _SC_CLK_TCK ticks */
+	etime = ticks.full * (TICKSPERSEC / 10);
 	uput(&udata.u_ptab->p_utime, buf, 4 * sizeof(clock_t));
-	uput(&ticks, buf + 4 * sizeof(clock_t),
+	uput(&etime, buf + 4 * sizeof(clock_t),
 	     sizeof(clock_t));
 
 	irqrestore(irq);

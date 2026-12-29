@@ -126,6 +126,11 @@ int timeout_main(int argc UNUSED_PARAM, char **argv)
 		bb_daemonize_or_rexec(0, argv);
 		/* Here we are grandchild. Sleep, then kill grandparent */
  grandchild:
+		/* FUZIX: or x=`timeout 9 command` takes 9 seconds: the shell reads
+		 * until nobody has the pipe open, and we wait for the shell */
+		close(0);
+		close(1);
+		close(2);
 		if (timeout_wait(timeout, parent) == EXIT_SUCCESS)
 			return EXIT_SUCCESS;
 		kill(parent, signo);

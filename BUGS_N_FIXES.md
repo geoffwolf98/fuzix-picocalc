@@ -164,9 +164,11 @@ What went away with the old ones:
 | `cat` of a named pipe waited for ever, also when somebody wrote to it | open() slept without looking if the other side was there, and nobody woke it. Now each waits for the other. Found with `diff` |
 | Two programs that wrote into one pipe could write over each other's lines | Each kept its own place in the pipe. The pipe itself knows it now |
 | A write into a pipe that nobody reads said that all was well | EPIPE and SIGPIPE at once, and not only when the pipe is full |
+| `time` showed 0.15 seconds for 3 | The kernel gave the time that has gone by in tenths of a second, and the rest in 1/200 |
 | *BusyBox*: `grep -o -e one -e two` used only one of the patterns | One function for each match of each pattern |
 | *BusyBox*: `sed -n '$p' - file` took the end of the input for the end of all | It waits until it has all names |
 | *BusyBox*: `find -size 1` did not find a small file | Sizes are rounded up to blocks |
+| *BusyBox*: ``x=`timeout 9 command` `` always took 9 seconds | The process that watches the time kept the output open. It closes it. Found by the soak test |
 | *BusyBox*: `sed l` did nothing, `diff` had no output but -u and no -e, `find` no -ok | Written, `diff` compared with the old one |
 
 ## How they were found
