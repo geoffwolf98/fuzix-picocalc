@@ -4,14 +4,17 @@
 
 int endwin(void)
 {
-	extern char *me;
-	
-	//curs_set(1);
+	extern char *me, *ve;
+
 	refresh();
 
 	poscur(LINES - 1, 0);
 
 	tputs(me, 1, outc);
+	/* It may have been hidden. Not curs_set(1): that makes it very visible */
+	if (ve)
+		tputs(ve, 1, outc);
+	fflush(stdout);
 
 	delwin(stdscr);
 	delwin(curscr);

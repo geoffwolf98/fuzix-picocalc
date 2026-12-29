@@ -12,6 +12,14 @@
 #define __STRING(x)	#x
 #endif	/* __STDC__ */
 
+/* BSD programs begin with these */
+#ifndef __COPYRIGHT
+#define __COPYRIGHT(x)
+#endif
+#ifndef __RCSID
+#define __RCSID(x)
+#endif
+
 /* This is not a typedef so `const __ptr_t' does the right thing */
 #define __ptr_t void *
 

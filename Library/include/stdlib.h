@@ -23,6 +23,35 @@ typedef struct {
 	long int rem;		/* Remainder */
 } ldiv_t;
 
+#ifdef __SIZEOF_LONG_LONG__
+typedef struct {
+	long long int quot;
+	long long int rem;
+} lldiv_t;
+#endif
+
+extern div_t div(int __a, int __b);
+extern ldiv_t ldiv(long __a, long __b);
+#ifdef __SIZEOF_LONG_LONG__
+extern lldiv_t lldiv(long long __a, long long __b);
+extern long long llabs(long long __a);
+extern long long atoll(const char *__nptr);
+#endif
+
+/* The same names as in the compiler's stddef.h */
+#ifdef __WCHAR_TYPE__
+#ifndef _WCHAR_T
+#define _WCHAR_T
+typedef __WCHAR_TYPE__ wchar_t;
+#endif
+#define MB_CUR_MAX	1
+extern int mblen(const char *__s, size_t __n);
+extern int mbtowc(wchar_t *__to, const char *__s, size_t __n);
+extern int wctomb(char *__to, wchar_t __c);
+extern size_t mbstowcs(wchar_t *__to, const char *__s, size_t __n);
+extern size_t wcstombs(char *__to, const wchar_t *__s, size_t __n);
+#endif
+
 /* For program termination */
 #define EXIT_FAILURE 1
 #define EXIT_SUCCESS 0
@@ -39,6 +68,14 @@ extern void abort(void);
 
 extern int rand(void);
 extern void srand(unsigned int __seed);
+extern int rand_r(unsigned int *__seed);
+/* 0 to 2147483647 */
+extern long random(void);
+extern void srandom(unsigned int __seed);
+
+/* BSD */
+extern const char *getprogname(void);
+extern void setprogname(const char *__name);
 
 /* FIXME: the *toa formats are not standard so belong in a fuzix namespace */
 /* FIXME: untangle all our excessive ultoa etc variants */
@@ -65,6 +102,7 @@ extern unsigned long strtoul(const char *__nptr,
 
 extern int mkstemp(char *__template);
 extern int mkstemps(char *__template, int __suffix);
+extern char *mkdtemp(char *__template);
 
 #ifndef __HAS_NO_DOUBLES__
 #ifdef __SIZEOF_LONG_LONG__

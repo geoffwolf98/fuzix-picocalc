@@ -153,6 +153,14 @@ extern char *cuserid(char *__buf);
 extern char *ctermid(char *__buf);
 #define L_ctermid	9
 
+/* Many old programs have a function of their own with one of these names */
+#if defined(_GNU_SOURCE) || (defined(_POSIX_C_SOURCE) && _POSIX_C_SOURCE >= 200809L)
+extern ssize_t getline(char **__line, size_t *__size, FILE *__stream);
+extern ssize_t getdelim(char **__line, size_t *__size, int __end, FILE *__stream);
+extern int dprintf(int __fd, const char *__fmt, ...);
+extern int vdprintf(int __fd, const char *__fmt, va_list __ap);
+#endif
+
 extern int getw(FILE *__f);
 extern int putw(int __n, FILE *__f);
 

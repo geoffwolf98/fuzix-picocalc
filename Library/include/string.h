@@ -67,5 +67,9 @@ extern int strcoll(const char *__s1, const char *__s2);
 
 extern const char *strsignal(int __sig);
 extern char *strerror(int __errno);
+extern int strerror_r(int __errno, char *__buf, size_t __size);
+extern char *stpcpy(char *__dest, const char *__src);
+extern char *stpncpy(char *__dest, const char *__src, size_t __n);
+extern int ffs(int __n);
 
 #endif		/* END OF DEFINITION	STRING.H */

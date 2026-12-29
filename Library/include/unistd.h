@@ -18,6 +18,14 @@
 extern off_t lseek(int __fd, off_t __offset, int __whence);
 
 extern int isatty(int __fd);
+extern int truncate(const char *__pathname, off_t __size);
+extern int daemon(int __stay, int __keep);
+
+/* EINVAL if the kernel, which has only setuid() and setgid(), cannot do just that */
+extern int setreuid(uid_t __r, uid_t __e);
+extern int setregid(gid_t __r, gid_t __e);
+extern int seteuid(uid_t __e);
+extern int setegid(gid_t __e);
 
 extern int lstat(const char *__pathname, struct stat *__buf);
 extern int readlink(const char *__pathname, char *__buf, int __bufsiz);
