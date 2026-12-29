@@ -127,7 +127,6 @@ bget ../../../Applications/util/chgrp
 bget ../../../Applications/util/chmod
 bget ../../../Applications/util/chown
 bget ../../../Applications/util/cksum
-bget ../../../Applications/util/cmp
 bget ../../../Applications/util/cp
 bget ../../../Applications/util/cut
 bget ../../../Applications/util/date
@@ -286,7 +285,6 @@ chmod 0755 chgrp
 chmod 0755 chmod
 chmod 0755 chown
 chmod 0755 cksum
-chmod 0755 cmp
 chmod 0755 cp
 chmod 0755 cut
 chmod 0755 date
@@ -473,6 +471,7 @@ ln busybox gunzip
 ln busybox zcat
 ln busybox bc
 ln busybox nc
+ln busybox cmp
 ln cp ln
 ln reboot halt
 ln reboot shutdown

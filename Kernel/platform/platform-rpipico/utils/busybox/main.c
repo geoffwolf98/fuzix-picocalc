@@ -6,7 +6,7 @@
 
 const char *applet_name;
 unsigned option_mask32;
-int logmode = 1, only_names;
+int logmode = 1, only_names, xfunc_error_retval = 1;
 const char bb_msg_standard_input[] = "standard input";
 
 static void say(const char *f, va_list ap, int err)
@@ -51,7 +51,7 @@ void bb_error_msg_and_die(const char *f, ...)
 
 	va_start(ap, f);
 	say(f, ap, 0);
-	exit(1);
+	exit(xfunc_error_retval);
 }
 
 void bb_perror_msg_and_die(const char *f, ...)
@@ -61,7 +61,7 @@ void bb_perror_msg_and_die(const char *f, ...)
 
 	va_start(ap, f);
 	say(f, ap, err);
-	exit(1);
+	exit(xfunc_error_retval);
 }
 
 static const struct applet {
@@ -79,7 +79,7 @@ static const struct applet *applet;
 void bb_show_usage(void)
 {
 	fprintf(stderr, "usage: %s %s\n", applet_name, applet->usage);
-	exit(1);
+	exit(xfunc_error_retval);
 }
 
 void *xmalloc(size_t n)

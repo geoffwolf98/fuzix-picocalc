@@ -41,6 +41,8 @@ const char *nxtarg(int mt)
 	return (av[ap++]);
 }
 
+int ftype(const char *f);
+
 int tio(const char *a, int f)
 {
 	/* FIXME: should use stat and parse permissions */
@@ -50,6 +52,23 @@ int tio(const char *a, int f)
 		return (1);
 	}
 	return (0);
+}
+
+/* A directory cannot be opened for writing, so ask for the rights */
+int writable(const char *f)
+{
+	if (ftype(f) == DIR)
+		return access(f, W_OK) == 0;
+	return tio(f, 1);
+}
+
+/* For root access() always says yes */
+int executable(const char *f)
+{
+	struct stat statb;
+
+	return stat(f, &statb) == 0 && access(f, X_OK) == 0 &&
+		(statb.st_mode & 0111);
 }
 
 int ftype(const char *f)
@@ -93,7 +112,13 @@ int e3(void)
 		return (tio(nxtarg(0), 0));
 
 	if (EQ(a, "-w"))
-		return (tio(nxtarg(0), 1));
+		return (writable(nxtarg(0)));
+
+	if (EQ(a, "-x"))
+		return (executable(nxtarg(0)));
+
+	if (EQ(a, "-e"))
+		return (ftype(nxtarg(0)) != 0);
 
 	if (EQ(a, "-d"))
 		return (ftype(nxtarg(0)) == DIR);

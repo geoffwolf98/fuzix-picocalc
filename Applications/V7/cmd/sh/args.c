@@ -38,7 +38,11 @@ int options(int argc, const char *argv[])
 
 	if (argc > 1 && *argp[1] == '-') {
 		cp = argp[1];
-		flags &= ~(execpr | readpr);
+		/* -- only says that the options end here */
+		if (cp[1] == '-' && cp[2] == 0)
+			cp++;
+		else
+			flags &= ~(execpr | readpr);
 		while (*++cp) {
 			flagc = flagchar;
 

@@ -50,7 +50,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 | `look` | find words in a sorted list |
 | `diff`, `diff3` | show how two or three files differ |
 | `diffh` | the same for very large files |
-| `cmp` | say if two files are the same |
+| `cmp` | say if two files are the same, and where they differ |
 | `comm` | compare two sorted lists |
 
 ## Editors

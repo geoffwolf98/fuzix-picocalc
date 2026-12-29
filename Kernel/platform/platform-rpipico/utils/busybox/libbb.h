@@ -61,6 +61,8 @@ extern unsigned option_mask32;
 
 extern int logmode;	/* LOGMODE_NONE: say nothing */
 #define LOGMODE_NONE 0
+#define LOGMODE_STDIO 1
+extern int xfunc_error_retval;	/* what a command ends with after an error */
 extern int only_names;	/* the values of options may not have a : in them */
 
 /* Everything here is char for char: no Unicode, no large files */
@@ -255,6 +257,7 @@ void setup_common_bufsiz(void);
 #define ENABLE_FEATURE_SEAMLESS_Z 0
 #define IF_FEATURE_GZIP_DECOMPRESS(...) __VA_ARGS__
 #define IF_DESKTOP(...) __VA_ARGS__
+#define IF_NOT_DESKTOP(...)
 #define CONFIG_GZIP_FAST 0
 #define SEAMLESS_COMPRESSION 0
 #define ENABLE_FEATURE_STAT_FORMAT 1
@@ -333,6 +336,8 @@ uint32_t crc32_block_endian0(uint32_t v, const void *p, unsigned n, uint32_t *ta
 #define ENABLE_HEXDUMP 1
 #define IF_HD(...) __VA_ARGS__
 #define OFF_T_MAX ((off_t)0x7FFFFFFF)
+#define XATOOFF(s) ((off_t)xstrtoull_range(s, 10, 0, OFF_T_MAX))
+void die_if_ferror(FILE *f, const char *name);
 #define BB_STRTOOFF(s, end, base) ((off_t)bb_strtoll(s, end, base))
 #define NOT_LONE_DASH(s) (!LONE_DASH(s))
 #undef MIN

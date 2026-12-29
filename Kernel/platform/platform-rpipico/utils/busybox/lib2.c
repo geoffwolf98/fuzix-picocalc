@@ -182,7 +182,7 @@ int xopen3(const char *name, int flags, int mode)
 	int fd = open3_or_warn(name, flags, mode);
 
 	if (fd < 0)
-		exit(1);
+		exit(xfunc_error_retval);
 	return fd;
 }
 
@@ -196,8 +196,14 @@ FILE *xfopen_for_read(const char *name)
 	FILE *f = fopen_or_warn(name, "r");
 
 	if (f == NULL)
-		exit(1);
+		exit(xfunc_error_retval);
 	return f;
+}
+
+void die_if_ferror(FILE *f, const char *name)
+{
+	if (ferror(f))
+		bb_error_msg_and_die("%s: I/O error", name);
 }
 
 FILE *xfopen_stdin(const char *name)

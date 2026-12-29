@@ -192,9 +192,21 @@ int execute(TREPTR argt, int execflg, int *pf1, int *pf2)
 					case SYSSET:
 						if (a1) {
 							int argc;
+							const char **c;
+							BOOL ends = eq(a1, "--");
+
 							argc = options(argn, (const char **)com);
-							if (argc > 1)
-								setargs((const char **)com + argn - argc);
+							c = (const char **)com + argn - argc;
+							/* set -e -- words */
+							if (!ends && *a1 == '-' && argc > 1 && eq(c[1], "--")) {
+								c[1] = c[0];
+								c++;
+								argc--;
+								ends = TRUE;
+							}
+							/* After -- there can be no words at all */
+							if (argc > 1 || ends)
+								setargs(c);
 						} else if (((COMPTR) t)->comset == 0)
 						        /* Scan name chain and print */
 							namscan(printnam);

@@ -3,7 +3,25 @@
 cmp \- compare two files
 .SH SYNOPSIS
 .B cmp
-file1 file2
+[\-ls] [\-n number] file1 [file2 [skip1 [skip2]]]
 .SH DESCRIPTION
-Says where the first difference is, or nothing if they are the same.
-See diff for text.
+Says where the first difference is, or nothing if they are the same. Without file2, or
+with \- for one of them, it reads what is piped to it.
+.TP
+\-s
+say nothing at all: only the exit status counts
+.TP
+\-l
+every byte that differs: where, and both values in octal
+.TP
+\-n number
+no more than so many bytes
+.TP
+skip1, skip2
+leave out so many bytes at the start
+.SH EXIT STATUS
+0 if they are the same, 1 if not, 2 after an error.
+.SH EXAMPLE
+if cmp \-s old new; then echo same; fi
+.SH FROM
+From BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2. See diff for text.
