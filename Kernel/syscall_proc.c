@@ -594,6 +594,9 @@ arg_t _kill(void)
 		udata.u_argn = -udata.u_ptab->p_pgrp;
 
 	for (p = ptab; p < ptab_end; ++p) {
+		/* Its pid and group may still be there */
+		if (p->p_status == P_EMPTY)
+			continue;
 		/* No overlap here */
 		if (-p->p_pgrp == pid || p->p_pid == pid) {
 			f = 1;	/* Found */

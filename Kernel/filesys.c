@@ -792,7 +792,14 @@ int_fast8_t oft_alloc(void)
 {
     register uint_fast8_t j;
 
-    for(j=0; j < OFTSIZE ; ++j) {
+#ifdef CONFIG_ROOT_FILES
+    /* The last ones are for root, who may have to stop the others */
+    uint_fast8_t most = udata.u_euid ? OFTSIZE - CONFIG_ROOT_FILES : OFTSIZE;
+#else
+#define most OFTSIZE
+#endif
+
+    for(j=0; j < most ; ++j) {
         if(of_tab[j].o_refs == 0) {
             of_tab[j].o_refs = 1;
             of_tab[j].o_inode = NULLINODE;

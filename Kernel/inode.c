@@ -271,7 +271,7 @@ void writei(regptr inoptr ino, uint_fast8_t flag)
 
 int16_t doclose(uint_fast8_t uindex)
 {
-	int8_t oftindex;
+	int_fast8_t oftindex;
 	struct oft *oftp;
 	regptr inoptr ino;
 	uint16_t flush_dev = NO_DEVICE;

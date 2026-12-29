@@ -73,7 +73,7 @@ $ ./mkfatimg.sh
 That kernel has no Wi-Fi. For the one in the releases, which has it:
 
 ```console
-$ cmake -S . -B build-wifi -DPICO_BOARD=pico2_w -DWIFI=ON -DTOTALMEM=396
+$ cmake -S . -B build-wifi -DPICO_BOARD=pico2_w -DWIFI=ON -DTOTALMEM=392
 $ make -C build-wifi
 $ make flashprogs BUILD=build-wifi
 $ ./mkfatimg.sh
@@ -89,7 +89,7 @@ which run from the Pico's flash memory and so leave more memory free. It belongs
 | Option | What it does |
 |---|---|
 | `-DWIFI=ON` | Wi-Fi, for the Pico 2 W |
-| `-DSCROLLBACK=ON -DTOTALMEM=368` | Shift+Up and Shift+Down scroll back through the last 200 lines of each screen. That takes 25 KB, so the programs get 368 KB and not 396 |
+| `-DSCROLLBACK=ON -DTOTALMEM=364` | Shift+Up and Shift+Down scroll back through the last 200 lines of each screen. That takes 25 KB, so the programs get 364 KB and not 392 |
 
 To change an option later, run the `cmake` line again with the new one (`OFF` takes it
 out), then the lines after it.
@@ -248,14 +248,14 @@ them, and `frotz zork1` plays one. No stories come with it.
 
 ## Limits
 
-- A program can use up to 392 KB when swap is in the PSRAM. With swap on a disk it is
+- A program can use up to 388 KB when swap is in the PSRAM. With swap on a disk it is
   64 KB. It gets 4 KB of stack if it does not ask for more: `cc -z stack-size=16384`.
 - A program that crashes is stopped, and the rest carries on: it can reach only its
   own memory, and read the flash. The screen then says what it did, for example
   `not its memory: 0x0`. A program that uses more stack than it has is stopped as well.
   One can still go wrong inside its own memory.
 - The network is new. FUZIX can not connect to its own address.
-- Up to 64 programs can run at once, with 112 open files between them. An SSH login takes
+- Up to 64 programs can run at once, with 192 open files between them. An SSH login takes
   3 or 4 programs.
 - There is no job control.
 

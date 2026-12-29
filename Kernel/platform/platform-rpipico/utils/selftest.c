@@ -473,7 +473,7 @@ static void kernel(void)
 	long ms;
 	int p[2], i, j, n, st, ok;
 	unsigned long want;
-	pid_t pid, kid[3];
+	pid_t pid, kid[12];
 	time_t t;
 
 	fflush(stdout);
@@ -588,8 +588,8 @@ static void kernel(void)
 	pid = fork();
 	if (pid == 0) {
 		signal(SIGTERM, SIG_DFL);
-		pause();
-		_exit(1);
+		for (;;)	/* the end of an ssh window wakes it */
+			pause();
 	}
 	sleep(1);
 	if (pid != -1)
@@ -597,6 +597,38 @@ static void kernel(void)
 	st = pid == -1 ? -1 : child_status(pid);
 	result("kill ends a program that sleeps",
 		st != -1 && WIFSIGNALED(st) && WTERMSIG(st) == SIGTERM);
+
+	/* Its place still had the number of the group */
+	pid = fork();
+	if (pid == 0) {
+		setpgrp();
+		_exit(0);
+	}
+	st = pid == -1 ? -1 : child_status(pid);
+	result("kill finds nobody in a group that has ended",
+		st == 0 && kill(-pid, SIGTERM) == -1 && errno == ESRCH);
+
+#ifndef ON_PC
+	/* More than fit in a signed byte, 12 each */
+	fflush(stdout);
+	for (i = 0; i < 12; i++) {
+		kid[i] = fork();
+		if (kid[i] == 0) {
+			int h[12];
+			char c;
+
+			for (ok = 1, j = 0; j < 12; j++)
+				ok &= (h[j] = open("pw", O_RDONLY)) != -1;
+			sleep(2);
+			for (j = 0; j < 12; j++)
+				ok &= read(h[j], &c, 1) == 1 && c == 'r' && close(h[j]) == 0;
+			_exit(!ok);
+		}
+	}
+	for (ok = 1, i = 0; i < 12; i++)
+		ok &= kid[i] != -1 && child_status(kid[i]) == 0;
+	result("150 open files", ok);
+#endif
 
 	signal(SIGALRM, catch);
 	caught = 0;
@@ -762,8 +794,8 @@ static int places(void)
 		if (kid[n] == 0) {
 			signal(SIGTERM, SIG_DFL);
 			alarm(60);	/* if selftest gets killed */
-			pause();
-			_exit(0);
+			for (;;)
+				pause();
 		}
 		if (kid[n] == -1)
 			break;
@@ -816,7 +848,7 @@ static void runaway(void)
 #ifndef ON_PC
 	char line[80];
 	pid_t pid;
-	int n, ok;
+	int n, ok, stop;
 
 	n = places();
 	sprintf(line, "      %d programs more, then: %s\n", n, strerror(errno));
@@ -844,6 +876,8 @@ static void runaway(void)
 
 	/* A shell script that runs itself, twice */
 	unlink("stop");
+	stop = open("stop.new", O_WRONLY | O_CREAT, 0600);
+	close(stop);
 	spew("run", "test -f stop && exit\nsh ./run &\nsh ./run &\nwait\n");
 	pid = fork();
 	if (pid == 0) {
@@ -855,12 +889,16 @@ static void runaway(void)
 	}
 	sleep(8);
 	ok = fork();			/* are they really everywhere? */
+	stop = errno;
 	if (ok == 0)
 		_exit(0);
 	if (ok != -1)
 		child_status(ok);
+	sprintf(line, "      starting one more: %s\n", ok == -1 ? strerror(stop) : "works");
+	say(line);
 	result("shells that start shells take all places", ok == -1);
-	spew("stop", "\n");
+	/* There may be no place for an open file */
+	rename("stop.new", "stop");
 	result("stop the shells", pid != -1 && stop_group(pid));
 	result("all places are free after the shells", all_back(n));
 	result("a shell works again", system("test -f stop") == 0);
