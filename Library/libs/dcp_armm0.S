@@ -9,7 +9,8 @@
  *
  * The coprocessor takes numbers below 2^-1022 for 0. What could have to do with those
  * goes to the routines of GCC, which are here as __soft_... (see Makefile.armm0), so
- * that all results are the same as without it.
+ * that all results are as exact as without it. A few are better: GCC's difference of two
+ * numbers, one 2^33 times the other, can be one off in the last place.
  *
  * It holds numbers between two steps. The kernel keeps them when it stops a program
  * there. A signal handler can come there as well: each function looks if one is under
