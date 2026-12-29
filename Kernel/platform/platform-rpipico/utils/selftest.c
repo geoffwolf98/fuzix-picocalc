@@ -148,6 +148,28 @@ static const struct check commands[] = {
 	{"grep '^f[a-z]*' f", "four\nfive\n"},
 	{"grep -s zz f; echo $?", "1\n"},
 	{"fgrep -e old -e text f", "one old old\ntwo text\n"},
+	{"grep -E 'o(ne|ld)|x$' f", "one old old\nsix\n"},
+	{"grep 'a|b' f; echo $?", "1\n"},
+	{"grep -o -e ol -e ld f", "ol\nol\n"},
+	{"grep -w -c tex f; grep -c -w text f", "0\n1\n"},
+	{"mkdir t; cp c1 c2 t; grep -r c t; rm -r t", "t/c2:c\n"},
+	{"grep -A1 -n two f", "2:two text\n3-three abc\n"},
+	{"cp f o1; sed -i -e s/old/new/g o1; head -1 o1; rm o1", "one new new\n"},
+	{"sed -E 's/(o)(n)/\\2\\1/' f | head -1", "noe old old\n"},
+	{"seq 5 | sed -e 'N;2D'", "2\n3\n4\n5\n"},
+	{"printf 'a\\tb\\n' | sed -n l", "a\\tb$\n"},
+	{"sed 's/a/x/' f | diff f -; echo $?", "3c3\n< three abc\n---\n> three xbc\n1\n"},
+	{"diff c1 c1; echo $?", "0\n"},
+	{"cp c1 o1; diff -u c1 c2 | patch o1 >/dev/null; cmp o1 c2 && echo same; rm o1", "same\n"},
+	{"diff -e c1 c2", "2a\nc\n.\n1d\n"},
+	{"mkdir t; cp f t/a.c; cp f t/b; find t -name '*.c'; find t -type f -size 1 | wc -l | tr -d ' '; rm -r t", "t/a.c\n2\n"},
+	{"mkdir t; cp f t/a; cp f t/b; find t -type f -exec echo {} + | wc -l | tr -d ' '; find t -delete; ls -d t 2>/dev/null; echo $?", "1\n2\n"},
+	{"touch -t 202402291234.56 o1; ls -l o1 | cut -c43-54; rm o1", "Feb 29 12:34\n"},
+	{"touch -d 2023-02-29 o1 2>/dev/null; echo $?", "1\n"},
+	{"touch -d @86400 o1; touch -r o1 o2; ls -l o2 | cut -c43-51; rm o1 o2", "Jan  2 00\n"},
+	{"cp c1 o1; cp c2 o2; mv -n o1 o2; cat o2; rm -v o1 o2", "b\nc\nremoved 'o1'\nremoved 'o2'\n"},
+	{"date +%Y | tr 0-9 n", "nnnn\n"},
+	{"dd if=/dev/zero of=o1 bs=512 count=3 2>/dev/null; ls -sh o1; du -h o1 | tr '\\t' ' '; rm o1", " 1.5K o1\n1.5K o1\n"},
 	{"head -2 f", "one old old\ntwo text\n"},
 	{"tail -n 2 f", "five\nsix\n"},
 	{"tail -n +5 f", "five\nsix\n"},
@@ -549,6 +571,90 @@ static void kernel(void)
 		close(p[0]);
 	}
 	result("30000 bytes through a pipe", ok);
+
+	/* Two that write at the same time: each write has to arrive in one
+	   piece, and nothing may be lost */
+	ok = 0;
+	if (pipe(p) == 0) {
+		for (i = 0; i < 2; i++) {
+			kid[i] = fork();
+			if (kid[i] == 0) {
+				close(p[0]);
+				memset(buf, 'a' + i, 100);
+				for (j = 0; j < 200; j++)
+					if (write(p[1], buf, 100) != 100)
+						_exit(1);
+				_exit(0);
+			}
+		}
+		close(p[1]);
+		if (kid[0] != -1 && kid[1] != -1) {
+			long total = 0;
+			char first = 0;
+			ok = 1;
+			while ((n = read(p[0], buf, 100)) > 0) {
+				for (j = 0; j < n; j++, total++) {
+					if (total % 100 == 0)
+						first = buf[j];
+					ok &= buf[j] == first;
+				}
+			}
+			ok &= total == 40000;
+		}
+		close(p[0]);
+		for (i = 0; i < 2; i++)
+			if (kid[i] == -1 || child_status(kid[i]) != 0)
+				ok = 0;
+	}
+	result("two programs write into one pipe", ok);
+
+	/* It said "done" before, until the pipe was full */
+	ok = 0;
+	if (pipe(p) == 0) {
+		signal(SIGPIPE, SIG_IGN);
+		close(p[0]);
+		errno = 0;
+		ok = write(p[1], "x", 1) == -1 && errno == EPIPE;
+		close(p[1]);
+		signal(SIGPIPE, SIG_DFL);
+	}
+	result("a pipe that nobody reads: EPIPE", ok);
+
+	/* Both ways slept for ever: the one that waits in open() was not woken.
+	   i 0: the reader is first, 1: the writer is */
+	signal(SIGALRM, too_long);
+	unlink("/tmp/self.fifo");
+	for (ok = mkfifo("/tmp/self.fifo", 0600) == 0, i = 0; ok && i < 2; i++) {
+		pid = fork();
+		if (pid == 0) {
+			alarm(4);
+			if (i == 0)
+				usleep(200000L);
+			j = open("/tmp/self.fifo", O_WRONLY);
+			_exit(j == -1 || write(j, "hello", 5) != 5);
+		}
+		alarm(4);
+		if (i == 1)
+			usleep(200000L);
+		j = open("/tmp/self.fifo", O_RDONLY);
+		ok = pid != -1 && j != -1 && read(j, buf, 10) == 5
+			&& memcmp(buf, "hello", 5) == 0 && read(j, buf, 10) == 0;
+		alarm(0);
+		if (j != -1)
+			close(j);
+		if (pid != -1 && child_status(pid) != 0)
+			ok = 0;
+	}
+	/* Nobody reads: at once with O_NDELAY */
+	alarm(4);
+	errno = 0;
+	j = open("/tmp/self.fifo", O_WRONLY | O_NDELAY);
+	ok &= j == -1 && errno == ENXIO;
+	if (j != -1)
+		close(j);
+	alarm(0);
+	unlink("/tmp/self.fifo");
+	result("a named pipe", ok);
 
 	/* This one used to sleep for ever */
 	signal(SIGALRM, too_long);

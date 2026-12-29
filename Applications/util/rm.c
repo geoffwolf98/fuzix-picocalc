@@ -11,7 +11,7 @@
 
 static char path[512];		/* where we are now */
 static int depth;
-static char recurse, force, ask;
+static char recurse, force, ask, verbose;
 static int bad;
 
 static void writes(const char *p)
@@ -29,6 +29,18 @@ static void wrong(void)
     writes(why);
     writes("\n");
     bad = 1;
+}
+
+static void removed(const char *what)
+{
+    static char line[sizeof(path) + 24];
+
+    if (!verbose)
+        return;
+    strcpy(line, what);
+    strcat(line, path);
+    strcat(line, "'\n");
+    write(1, line, strlen(line));
 }
 
 static int yes(const char *what)
@@ -61,8 +73,12 @@ static void rm(void)
         return;
     }
     if (!S_ISDIR(s.st_mode)) {
-        if (yes("remove '") && unlink(path))
-            wrong();
+        if (yes("remove '")) {
+            if (unlink(path))
+                wrong();
+            else
+                removed("removed '");
+        }
         return;
     }
     if (!recurse) {
@@ -112,8 +128,12 @@ static void rm(void)
     }
     closedir(d);
     /* What is still in it has been said */
-    if (bad == before && yes("remove '") && rmdir(path))
-        wrong();
+    if (bad == before && yes("remove '")) {
+        if (rmdir(path))
+            wrong();
+        else
+            removed("removed directory '");
+    }
 }
 
 int main(int argc, char *argv[])
@@ -139,13 +159,16 @@ int main(int argc, char *argv[])
             case 'i':
                 ask = 1;
                 break;
+            case 'v':
+                verbose = 1;
+                break;
             default:
                 i = argc + 1;
                 p = "x";
             }
     }
     if (i > argc || (i == argc && !force)) {
-        writes("usage: rm [-fir] file ...\n");
+        writes("usage: rm [-firv] file ...\n");
         return 1;
     }
     for (; i < argc; i++) {

@@ -3,22 +3,32 @@
 find \- look for files
 .SH SYNOPSIS
 .B find
-directory... [test...] [action]
+[directory...] [test...] [action...]
 .SH DESCRIPTION
 Goes through each directory and all those inside, trying the tests on every file.
+Without a directory it begins here, without an action it shows the names.
 .SH OPTIONS
 .TP
 \-name pattern
-the name matches. Quote it: \-name "*.c"
+the name matches. Quote it: \-name "*.c". \-iname: upper and lower case are the same
+.TP
+\-path pattern
+the same for the whole path. \-ipath, \-regex
 .TP
 \-type c
 f file, d directory, b or c device, p pipe
 .TP
 \-size n
-size in blocks of 512 bytes
+size in blocks of 512 bytes, 10k in kilobytes, 10c in bytes
+.TP
+\-empty
+nothing in it
 .TP
 \-mtime n
 changed n days ago. Also \-atime, \-ctime
+.TP
+\-mmin n
+changed n minutes ago. Also \-amin, \-cmin
 .TP
 \-newer file
 changed later than this one
@@ -27,23 +37,48 @@ changed later than this one
 has this owner. Also \-group
 .TP
 \-perm mode
-has these permissions, in octal
+has these permissions. \-perm \-u+x: at least these. \-executable: you can run it
 .TP
 \-links n, \-inum n
-number of links, or inode number
+number of links, or inode number. \-samefile file: a link to that one
 .TP
-\-print
-show the name
+\-maxdepth n, \-mindepth n
+not deeper than n, or not above
 .TP
-\-exec cmd {} \e;
-run a command, {} is the file
+\-depth
+what is in a directory comes before it
 .TP
-\-ok cmd {} \e;
-the same, but ask first
+\-xdev
+stay on one filesystem
+.TP
+\-prune
+do not go into this directory
+.TP
+\-print, \-print0
+show the name. \-print0 is for xargs \-0
+.TP
+\-exec cmd {} ;
+run a command, {} is the file. Write \e; for the ;
+.TP
+\-exec cmd {} +
+one command for many files, which is quicker
+.TP
+\-ok cmd {} ;
+ask first: y for yes
+.TP
+\-delete
+delete it
+.TP
+\-quit
+stop here
 .SH NOTES
 For numbers, +n is more than n and \-n is less.
 Combine tests with \-a (and), \-o (or), ! (not) and \e( \e).
 .PP
 .nf
-find . \-name "*.c" \-print
+find . \-name "*.c"
+find /root \-mmin \-10 \-type f
+find . \-name "*.o" \-delete
 .fi
+.SH FROM
+BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

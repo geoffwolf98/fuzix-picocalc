@@ -82,7 +82,7 @@ static long bflag;		/* buffer size */
 static int dflag;		/* preserve hard links */
 static int fflag;		/* force */
 static int iflag;		/* ask before overwriting */
-static int nflag;		/* ln: do not remove links */
+static int nflag;		/* ln: do not remove links, mv: replace nothing */
 static int pflag;		/* preserve owner and times */
 static int vflag;		/* say what is done */
 static int rflag;		/* recursive, read FIFOs */
@@ -151,9 +151,9 @@ Usage: %s [-i] [-p] [-v] f1 f2\n\
 		break;
 	case PERS_MV:
 		fprintf(stderr, "\
-Usage: %s [-f] [-i] [-v] f1 f2\n\
-       %s [-f] [-i] [-v] f1 ... fn d1\n\
-       %s [-f] [-i] [-v] d1 d2\n", progname, progname, progname);
+Usage: %s [-f] [-i] [-n] [-v] f1 f2\n\
+       %s [-f] [-i] [-n] [-v] f1 ... fn d1\n\
+       %s [-f] [-i] [-n] [-v] d1 d2\n", progname, progname, progname);
 		break;
 	case PERS_LN:
 		{
@@ -678,6 +678,8 @@ cpmv(const char *src, const char *tgt, struct stat *dsp, int level)
 	if (commoncheck(src, tgt, dsp, &sst) != OKAY)
 		return;
 	if (pers == PERS_MV && level == 0) {
+		if (nflag && dsp)
+			return;
 		if (tryrename(src, &sst, tgt, dsp) == STOP)
 			return;
 		dsp = NULL;
@@ -854,7 +856,7 @@ static const char *getfl(void)
 
 	if (progname[0] == 'm' && progname[1] == 'v') {
 		pers = PERS_MV;
-		optstring = "b:fiv";
+		optstring = "b:finv";
 		dflag = pflag = rflag = Rflag = 1;
 		go = cpmv;
 	} else if (progname[0] == 'l' && progname[1] == 'n') {
@@ -903,6 +905,8 @@ int main(int argc, char **argv)
 			break;
 		case 'f':
 			fflag = 1;
+			if (pers == PERS_MV)
+				nflag = 0;
 #if defined (SUS)
 			if (pers == PERS_MV)
 				iflag = 0;
@@ -910,6 +914,8 @@ int main(int argc, char **argv)
 			break;
 		case 'i':
 			iflag = 1;
+			if (pers == PERS_MV)
+				nflag = 0;
 #if defined (SUS)
 			if (pers == PERS_MV)
 				fflag = 0;
@@ -917,6 +923,9 @@ int main(int argc, char **argv)
 			break;
 		case 'n':
 			nflag = 1;
+			/* mv: of -f, -i and -n the last one counts */
+			if (pers == PERS_MV)
+				fflag = iflag = 0;
 			break;
 		case 'p':
 			pflag = 1;

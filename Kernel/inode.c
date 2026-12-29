@@ -26,6 +26,7 @@ static uint8_t wait_pipe_read(inoptr ino, uint_fast8_t flag)
                 }
         }
 	udata.u_count = min(udata.u_count, LOWORD(ino->c_node.i_size));
+	udata.u_offset = ino->c_pipe;
         return 1;
 }
 
@@ -33,17 +34,27 @@ static uint8_t wait_pipe_read(inoptr ino, uint_fast8_t flag)
    a reader */
 static uint8_t wait_pipe_write(inoptr ino, uint_fast8_t flag)
 {
-	while (LOWORD(ino->c_node.i_size) > 8 * BLKSIZE) {
+	uint16_t end;
+
+	for (;;) {
 		if (ino->c_readers == 0) {	/* No readers */
 			udata.u_done = (usize_t)-1;
 			udata.u_error = EPIPE;
 			ssig(udata.u_ptab, SIGPIPE);
 			return 1;
 		}
+		if (LOWORD(ino->c_node.i_size) <= 8 * BLKSIZE)
+			break;
 		/* Sleep if pipe full */
 		if (psleep_flags(ino, flag))
 		        return 1;
 	}
+	/* While we slept others may have written, so ask where the end is now.
+	   An offset of our own would write over what they wrote */
+	end = ino->c_pipe + LOWORD(ino->c_node.i_size);
+	if (end >= 18 * BLKSIZE)
+		end -= 18 * BLKSIZE;
+	udata.u_offset = end;
 	return 0;
 }
 /* We need this because SDCC otherwise makes a right hash of it */
@@ -161,6 +172,7 @@ void readi(regptr inoptr ino, uint_fast8_t flag)
 			if (ispipe && LOWORD(udata.u_offset) >= 18 * BLKSIZE)
 				udata.u_offset = 0;
 			if (ispipe) {
+				ino->c_pipe = LOWORD(udata.u_offset);
 				ino->c_node.i_size -= amount;
 				wakeup(ino);
 			}
@@ -184,6 +196,7 @@ void writei(regptr inoptr ino, uint_fast8_t flag)
 	usize_t amount;
 	bufptr bp;
 	bool ispipe = false;
+	bool small = udata.u_count <= BLKSIZE;
 	blkno_t pblk;
 	uint16_t dev;
 
@@ -211,8 +224,10 @@ void writei(regptr inoptr ino, uint_fast8_t flag)
 
 		while (udata.u_count) {
 			if (ispipe) {
-				/* Sleep if empty pipe */
-				if (wait_pipe_write(ino, flag))
+				/* Sleep if full pipe. Not in the middle of a small
+				   write: those come in one piece. There is room, a
+				   pipe has 18 blocks and is full with 8 */
+				if ((!small || !udata.u_done) && wait_pipe_write(ino, flag))
 					return;
 			}
 			pblk = mapcalc(ino, &amount, 0);
@@ -297,6 +312,12 @@ int16_t doclose(uint_fast8_t uindex)
 			ino->c_writers--;
 		if (m != O_WRONLY)
 			ino->c_readers--;
+		/* What nobody has read from a named pipe is lost with the last
+		   that has it open */
+		if (getmode(ino) == MODE_R(F_PIPE) && !ino->c_readers && !ino->c_writers) {
+			f_trunc(ino);
+			ino->c_pipe = 0;
+		}
 	}
 	udata.u_files[uindex] = NO_FILE;
 	udata.u_cloexec &= ~(1 << uindex);

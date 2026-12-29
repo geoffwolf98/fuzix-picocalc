@@ -328,6 +328,7 @@ inoptr i_open(register uint16_t dev, uint16_t ino)
     nindex->c_num = ino;
     nindex->c_super = m - fs_tab;
     nindex->c_magic = CMAGIC;
+    nindex->c_pipe = 0;
     nindex->c_flags = (m->m_flags & MS_RDONLY) ? CRDONLY : 0;
 found:
     if(isnew) {

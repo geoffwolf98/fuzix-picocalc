@@ -48,6 +48,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "human.h"
+
 #define	LINELEN		512
 #define	NR_ALREADY	512
 #define BLOCK_SIZE	512
@@ -66,10 +68,11 @@ int  done(dev_t dev, ino_t inum, nlink_t nlink);
 long dodir(size_t len, int thislev, dev_t dev);
 
 char *prog;			/* program name */
-char *optstr = "asxdkl:";	/* options */
+char *optstr = "ahsxdkl:";	/* options */
 int  silent = 0;		/* silent mode */
 int  all = 0;			/* all directory entries mode */
 int  crosschk = 0;		/* do not cross device boundaries mode */
+int  people = 0;		/* -h: sizes for people */
 int  kbytes = 0;		/* report size in kilobytes, not blocks */
 char *startdir = ".";		/* starting from here */
 int levels = 20000;		/* # of directory levels to print */
@@ -217,7 +220,13 @@ long dodir(size_t len, int thislev, dev_t dev)
 	break;
     }
     if (thislev >= levels || (maybe_print && thislev >= 0))
-	printf("%ld\t%s\n", total, path);
+    {
+	if (people)
+	    printf("%s\t%s\n", total < 2048 ? human(total * 512, " KMG") :
+		human((total + 1) / 2, "KMGT"), path);
+	else
+	    printf("%ld\t%s\n", total, path);
+    }
 
     return (total);
 }
@@ -231,6 +240,11 @@ int main(int argc, char *argv[])
 	switch (c) {
 	case 'a':
 	    all = 1;
+	    break;
+
+	case 'h':
+	    people = 1;
+	    kbytes = 0;
 	    break;
 
 	case 's':
@@ -248,10 +262,11 @@ int main(int argc, char *argv[])
 	    
 	case 'k':
 	    kbytes = 1;
+	    people = 0;
 	    break;
 
 	default:
-	    fprintf(stderr, "Usage: %s [-asxk] [-l levels] [startdir]\n", prog);
+	    fprintf(stderr, "Usage: %s [-ahksx] [-l levels] [startdir]\n", prog);
 	    exit(1);
 	}
 

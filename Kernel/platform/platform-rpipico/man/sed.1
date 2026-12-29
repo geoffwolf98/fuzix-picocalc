@@ -3,36 +3,50 @@
 sed \- edit text as it goes past
 .SH SYNOPSIS
 .B sed
-[\-n] command [file...]
+[\-nErs] [\-i[end]] command [file...]
 .br
 .B sed
-[\-n] [\-g] [\-e command]... [\-f script] [file...]
+[\-nErs] [\-i[end]] [\-e command]... [\-f script]... [file...]
 .SH DESCRIPTION
-Runs the commands on each line and prints the result. The files are not changed.
+Runs the commands on each line and prints the result. The files are not changed,
+unless you use \-i.
 .SH OPTIONS
 .TP
 \-n
 print only what a p command says
+.TP
+\-i
+change the files themselves. \-i.old keeps the old one as file.old
+.TP
+\-E, \-r
+extended patterns, see grep
+.TP
+\-s
+each file on its own, for line numbers and $
 .TP
 \-e command
 for more than one command
 .TP
 \-f script
 read the commands from a file
-.TP
-\-g
-every s changes all matches on the line
 .SH NOTES
 Commands can have an address: a line number, $ for the last, /pattern/,
-or two of those with a comma.
+or two of those with a comma. After it ! is for all other lines.
 .nf
 s/old/new/    first match on each line
-s/old/new/g   all matches
+s/old/new/g   all matches. I: any case
 /text/d       delete lines with text
 5,10p         print lines 5 to 10
+/a/,+2d       that line and 2 more
 $!d           only the last line
 y/abc/xyz/    change characters
 q             stop here
 .fi
 Also a i c (add, insert, change), r w (read, write a file), h H g G x
-(hold space), n N D P, = (line number), b t : (jumps) and { }.
+(hold space), n N D P, = (line number), b t T : (jumps) and { }.
+.SH EXAMPLES
+.nf
+sed \-i "s/colour/color/g" *.txt
+.fi
+.SH FROM
+BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

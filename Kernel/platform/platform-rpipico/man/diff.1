@@ -1,0 +1,64 @@
+.TH DIFF 1 "PicoCalc" "FUZIX"
+.SH NAME
+diff \- show how two files differ
+.SH SYNOPSIS
+.B diff
+[\-abBdeiNqrsTtuw] [\-L label] [\-S file] [\-U n] file1 file2
+.SH DESCRIPTION
+Shows the lines to change in the first file to get the second.
+Lines with < are only in the first, with > only in the second. 5c7 means that line
+5 is line 7 now, 5d4 that it is gone, and 5a6 that line 6 is new after it.
+.PP
+With two directories it compares the files in them.
+.SH OPTIONS
+.TP
+\-u
+the form that patch reads: lines with \- go, those with + are new, and 3 lines around each change
+.TP
+\-U n
+the same with n lines around it
+.TP
+\-e
+commands for ed
+.TP
+\-r
+also the directories inside
+.TP
+\-N
+a file that is not there is empty
+.TP
+\-q
+only say if they differ. \-s: also if they are the same
+.TP
+\-i
+upper and lower case are the same
+.TP
+\-b
+a blank or many are the same. \-w: ignore all blanks
+.TP
+\-B
+ignore changes of empty lines
+.TP
+\-a
+text, even if it does not look like it
+.TP
+\-t, \-T
+tabs as blanks, or a tab in front of each line
+.TP
+\-L label
+write this in place of the name
+.TP
+\-S file
+begin with this file of a directory
+.SH NOTES
+The exit status is 0 if they are the same, 1 if not, 2 after an error.
+Very large files need much memory: see diffh.
+.PP
+.nf
+diff \-u old.c new.c >my.patch
+patch old.c <my.patch
+.fi
+.SH FROM
+BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.
+.SH SEE ALSO
+cmp, diffh, diff3, patch

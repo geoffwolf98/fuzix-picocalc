@@ -297,6 +297,7 @@ typedef struct cinode {
     uint16_t   c_magic;         /* Used to check for corruption. */
     uint16_t   c_dev;           /* Inode's device */
     uint16_t   c_num;           /* Inode # */
+    uint16_t   c_pipe;		/* Pipes: where the next read begins */
     dinode     c_node;		/* On disk inode data */
     uint8_t    c_refs;          /* In-core reference count */
     uint8_t    c_readers;	/* Count of readers by oft entry */
@@ -308,6 +309,7 @@ typedef struct cinode {
 #define CFLEX		0x0F	/* locked exclusive */
 #define CFMAX		0x0E	/* highest shared lock count permitted */
    uint8_t     c_super;		/* Superblock index */
+   uint8_t     c_opened;	/* Pipes: counts each open(), for those that wait for one */
 #ifdef CONFIG_BLOCK_SLEEP
    uint16_t    c_lock;		/* inode lock state */
 #endif

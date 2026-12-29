@@ -20,7 +20,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 | `touch` | set the time of a file to now, or make an empty one |
 | `chmod` | change who may read, write or run a file |
 | `chown`, `chgrp` | change the owner or the group of files |
-| `find` | look for files |
+| `find` | look for files. From BusyBox |
 | `tree` | show folders and what is in them as a tree |
 | `file` | say what kind of file something is |
 | `stat` | show everything the disk knows about a file |
@@ -43,12 +43,12 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 | `less` | look through text, forwards and backwards |
 | `more`, `pg` | show text a screen at a time |
 | `head`, `tail` | the first or the last lines |
-| `grep`, `fgrep` | find lines that match a pattern, or that have a fixed text |
+| `grep`, `egrep`, `fgrep` | find lines that match a pattern, or that have a fixed text. From BusyBox |
 | `wc` | count lines, words and characters |
 | `strings` | find the text in a program |
 | `hexdump`, `hd`, `xxd`, `od` | show the bytes of a file |
 | `look` | find words in a sorted list |
-| `diff`, `diff3` | show how two or three files differ |
+| `diff`, `diff3` | show how two or three files differ. `diff` is from BusyBox |
 | `diffh` | the same for very large files |
 | `cmp` | say if two files are the same, and where they differ |
 | `comm` | compare two sorted lists |
@@ -70,7 +70,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 | `uniq` | remove repeated lines |
 | `cut`, `paste` | take columns out of lines, or put them together |
 | `tr` | change characters into others |
-| `sed` | edit text as it goes past |
+| `sed` | edit text as it goes past, or a file in its place. From BusyBox |
 | `awk` | find lines and work with their fields. From BusyBox |
 | `join` | join two lists on a common field |
 | `split` | split a file into pieces |

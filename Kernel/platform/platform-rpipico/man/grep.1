@@ -3,11 +3,20 @@
 grep \- find lines that match a pattern
 .SH SYNOPSIS
 .B grep
-[\-cilnsv] [\-e] pattern [file...]
+[\-EFHLRahilnoqrsvwx] [\-c] [\-m n] [\-A n] [\-B n] [\-C n] pattern [file...]
+.br
+.B grep
+[options] [\-e pattern]... [\-f list]... [file...]
 .SH DESCRIPTION
 Prints each line with a match for the regular expression.
-Put the pattern in quotes.
+Put the pattern in quotes. egrep is grep \-E, fgrep is grep \-F.
 .SH OPTIONS
+.TP
+\-E
+extended patterns: | + ? ( ) { } are special
+.TP
+\-F
+every character stands for itself
 .TP
 \-i
 upper and lower case are the same
@@ -15,22 +24,57 @@ upper and lower case are the same
 \-v
 the lines that do not match
 .TP
+\-w
+whole words only
+.TP
+\-x
+whole lines only
+.TP
+\-r
+also all files in folders, and in those inside
+.TP
 \-n
 show line numbers
 .TP
 \-l
-only the names of files
+only the names of files. \-L: of those without a match
 .TP
 \-c
 only the number of lines
 .TP
-\-s
+\-o
+only the part that matches
+.TP
+\-h
+no file names. \-H: always
+.TP
+\-A n, \-B n, \-C n
+also n lines after, before, or both
+.TP
+\-m n
+stop after n lines
+.TP
+\-q
 print nothing, only set the exit status
 .TP
+\-s
+say nothing of files that cannot be read
+.TP
 \-e pattern
-for a pattern that starts with \-
+for a pattern that starts with \-, or for several
+.TP
+\-f list
+read the patterns from a file
 .SH NOTES
 In a pattern . is any character, * repeats the one before, ^ and $ are the
-start and end of the line, and [abc] is any one of those.
+start and end of the line, and [abc] is any one of those. Without \-E the others
+need a \e in front: \e| \e+ \e? \e( \e) \e{ \e}
 .PP
-The exit status is 0 if something matched, 1 if not.
+The exit status is 0 if something matched, 1 if not, 2 after an error.
+.SH EXAMPLES
+.nf
+grep \-rn main /root
+ps \-ef | grep \-E "sshd|ftpd"
+.fi
+.SH FROM
+BusyBox 1.36.1 (busybox.net), under the GNU GPL version 2.

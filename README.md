@@ -302,9 +302,13 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `ssh` and `sshd` are [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html)
   by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and
   others. See [its licence](Applications/ssh/LICENSE).
-- `awk`, `adduser`, `addgroup`, `deluser`, `delgroup` and `nohup` are from
-  [BusyBox](https://busybox.net) by Erik Andersen, Denys Vlasenko and others, GNU General
-  Public License 2.
+- `awk`, `nohup` and everything in `busybox` (`man busybox`), with `grep`, `sed`, `find`
+  and `diff`, are from [BusyBox](https://busybox.net) by Erik Andersen, Denys Vlasenko and
+  others, GNU General Public License 2.
+- The regular expressions of the C library (`regex.h`) are
+  [TRE](https://github.com/laurikari/tre) by Ville Laurikari, and it has them and `fnmatch()`
+  from [musl](https://musl.libc.org) by Rich Felker and others. Their licences are in
+  `Library/libs/re_comp.c` and `Library/libs/fnmatch.c`.
 - `bbcbasic` is [BBC BASIC](https://github.com/rtrussell/BBCSDL) by R. T. Russell. See
   [its licence](Applications/bbcbasic/LICENSE).
 - `frotz` is [Frotz](https://gitlab.com/DavidGriffith/frotz) by Stefan Jokisch, David

@@ -246,7 +246,7 @@ void await(int i)
 				prs("ptrace: ");
 				sig = w_hi;
 			}
-			if (sig && (msg = strsignal(sig))) {
+			if (sig && sig != SIGPIPE && (msg = strsignal(sig))) {	/* "yes | head" is no fault */
 				if (i != p || (flags & prompt) == 0) {
 					prp();
 					prn(p);
@@ -256,7 +256,8 @@ void await(int i)
 				if (w & 0200)
 					prs(coredump);
 			}
-			newline();
+			if (sig != SIGPIPE)
+				newline();
 		}
 
 		if (rc == 0)

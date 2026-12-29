@@ -339,6 +339,7 @@ arg_t _pipe(void)
 	/* i_alloc looks for free inodes on the disk, after a sync. If this one
 	   is not written then it looks free, and gets used twice. */
 	ino->c_flags |= CDIRTY;
+	ino->c_pipe = 0;
 	ino->c_readers++;
 	ino->c_writers++;
 

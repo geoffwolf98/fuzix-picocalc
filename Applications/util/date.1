@@ -2,11 +2,18 @@ DATE(1)
 ## NAME
 *date* - display the current time and date
 ## SYNOPSIS
-*date* \[-u\]
+*date* \[-u\] \[+format\]
 ## DESCRIPTION
 The *date* command displays the current date and time. If the *-u* option is
 specified the time and date are shown in UTC, otherwise they are shown in
 local time.
+
+After a + you say how: %Y year, %m month, %d day, %H hour, %M minute, %S second,
+%a and %A the day of the week, %b and %B the month as words, %j day of the year,
+%V week, %s seconds since 1970, %Z time zone. All else is shown as it is.
+## EXAMPLES
+date "+%Y-%m-%d %H:%M"
+
+tar -cf backup-`date +%F`.tar /root
 ## STANDARDS
-The *date* command is from POSIX 1003.1P. Fuzix does not currently implement
-custom formats or system time setting via date.
+The *date* command is from POSIX 1003.1P. It cannot set the time: *setdate* does.

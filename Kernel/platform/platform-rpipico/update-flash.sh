@@ -142,11 +142,9 @@ bget ../../../Applications/util/env
 bget ../../../Applications/util/false
 bget ../../../Applications/util/fdisk
 #bget ../../../Applications/util/fforth
-bget ../../../Applications/util/fgrep
 bget ../../../Applications/util/free
 bget ../../../Applications/util/fsck
 bget ../../../Applications/util/fsck-fuzix
-bget ../../../Applications/util/grep
 bget ../../../Applications/util/head
 bget ../../../Applications/util/id
 bget ../../../Applications/util/kill
@@ -213,13 +211,11 @@ bget ../../../Applications/util/yes
 #bget ../../../Applications/util/labelfs
 #bget ../../../Applications/util/manscan
 #bget ../../../Applications/util/mode
-bget ../../../Applications/util/sed
 bget ../../../Applications/util/seq
 #bget ../../../Applications/util/size
 #bget ../../../Applications/util/tget
 bget ../../../Applications/util/uname
 bget ../../../Applications/MWC/cmd/expr
-bget ../../../Applications/MWC/cmd/find
 #bget ../../../Applications/MWC/cmd/m4
 #bget ../../../Applications/MWC/cmd/make
 #bget ../../../Applications/MWC/cmd/almanac
@@ -300,11 +296,9 @@ chmod 0755 env
 chmod 0755 false
 chmod 0755 fdisk
 #chmod 0755 fforth
-chmod 0755 fgrep
 chmod 0755 free
 chmod 0755 fsck
 chmod 0755 fsck-fuzix
-chmod 0755 grep
 chmod 0755 head
 chmod 0755 id
 chmod 0755 kill
@@ -371,13 +365,11 @@ chmod 0755 yes
 #chmod 0755 labelfs
 #chmod 0755 manscan
 #chmod 0755 mode
-chmod 0755 sed
 chmod 0755 seq
 #chmod 0755 size
 #chmod 0755 tget
 chmod 0755 uname
 chmod 0755 expr
-chmod 0755 find
 #chmod 0755 m4
 #chmod 0755 make
 #chmod 0755 almanac
@@ -472,6 +464,12 @@ ln busybox zcat
 ln busybox bc
 ln busybox nc
 ln busybox cmp
+ln busybox grep
+ln busybox egrep
+ln busybox fgrep
+ln busybox sed
+ln busybox find
+ln busybox diff
 ln cp ln
 ln reboot halt
 ln reboot shutdown
@@ -492,7 +490,6 @@ bget ../../../Applications/V7/cmd/crypt
 #bget ../../../Applications/V7/cmd/dc
 bget ../../../Applications/V7/cmd/dd
 bget ../../../Applications/V7/cmd/deroff
-bget ../../../Applications/V7/cmd/diff
 bget ../../../Applications/V7/cmd/diff3
 bget ../../../Applications/V7/cmd/diffh
 bget ../../../Applications/V7/cmd/ed
@@ -524,7 +521,6 @@ chmod 0755 crypt
 #chmod 0755 dc
 chmod 0755 dd
 chmod 0755 deroff
-chmod 0755 diff
 chmod 0755 diff3
 chmod 0755 diffh
 chmod 0755 ed
@@ -584,7 +580,7 @@ chmod 0644 levee.1
 #chmod 0644 dd.1
 #bget ../../../Applications/V7/cmd/deroff.1
 #chmod 0644 deroff.1
-#bget ../../../Applications/V7/cmd/diff.1
+#bget man/diff.1
 #chmod 0644 diff.1
 #bget ../../../Applications/V7/cmd/diff3.1
 #chmod 0644 diff3.1
@@ -793,8 +789,8 @@ chmod 0644 levee.1
 #chmod 0644 tail.1
 #bget man/grep.1
 #chmod 0644 grep.1
-#bget man/fgrep.1
-#chmod 0644 fgrep.1
+#ln grep.1 egrep.1
+#ln grep.1 fgrep.1
 #bget man/sed.1
 #chmod 0644 sed.1
 #bget man/sort.1

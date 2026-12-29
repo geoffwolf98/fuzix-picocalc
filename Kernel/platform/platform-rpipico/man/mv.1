@@ -3,10 +3,10 @@
 mv \- move or rename files
 .SH SYNOPSIS
 .B mv
-[\-fiv] file newname
+[\-finv] file newname
 .br
 .B mv
-[\-fiv] file... directory
+[\-finv] file... directory
 .SH DESCRIPTION
 Inside one filesystem only the name changes. To another one it copies, and
 removes the original when all of it has been copied.
@@ -20,5 +20,8 @@ ask before replacing a file: y for yes. When nobody can answer, it is not replac
 .TP
 \-f
 do not ask about files that may not be written
+.TP
+\-n
+never replace a file. Of \-f, \-i and \-n the last one counts
 .SH SEE ALSO
 cp, ln, rm

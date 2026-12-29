@@ -153,9 +153,21 @@ All of these are in 1.11, and all but the ones marked *ours* were in FUZIX befor
 | `tsort` wrote over its memory with words of 50 letters, and said nothing of a cycle | 255 letters, and it ends with 1 |
 | `ln.1` described -s | There are no symbolic links |
 
-Still open: `sed` crashes with some scripts (`N;2D`), writes past its room with very long
-lines, and damages letters outside of ASCII in what it puts in. `grep` takes `|`, `+`, `?`
-and `( )` for special, also without -E.
+`sed`, `grep`, `find` and `diff` were older than POSIX, so in 1.11 they are those of BusyBox.
+What went away with the old ones:
+
+| What went wrong | Why, and the fix |
+|---|---|
+| `sed` crashed with some scripts (`N;2D`), wrote past its room with very long lines, and damaged letters outside of ASCII | BusyBox. `-i`, `-E` and `-s` are new |
+| `grep` took `\|`, `+`, `?` and `( )` for special without -E | BusyBox, with a POSIX library for regular expressions. `-r`, `-w`, `-o`, `-A` and more are new |
+| `find` without an action printed nothing, `find . -exec ... +` did not work | BusyBox |
+| `cat` of a named pipe waited for ever, also when somebody wrote to it | open() slept without looking if the other side was there, and nobody woke it. Now each waits for the other. Found with `diff` |
+| Two programs that wrote into one pipe could write over each other's lines | Each kept its own place in the pipe. The pipe itself knows it now |
+| A write into a pipe that nobody reads said that all was well | EPIPE and SIGPIPE at once, and not only when the pipe is full |
+| *BusyBox*: `grep -o -e one -e two` used only one of the patterns | One function for each match of each pattern |
+| *BusyBox*: `sed -n '$p' - file` took the end of the input for the end of all | It waits until it has all names |
+| *BusyBox*: `find -size 1` did not find a small file | Sizes are rounded up to blocks |
+| *BusyBox*: `sed l` did nothing, `diff` had no output but -u and no -e, `find` no -ok | Written, `diff` compared with the old one |
 
 ## How they were found
 

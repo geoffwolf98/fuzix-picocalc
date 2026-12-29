@@ -156,21 +156,29 @@ arg_t _open(void)
 	/* FIXME: ATIME ? */
 
 	if (getmode(ino) == MODE_R(F_PIPE)) {
-		/* There are special open semantics on named pipes. A read
-		   open of a named pipe that has no writer blocks */
-		if (of_tab[oftindex].o_refs == 1
-			    && !(flag & O_NDELAY)) {
-			psleep(ino);
-			if (chksigs()) {
-				udata.u_error = EINTR;
-				goto idrop;
+		/* There are special open semantics on named pipes. Whoever
+		   opens it to read waits for one that writes, and the other
+		   way round. The other can have written and gone again before
+		   we run, so the opens are counted */
+		uint8_t opened = ++ino->c_opened;
+
+		wakeup(ino);
+		if (flag & O_NDELAY) {
+			if (O_ACCMODE(flag) == O_WRONLY && !ino->c_readers) {
+				doclose(uindex);
+				udata.u_error = ENXIO;
+				return -1;
 			}
-		}
-		/* A read open of a named pipe with NDELAY that has no
-		   writers fails with EXNIO */
-		if ((ino->c_writers == 0) && (flag & O_NDELAY)) {
-			udata.u_error = ENXIO;
-			goto idrop;
+		} else if (O_ACCMODE(flag) != O_RDWR) {
+			while (!(O_ACCMODE(flag) ? ino->c_readers : ino->c_writers)
+			       && ino->c_opened == opened) {
+				psleep(ino);
+				if (chksigs()) {
+					doclose(uindex);
+					udata.u_error = EINTR;
+					return -1;
+				}
+			}
 		}
 	}
 	return (uindex);

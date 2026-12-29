@@ -106,11 +106,13 @@ unsigned long xatoul_sfx(const char *s, const struct suffix_mult *m)
 	char *end;
 	unsigned long long n = bb_strtoull(s, &end, 10);
 
-	if (errno == 0 && *end) {
+	/* "" can be in the list too, for a number without a letter */
+	if (errno == 0) {
 		for (; m->mult && strcmp(m->suffix, end); m++);
-		if (!m->mult)
-			errno = EINVAL;
-		else if (n < 0x80000000UL)
+		if (!m->mult) {
+			if (*end)
+				errno = EINVAL;
+		} else if (n < 0x80000000UL)
 			n *= m->mult;
 	}
 	if (errno || n > 0x7FFFFFFFUL)

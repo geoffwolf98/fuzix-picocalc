@@ -29,12 +29,10 @@ FLASH_PROGRAMS = \
 	utils/wget \
 	utils/lsof \
 	utils/lowbat \
-	../../../Applications/MWC/cmd/find \
 	../../../Applications/util/init \
 	../../../Applications/util/cat \
 	../../../Applications/util/cp \
 	../../../Applications/util/ps \
-	../../../Applications/util/grep \
 	../../../Applications/util/sort \
 	../../../Applications/util/head \
 	../../../Applications/util/tail \
@@ -46,7 +44,6 @@ FLASH_PROGRAMS = \
 	../../../Applications/util/kill \
 	../../../Applications/util/more \
 	../../../Applications/util/free \
-	../../../Applications/util/sed \
 	../../../Applications/util/tr \
 	../../../Applications/util/cut \
 	../../../Applications/util/uniq \

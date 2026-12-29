@@ -45,13 +45,22 @@ void bb_perror_msg(const char *f, ...)
 	va_end(ap);
 }
 
+void (*die_func)(void);
+
+static void NORETURN die(void)
+{
+	if (die_func)
+		die_func();
+	exit(xfunc_error_retval);
+}
+
 void bb_error_msg_and_die(const char *f, ...)
 {
 	va_list ap;
 
 	va_start(ap, f);
 	say(f, ap, 0);
-	exit(xfunc_error_retval);
+	die();
 }
 
 void bb_perror_msg_and_die(const char *f, ...)
@@ -61,7 +70,7 @@ void bb_perror_msg_and_die(const char *f, ...)
 
 	va_start(ap, f);
 	say(f, ap, err);
-	exit(xfunc_error_retval);
+	die();
 }
 
 static const struct applet {
@@ -79,7 +88,7 @@ static const struct applet *applet;
 void bb_show_usage(void)
 {
 	fprintf(stderr, "usage: %s %s\n", applet_name, applet->usage);
-	exit(xfunc_error_retval);
+	die();
 }
 
 void *xmalloc(size_t n)
@@ -233,11 +242,11 @@ const char *get_shell_name(void)
  * letter. From \xf0 on: only long, their bits are after the short ones. "d--u": not both. */
 static unsigned options(char **argv, const char *opts, const char *longopts, va_list ap)
 {
-	void *value[24];
-	char number[24], *arg, *s, *end;
+	void *value[33];	/* mask has 32 bits, and one more for a long option */
+	char number[33], *arg, *s, *end;
 	const char *o, *l, *rule = NULL;
 	unsigned mask = 0;
-	int i, n = 0, all, c, k, wants, first = 0;
+	int i, n = 0, all, c, k, wants, first = 0, *count, counted = 0;
 
 	if (*opts == '^') {
 		opts++;
@@ -253,18 +262,26 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 		if (o[1] == ':') {
 			value[n] = va_arg(ap, void *);
 			o++;
-			if (o[1] == '+') {
-				number[n] = 1;
-				o++;
+			if (o[1] == '+' || o[1] == '*' || o[1] == ':') {
+				number[n] = *++o;
 			}
 		}
 		n++;
 	}
 	all = n;
 	value[all] = NULL;
+	count = NULL;
 	for (l = longopts; l && *l; l += strlen(l) + 3)
 		if ((unsigned char)l[strlen(l) + 2] == 0xff && l[strlen(l) + 1])
 			value[all] = va_arg(ap, void *);
+	/* "nn" is a rule: count how often there is a -n */
+	for (o = rule; o && *o; o = *end ? end + 1 : end) {
+		end = strchrnul(o, ':');
+		if (end - o == 2 && isalpha((unsigned char)*o) && o[0] == o[1]) {
+			count = va_arg(ap, int *);
+			counted = *o;
+		}
+	}
 
 	/* Options can come after other words too: those go to the end, as getopt() does */
 	for (i = 1; (arg = argv[i]) != NULL; i++) {
@@ -280,8 +297,8 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 			if (strcmp(s, "--") && s[1] != '-')
 				for (end = s + 1; *end; end++) {
 					o = strchr(opts, *end);
-					if (o && *end != ':' && *end != '+' && o[1] == ':') {
-						wants = !end[1];
+					if (o && isalnum((unsigned char)*end) && o[1] == ':') {
+						wants = !end[1] && o[2] != ':';
 						break;
 					}
 				}
@@ -322,7 +339,7 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 					if ((unsigned char)m[strlen(m) + 2] >= 0xf0)
 						k++;
 				mask |= 1U << k;
-				if (wants && s)
+				if (wants && s && value[all])
 					*(char **)value[all] = s;
 				continue;
 			}
@@ -330,16 +347,37 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 		} else
 			c = (unsigned char)*++arg;
 		for (;;) {
-			for (o = opts, n = 0; *o && *o != c; o++, n++) {
-				if (o[1] == ':')
+			for (o = opts, n = 0; *o && *o != c; o++, n++)
+				while (o[1] == ':' || o[1] == '+' || o[1] == '*')
 					o++;
-				if (o[1] == '+')
-					o++;
-			}
-			if (!*o || c == ':' || c == '+')
+			if (!*o || !isalnum(c))
 				bb_show_usage();
+			/* "a-bc" is a rule: -a undoes a -b or -c before it */
+			for (l = rule; l && *l; l = *end ? end + 1 : end) {
+				end = strchrnul(l, ':');
+				if (*l == c && l[1] == '-' && l[2] != '-')
+					for (l += 2; l < end; l++) {
+						const char *m;
+
+						for (m = opts, k = 0; *m; m++) {
+							if (!isalnum((unsigned char)*m))
+								continue;
+							if (*m == *l)
+								mask &= ~(1U << k);
+							k++;
+						}
+					}
+			}
 			mask |= 1U << n;
+			if (count && c == counted)
+				++*count;
 			if (value[n]) {
+				if (!s && number[n] == ':') {
+					/* Only in the same word, as -i.bak */
+					if (*arg && arg[1])
+						*(char **)value[n] = arg + 1;
+					break;
+				}
 				if (!s)
 					s = *arg && arg[1] ? arg + 1 : argv[++i];
 				if (s == NULL)
@@ -347,7 +385,9 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 				/* It would end up in the wrong place of the file */
 				if (only_names && strpbrk(s, ":\n"))
 					bb_error_msg_and_die("no : in a value");
-				if (number[n])
+				if (number[n] == '*')
+					llist_add_to_end((llist_t **)value[n], s);
+				else if (number[n] == '+')
 					*(int *)value[n] = xatoi_range(s, 0, INT_MAX);
 				else
 					*(char **)value[n] = s;
@@ -366,7 +406,7 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 			bb_show_usage();
 		if (isalpha((unsigned char)*rule)) {
 			for (o = opts, n = 0, c = 0, wants = -1; *o; o++) {
-				if (*o == ':' || *o == '+')
+				if (!isalnum((unsigned char)*o))
 					continue;
 				if (*o == rule[0])
 					c = mask >> n & 1;
@@ -374,9 +414,9 @@ static unsigned options(char **argv, const char *opts, const char *longopts, va_
 					wants = n;
 				n++;
 			}
-			if (end - rule == 4 && rule[1] == '-') {
+			if (end - rule == 4 && rule[1] == '-' && rule[2] == '-') {
 				for (o = opts, n = 0; *o; o++) {
-					if (*o == ':' || *o == '+')
+					if (!isalnum((unsigned char)*o))
 						continue;
 					if (*o == rule[3] && c && mask >> n & 1)
 						bb_show_usage();

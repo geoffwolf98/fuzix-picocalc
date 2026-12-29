@@ -10,6 +10,7 @@
  *  2016-08-31 DF: added -R (recursive), now working -r (reverse order), cleanup
  *  2026-12-24: columns when writing to a terminal, -C and -1
  *  2026-12-26: -t and -s
+ *  2026-12-29: -h
  *
  */
 #include <stdio.h>
@@ -24,6 +25,8 @@
 #include <pwd.h>
 #include <grp.h>
 #include <dirent.h>
+
+#include "human.h"
 
 #ifndef UIDGID
 #define UIDGID		1 /* set to zero to disable UID/GID */
@@ -52,6 +55,7 @@
 #define LSF_UNSORT	0x200
 #define LSF_TIME	0x400
 #define LSF_SIZE	0x800
+#define LSF_HUMAN	0x1000
 
 /* As st_blocks would be: 512 bytes each, without the ones that say where they are */
 #define BLOCKS(st)	((st)->st_size / 512 + ((st)->st_size % 512 != 0))
@@ -246,7 +250,10 @@ static void lsfile(char *name, struct stat *statbuf, int flags)
 		cp += strlen(cp);
 	}
 	if (flags & LSF_SIZE) {
-		sprintf(cp, "%5ld ", (long) BLOCKS(statbuf));
+		if (flags & LSF_HUMAN)
+			sprintf(cp, "%5s ", human(statbuf->st_size, " KMG"));
+		else
+			sprintf(cp, "%5ld ", (long) BLOCKS(statbuf));
 		cp += strlen(cp);
 	}
 	if (flags & LSF_LONG) {
@@ -278,6 +285,8 @@ static void lsfile(char *name, struct stat *statbuf, int flags)
 		if (S_ISDEV(statbuf->st_mode))
 			sprintf(cp, "%3d,%-3d  ",
 				statbuf->st_rdev >> 8, statbuf->st_rdev & 0xFF);
+		else if (flags & LSF_HUMAN)
+			sprintf(cp, "%8s ", human(statbuf->st_size, " KMG"));
 		else
 			sprintf(cp, "%8ld ", (long) statbuf->st_size);
 		cp += strlen(cp);
@@ -454,7 +463,7 @@ done:
 
 static void printusage(FILE *out)
 {
-	fprintf(out, "Usage: ls [-1CRadfilorstu] [file...]\n");
+	fprintf(out, "Usage: ls [-1CRadfhilorstu] [file...]\n");
 }
 
 int main(int argc, char *argv[])
@@ -471,9 +480,9 @@ int main(int argc, char *argv[])
 			case 'C': /* POSIX columns */
 				style = *cp;
 				break;
-			case 'h':
-				printusage(stdout);
-				return 0;
+			case 'h': /* sizes for people */
+				flags |= LSF_HUMAN;
+				break;
 			case 'd': /* POSIX directories themselves, not what is in them */
 				flags |= LSF_DIR;
 				break;

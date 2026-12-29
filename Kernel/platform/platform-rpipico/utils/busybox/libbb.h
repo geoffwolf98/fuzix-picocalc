@@ -383,6 +383,128 @@ void xlisten(int fd, int n);
 #define SHUT_WR 1
 #endif
 
+/* ---- For grep, sed, find and diff, in lib3.c ---- */
+typedef unsigned char smalluint, recurse_flags_t;
+#define alloca __builtin_alloca
+#define ALIGN_SUFFIX
+#define FIX_ALIASING __attribute__((may_alias))
+#define LONE_CHAR(s, c) ((s)[0] == (c) && !(s)[1])
+#define NOT_LONE_CHAR(s, c) ((s)[0] != (c) || (s)[1])
+#define DOT_OR_DOTDOT(s) ((s)[0] == '.' && (!(s)[1] || ((s)[1] == '.' && !(s)[2])))
+#define bb_msg_write_error "write error"
+#define fopen_for_read(name) fopen(name, "r")
+extern void (*die_func)(void);	/* called before an error ends the program */
+int index_in_strings(const char *strings, const char *key);
+unsigned isqrt(unsigned long n);
+void qsort_string_vector(char **v, unsigned n);
+#define ENABLE_FEATURE_FIND_AMIN 1
+#define IF_FEATURE_FIND_AMIN(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_ATIME 1
+#define IF_FEATURE_FIND_ATIME(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_CMIN 1
+#define IF_FEATURE_FIND_CMIN(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_CTIME 1
+#define IF_FEATURE_FIND_CTIME(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_DELETE 1
+#define IF_FEATURE_FIND_DELETE(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_DEPTH 1
+#define IF_FEATURE_FIND_DEPTH(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_EMPTY 1
+#define IF_FEATURE_FIND_EMPTY(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_EXEC 1
+#define IF_FEATURE_FIND_EXEC(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_EXEC_PLUS 1
+#define IF_FEATURE_FIND_EXEC_PLUS(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_EXECUTABLE 1
+#define IF_FEATURE_FIND_EXECUTABLE(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_GROUP 1
+#define IF_FEATURE_FIND_GROUP(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_INUM 1
+#define IF_FEATURE_FIND_INUM(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_LINKS 1
+#define IF_FEATURE_FIND_LINKS(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_MAXDEPTH 1
+#define IF_FEATURE_FIND_MAXDEPTH(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_MMIN 1
+#define IF_FEATURE_FIND_MMIN(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_MTIME 1
+#define IF_FEATURE_FIND_MTIME(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_NEWER 1
+#define IF_FEATURE_FIND_NEWER(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_NOT 1
+#define IF_FEATURE_FIND_NOT(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_PAREN 1
+#define IF_FEATURE_FIND_PAREN(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_PATH 1
+#define IF_FEATURE_FIND_PATH(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_PERM 1
+#define IF_FEATURE_FIND_PERM(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_PRINT0 1
+#define IF_FEATURE_FIND_PRINT0(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_PRUNE 1
+#define IF_FEATURE_FIND_PRUNE(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_QUIT 1
+#define IF_FEATURE_FIND_QUIT(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_REGEX 1
+#define IF_FEATURE_FIND_REGEX(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_SAMEFILE 1
+#define IF_FEATURE_FIND_SAMEFILE(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_SIZE 1
+#define IF_FEATURE_FIND_SIZE(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_TYPE 1
+#define IF_FEATURE_FIND_TYPE(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_USER 1
+#define IF_FEATURE_FIND_USER(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_XDEV 1
+#define IF_FEATURE_FIND_XDEV(...) __VA_ARGS__
+#define ENABLE_FEATURE_FIND_CONTEXT 0
+#define IF_FEATURE_FIND_CONTEXT(...)
+#define IF_NOT_FEATURE_FIND_MAXDEPTH(...)
+#define ENABLE_USE_PORTABLE_CODE 1
+#define ENABLE_EGREP 1
+#define ENABLE_FGREP 1
+#define ENABLE_FEATURE_GREP_CONTEXT 1
+#define IF_FEATURE_GREP_CONTEXT(...) __VA_ARGS__
+#define ENABLE_EXTRA_COMPAT 0
+#define IF_EXTRA_COMPAT(...)
+#define ENABLE_FEATURE_DIFF_DIR 1
+#define ENABLE_FEATURE_DIFF_LONG_OPTIONS 1
+
+#include <regex.h>
+#include <fnmatch.h>
+extern const char bb_msg_requires_arg[], bb_msg_invalid_arg_to[];
+void llist_add_to_end(llist_t **list, void *data);
+void llist_free(llist_t *n, void (*freeit)(void *data));
+unsigned count_strstr(const char *s, const char *sub);
+char *xmalloc_substitute_string(const char *s, int count, const char *sub, const char *by);
+const char *bb_basename(const char *name);
+void xregcomp(regex_t *re, const char *s, int flags);
+void xstat(const char *name, struct stat *st);
+off_t xlseek(int fd, off_t where, int from);
+FILE *xfopen_for_write(const char *name);
+char *bb_get_chunk_from_file(FILE *f, size_t *end);
+int spawn_and_wait(char **argv);
+int bb_parse_mode(const char *s, unsigned mode);
+#define bb_arg_max() 4096	/* see args_read() in syscall_execelf32.c */
+#define xatoul(s) xatoul_sfx(s, NULL)
+#define open_or_warn(name, flags) open3_or_warn(name, flags, 0666)
+
+#define SKIP 2
+enum {
+	ACTION_RECURSE = 1, ACTION_FOLLOWLINKS = 2, ACTION_FOLLOWLINKS_L0 = 4,
+	ACTION_DEPTHFIRST = 8, ACTION_QUIET = 16, ACTION_DANGLING_OK = 32
+};
+typedef struct recursive_state {
+	unsigned flags;
+	unsigned depth;
+	void *userData;
+	int (*fileAction)(struct recursive_state *state, const char *name, struct stat *st);
+	int (*dirAction)(struct recursive_state *state, const char *name, struct stat *st);
+} recursive_state_t;
+int recursive_action(const char *name, unsigned flags,
+	int (*file)(struct recursive_state *, const char *, struct stat *),
+	int (*dir)(struct recursive_state *, const char *, struct stat *), void *data);
+
 /* What the commands of applets.h are */
 #define APPLET(name) int name##_main(int argc, char **argv);
 #define NAME(name, main, usage)

@@ -8,12 +8,14 @@
 #include <errno.h>
 #include <mntent.h>
 
+#include "human.h"
+
 const char *devname(dev_t);
 const char *mntpoint(const char *);
 void df_path(const char *path, const char *dpath, const char *mntpath);
 void df_all(void);
 
-int iflag=0, kflag=0, fflag=0;
+int iflag=0, kflag=0, fflag=0, hflag=0;
 
 int main(int argc, char *argv[])
 {
@@ -28,8 +30,9 @@ int main(int argc, char *argv[])
                 case 'i': iflag = 1; break;
                 case 'k': kflag = 1; break;
                 case 'f': fflag = 1; break;
+                case 'h': hflag = 1; break;
                 default:
-                    printf("usage: %s [-ikf]\n", argv[0]);
+                    printf("usage: %s [-fhik]\n", argv[0]);
                     return 1;
                 }
             }
@@ -40,7 +43,7 @@ int main(int argc, char *argv[])
 
     printf("%-16s %6s %6s %6s %6s %s\n",
            "Filesystem",
-            iflag ? "Inodes" : kflag ? "KBytes" : "Blocks",
+            iflag ? "Inodes" : hflag ? "Size" : kflag ? "KBytes" : "Blocks",
             iflag ? "IUsed" : "Used",
             iflag ? "IFree" : "Free",
             iflag ? (fflag ? "%IFree" : "%IUsed") : (fflag ? "%Free" : "%Used"),
@@ -55,6 +58,11 @@ int main(int argc, char *argv[])
     }
 
     return 0;
+}
+
+static char *blocks(unsigned long n)
+{
+    return n < 2048 ? human(n * 512, " KMG") : human((n + 1) / 2, "KMGT");
 }
 
 void df_path(const char *path, const char *dpath, const char *mpath)
@@ -88,7 +96,7 @@ void df_path(const char *path, const char *dpath, const char *mpath)
     used  = total - unused;
 
     /* Are we working in Kbytes or blocks ? */
-    if (!iflag && kflag) {
+    if (!iflag && kflag && !hflag) {
         total /= 2;
         used /= 2;
         unused /= 2;
@@ -104,6 +112,13 @@ void df_path(const char *path, const char *dpath, const char *mpath)
 	    percent = used / percent;
     }
 
+    if (hflag && !iflag) {
+        /* One after the other: human() has one place for its answer */
+        printf("%-16s %6s ", dpath, blocks(total));
+        printf("%6s ", blocks(used));
+        printf("%6s %5u%% %s\n", blocks(unused), percent, mpath);
+        return;
+    }
     printf("%-16s %6lu %6lu %6lu %5u%% %s\n",
             dpath, total, used, unused, percent, mpath);
 }
