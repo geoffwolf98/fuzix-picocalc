@@ -48,6 +48,7 @@ static int hidden;			/* show names with a dot in front */
 static struct termios oldterm;
 static int termset;
 static volatile char stopped, resized;
+static char newsize;			/* seen, but not drawn yet */
 static char message[MAXCOLS + 1];
 static char word[NAME_MAX + 1];		/* looked for */
 
@@ -86,6 +87,47 @@ static void put(const char *s)
 		putch(*s++);
 }
 
+static void go(int row, int col)
+{
+	char b[24];
+
+	sprintf(b, "\033[%d;%dH", row + 1, col + 1);
+	put(b);
+}
+
+/* What is on the screen now, so that only what is new gets sent. The next
+   character goes to the pen, and the cursor of the terminal may be elsewhere. */
+static unsigned short *scr;
+static int penrow, pencol, atrow = -1, atcol;
+static char rev, termrev;
+
+static void at(int row, int col)
+{
+	penrow = row;
+	pencol = col;
+}
+
+static void cell(char c)
+{
+	unsigned short v = (unsigned char)c | (rev ? 256 : 0), *p;
+
+	if (penrow < rows && pencol < cols) {
+		p = scr + penrow * cols + pencol;
+		if (*p != v) {
+			*p = v;
+			if (atrow != penrow || atcol != pencol)
+				go(penrow, pencol);
+			if (rev != termrev)
+				put(rev ? "\033[7m" : "\033[0m");
+			termrev = rev;
+			putch(c);
+			atrow = penrow;
+			atcol = pencol + 1;
+		}
+	}
+	pencol++;
+}
+
 /* A name in just so many columns: a long one loses its middle */
 static void putname(const char *s, int w)
 {
@@ -101,16 +143,8 @@ static void putname(const char *s, int w)
 			c = '~';
 		else
 			c = i < w / 2 ? s[i] : s[n - w + i];
-		putch((c & 0x7F) < ' ' || c == 127 ? '?' : c);
+		cell((c & 0x7F) < ' ' || c == 127 ? '?' : c);
 	}
-}
-
-static void go(int row, int col)
-{
-	char b[24];
-
-	sprintf(b, "\033[%d;%dH", row + 1, col + 1);
-	put(b);
 }
 
 static void getsize(void)
@@ -129,6 +163,35 @@ static void getsize(void)
 		cols = 30;
 	high = rows - 3;
 	wide = (cols - 1) / 2;
+}
+
+static void quit(int code);
+
+/* Start with an empty screen: at first, for a new size, after another program */
+static void empty(void)
+{
+	int i;
+
+	getsize();
+	free(scr);
+	scr = malloc(rows * cols * sizeof(*scr));
+	if (scr == NULL)
+		quit(1);
+	for (i = 0; i < rows * cols; i++)
+		scr[i] = ' ';
+	put("\033[0m\033[H\033[J");
+	atrow = -1;
+	termrev = rev = newsize = 0;
+}
+
+/* The rest of the row */
+static void rest(void)
+{
+	int col = pencol;
+
+	while (pencol < cols - 1)
+		cell(' ');
+	pencol = col;
 }
 
 static void onresize(int sig)
@@ -213,10 +276,16 @@ static int key(void)
 	unsigned char c;
 	int n, v = 0;
 
+	if (atrow != penrow || atcol != pencol) {
+		go(penrow, pencol);
+		atrow = penrow;
+		atcol = pencol;
+	}
 	flush();
 	do {
 		if (resized) {
 			resized = 0;
+			newsize = 1;
 			return RESIZED;
 		}
 		n = read(0, &c, 1);
@@ -468,20 +537,18 @@ static void drawline(struct pane *q, int i)
 
 	if (row < 0 || row >= high)
 		return;
-	go(row + 1, q == pane ? 0 : wide + 1);
+	at(row + 1, q == pane ? 0 : wide + 1);
 	if (i >= q->n) {
 		putname("", wide);
 		return;
 	}
-	if (on)
-		put("\033[7m");
-	putch(q->e[i].mark ? '*' : ' ');
+	rev = on;
+	cell(q->e[i].mark ? '*' : ' ');
 	putname(q->e[i].name, wide - 7);
 	sizetext(b, q->e + i);
 	putname("", 6 - strlen(b));
-	put(b);
-	if (on)
-		put("\033[0m");
+	putname(b, strlen(b));
+	rev = 0;
 }
 
 static void drawpane(struct pane *q)
@@ -495,12 +562,10 @@ static void drawpane(struct pane *q)
 	/* use all of the window after it grew */
 	if (q->top && q->top + high > q->n)
 		q->top = q->n > high ? q->n - high : 0;
-	go(0, q == pane ? 0 : wide + 1);
-	if (q == p)
-		put("\033[7m");
+	at(0, q == pane ? 0 : wide + 1);
+	rev = q == p;
 	putname(q->path, wide);
-	if (q == p)
-		put("\033[0m");
+	rev = 0;
 	for (i = 0; i < high; i++)
 		drawline(q, q->top + i);
 }
@@ -525,9 +590,9 @@ static void bottom(void)
 			sprintf(b + strlen(b), "%04d-%02d-%02d %02d:%02d", t->tm_year + 1900,
 				t->tm_mon + 1, t->tm_mday, t->tm_hour, t->tm_min);
 	}
-	go(rows - 2, 0);
+	at(rows - 2, 0);
 	putname(b, cols - 1);
-	go(rows - 1, 0);
+	at(rows - 1, 0);
 	putname(*message ? message : cols < 60 ? "c copy m move d delete ? help q quit" :
 		"Tab other pane  Space mark  c copy  m move  d delete  ? help  q quit", cols - 1);
 	*message = 0;
@@ -537,12 +602,12 @@ static void drawall(void)
 {
 	int i;
 
-	getsize();
-	put("\033[0m\033[H\033[J");
+	if (newsize)
+		empty();
 	drawpane(pane);
 	for (i = 0; i <= high; i++) {
-		go(i, wide);
-		putch('|');
+		at(i, wide);
+		cell('|');
 	}
 	drawpane(pane + 1);
 	bottom();
@@ -571,7 +636,7 @@ static void moveto(int to)
 
 static void say(const char *s)
 {
-	go(rows - 1, 0);
+	at(rows - 1, 0);
 	putname(s, cols - 1);
 	flush();
 }
@@ -585,13 +650,13 @@ static int ask(const char *question, const char *name, const char *answers)
 		w = 8;
 	if (w > (int)strlen(name))
 		w = strlen(name);
-	go(rows - 1, 0);
-	put("\033[K");
-	put(question);
+	at(rows - 1, 0);
+	putname(question, strlen(question));
 	putname(name, w);
-	put("? (");
-	put(answers);
-	put(")");
+	putname("? (", 3);
+	putname(answers, strlen(answers));
+	putname(")", 1);
+	rest();
 	do
 		k = key();
 	while (k == RESIZED);
@@ -606,12 +671,12 @@ static int line(const char *question, char *b, int max)
 	int n = strlen(b), w, k;
 
 	for (;;) {
-		go(rows - 1, 0);
-		put("\033[K");
-		put(question);
+		at(rows - 1, 0);
+		putname(question, strlen(question));
 		w = cols - 2 - strlen(question);
 		k = n > w ? n - w : 0;
 		putname(b + k, n - k);
+		rest();
 		k = key();
 		if (k == ESC)
 			return 0;
@@ -664,7 +729,7 @@ static void screen(char **argv, int pause)
 	setterm();
 	stopped = 0;
 	both();
-	drawall();
+	empty();
 }
 
 /* Run cp, mv or rm. What it has to say goes to the message. */
@@ -1043,18 +1108,16 @@ static void help(void)
 		"r         read again",
 		"q   F10   the end",
 	};
-	int i, r = 0;
+	int i, r = 0, n = sizeof(text) / sizeof(*text);
 
-	put("\033[H\033[J");
-	for (i = 0; i < (int)(sizeof(text) / sizeof(*text)); i++) {
-		if (r == rows - 1) {
+	for (i = 0; r < rows - 1; r++, i++) {
+		at(r, 0);
+		putname(i < n ? text[i] : "", cols);
+		if (r == rows - 2 && i < n - 1) {
 			say("[more: press a key]");
 			key();
-			put("\033[H\033[J");
-			r = 0;
+			r = -1;
 		}
-		go(r++, 0);
-		putname(text[i], cols - 1);
 	}
 	say("[press a key]");
 	key();
@@ -1099,6 +1162,7 @@ int main(int argc, char *argv[])
 	signal(SIGQUIT, SIG_IGN);
 	signal(SIGWINCH, onresize);
 	setterm();
+	empty();
 	drawall();
 	for (;;) {
 		k = key();
