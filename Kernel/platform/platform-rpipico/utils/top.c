@@ -10,7 +10,7 @@
 #include <syscalls.h>
 #include <sys/ioctl.h>
 
-#define MAXPROC 32
+#define MAXPROC 64
 
 static struct { uint16_t pid; uint32_t used; } old[MAXPROC];
 static struct p_tab_buffer buf[MAXPROC];

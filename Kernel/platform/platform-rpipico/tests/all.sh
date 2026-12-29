@@ -10,6 +10,7 @@ one() {
 	else echo "FAIL  $n"; tail -n 25 "$W/$n"; touch "$W/failed"; fi
 }
 one fat32 ./run.py &
+one program-list ./programs.py &
 one sd-folder sd/run.py &
 one switching sh qemu/run.sh &
 one filesystem sh filesys/run.sh &

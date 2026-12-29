@@ -20,7 +20,7 @@ uint16_t swappage;			/* Target page */
 
 /* Table of available maps */
 static uint8_t swapmap[MAX_SWAPS];
-static uint_fast8_t swapptr = 0;
+uint_fast8_t swapptr = 0;	/* how many are free */
 
 static char maxswap[] = PANIC_MAXSWAP;
 

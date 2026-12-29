@@ -154,6 +154,21 @@ static bool room_for(int more)
     return pool_used + more <= POOL_BLOCKS;
 }
 
+/* On a disk each program has a place of its own. There must be one for all of them, with
+ * the new one: then what is in the way can always go out, as above. */
+static bool place_for_one(void)
+{
+    extern uint_fast8_t swapptr;    /* the free ones, in swap.c */
+    int in = 0;
+
+    if (swap_dev == SWAP_PSRAM || swap_dev == 0xffff)
+        return true;
+    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+        if (allocation_map[i].block == 0)
+            in++;
+    return in < swapptr;
+}
+
 static struct mapentry* find_free_block(ptptr p)
 {
     for (;;)
@@ -226,7 +241,7 @@ int pagemap_alloc(ptptr p)
         debug_blocks();
     #endif
 
-    if (!room_for(blocks))
+    if (!room_for(blocks) || !place_for_one())
         return ENOMEM;
     for (int i=0; i<blocks; i++)
     {

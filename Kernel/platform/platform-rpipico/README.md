@@ -233,7 +233,7 @@ of the protection are out of its reach: trying ends it with SIGSEGV and a messag
 ## Memory map
 
 For a Pico 2 W with Wi-Fi (`TOTALMEM=396`). The sizes change a little with each version.
-With scroll back on the screens (`-DSCROLLBACK=ON`) it is 372 KB for programs, and 25 KB more for the kernel's data.
+With scroll back on the screens (`-DSCROLLBACK=ON`) it is 368 KB for programs, and 25 KB more for the kernel's data.
 
 | Address | Size | What |
 |---|---|---|
@@ -241,8 +241,8 @@ With scroll back on the screens (`-DSCROLLBACK=ON`) it is 372 KB for programs, a
 | `0x20000000` | 15 KB | the kernel's code that has to be fast, or can not run from the flash |
 | `0x20003CA0` | 5 KB | the kernel's data with a value at the start |
 | `0x20005040` | 396 KB | programs. The one that runs is always at the bottom |
-| `0x20068040` | 91 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
-| `0x2007EDE0` | 5 KB | free |
+| `0x20068040` | 96 KB | the rest of the kernel's data: screens, network, disk buffers, tables |
+| `0x2007FF60` | 0.2 KB | free. If the kernel gets bigger, take 4 KB from `TOTALMEM` |
 | `0x20080000` | 8 KB | the stacks of the two cores |
 | **Flash, 4 MB** | | |
 | `0x10000000` | 408 KB | the kernel |

@@ -126,7 +126,7 @@ target_link_libraries(fuzix
 )
 
 # cmake -DSCROLLBACK=ON: Shift+Up shows the last 200 lines of each screen. Takes 25 kB
-# from the programs: with Wi-Fi use TOTALMEM=372 then, not 396
+# from the programs: with Wi-Fi use TOTALMEM=368 then, not 396
 option(SCROLLBACK "Scroll back on the PicoCalc's screens" OFF)
 if (SCROLLBACK)
 	target_compile_definitions(fuzix PRIVATE CONFIG_SCROLLBACK)
