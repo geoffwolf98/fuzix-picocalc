@@ -206,6 +206,16 @@ static const struct check commands[] = {
 	{"find dir -type f -print", "dir/b\n"},
 	{"find . -name b -exec echo {} \\;", "./dir/b\n"},
 	{"tar -cf t.tar dir; tar -tf t.tar", "dir/\ndir/b\n"},
+	/* More directories in directories than a program can have open */
+	{"mkdir -p t/1/2/3/4/5/6/7/8/9/a/b/c/d/e/f/g; echo x >t/1/2/3/4/5/6/7/8/9/a/b/c/d/e/f/g/z; echo x >t/y; cp -r t u; find u -type f -print",
+		"u/1/2/3/4/5/6/7/8/9/a/b/c/d/e/f/g/z\nu/y\n"},
+	{"du -s u; du u | grep -c u", "19\tu\n17\n"},
+	{"chmod -R 700 u; echo $?; ls -R u | grep -c :", "0\n17\n"},
+	{"cp -r u u 2>/dev/null; echo $?; find u/u -type f -print | grep -c u", "1\n2\n"},
+	{"tar -cf t2.tar t; rm -r t u; ls -d t u 2>/dev/null; cat t2.tar | tar -x; du -s t; rm -r t", "19\tt\n"},
+	{"mkdir -p a_long_name_for_a_directory1/a_long_name_for_a_directory2/a_long_name_for_a_directory3/a_long_name_for_a_directory4; echo x >a_long_name_for_a_directory1/a_long_name_for_a_directory2/a_long_name_for_a_directory3/a_long_name_for_a_directory4/the_file; tar -cf t2.tar a_long*; rm -r a_long*; tar -xf t2.tar; find a_long* -type f -print; rm -r a_long*",
+		"a_long_name_for_a_directory1/a_long_name_for_a_directory2/a_long_name_for_a_directory3/a_long_name_for_a_directory4/the_file\n"},
+	{"cp -v c1 c9; mv -v c9 c8; rm c8", "'c1' -> 'c9'\n'c9' -> 'c8'\n"},
 	{"rm dir/b; tar -xf t.tar 2>/dev/null; cat dir/b", "a\nb\n"},
 	{"rm dir/b; rmdir dir; ls dir 2>/dev/null", ""},
 	{"mkdir d2; mkdir d2/e; echo x >d2/e/f; rm d2 2>/dev/null; ls d2; rm -r d2; ls d2 2>/dev/null; rm -f none", "e\n"},
@@ -1060,6 +1070,110 @@ static void break_out(char how, unsigned long where)
 }
 #endif
 
+#ifndef ON_PC
+#define CALLS 84		/* four more than there are */
+
+/* The number of a system call is in its instruction: one function for each */
+extern const char all_calls[];
+asm(".text\n.align 2\n.thumb_func\nall_calls:\n"
+    ".set nr, 0\n.rept 84\nsvc #nr\nbx lr\n.set nr, nr + 1\n.endr\n");
+
+static int raw_errno;
+
+static long raw(int n, unsigned long a, unsigned long b, unsigned long c, unsigned long d)
+{
+	unsigned long long (*call)(unsigned long, unsigned long, unsigned long, unsigned long);
+	unsigned long long r;
+
+	call = (void *)(((unsigned long)all_calls | 1) + 4 * n);
+	r = call(a, b, c, d);
+	raw_errno = r >> 32;
+	return (long)r;
+}
+
+/* Where our memory ends */
+static unsigned long memory_end(int null)
+{
+	unsigned long p = (unsigned long)sbrk(0);
+
+	while (raw(8, null, p, 1, 0) == 1)
+		p += 4;
+	return p;
+}
+
+/* What a system call does with addresses that are not ours. A kernel that takes
+   one of them stops here, with a panic */
+static void bad_addresses(void)
+{
+	/* _exit, sync, _fork, _pause, _alarm, kill, uadmin */
+	static const char left_out[] = "\001\014\041\046\047\050\072";
+	unsigned long bad[10], end, v;
+	int null = open("/dev/null", O_RDWR), zero = open("/dev/zero", O_RDONLY);
+	int i, n, st, ok, own;
+	char name[12];
+	pid_t pid;
+
+	end = memory_end(null);
+	ok = raw(1, 0x79787776UL, 0, 0, 0) == -1 && raw_errno == EFAULT;
+	ok &= raw(1, end, 0, 0, 0) == -1 && raw_errno == EFAULT;
+	ok &= raw(8, null, end + 4096, 1, 0) == -1 && raw_errno == EFAULT;
+	result("names and data beyond its end", ok);
+	ok = raw(15, (unsigned long)".", end - 4, 0, 0) == -1 && raw_errno == EFAULT;
+	ok &= raw(16, null, end - 4, 0, 0) == -1 && raw_errno == EFAULT;
+	ok &= raw(7, zero, end - 4, 100, 0) == 4 && raw(8, null, end - 4, 100, 0) == 4;
+	result("data half over its end", ok);
+
+	i = 0;
+	bad[i++] = 0;
+	bad[i++] = 4;
+	bad[i++] = KERNEL_CODE;
+	bad[i++] = KERNEL_DATA;
+	bad[i++] = end - 4;
+	bad[i++] = end;
+	bad[i++] = DEVICE;
+	bad[i++] = 0x79787776UL;
+	bad[i++] = 0xFFFFFFFCUL;
+	bad[i++] = FLASH;
+	for (ok = 1, n = 0; n < CALLS; n++) {
+		if (strchr(left_out, n + 1))
+			continue;
+		sprintf(name, "bad%d", n);
+		own = open(name, O_RDWR | O_CREAT, 0666);
+		fflush(stdout);
+		pid = fork();
+		if (pid == 0) {
+			alarm(10);
+			/* Not as root: some of them would work */
+			if (geteuid() == 0 && (chown(name, 100, 100) || setgid(100) || setuid(100)))
+				_exit(1);
+			dup2(null, 0);
+			for (i = 0; i < 10; i++) {
+				v = bad[i];
+				raw(n, v, v, v, v);
+				raw(n, own, v, v, v);
+				raw(n, own, v, 16, v);
+				raw(n, (unsigned long)name, v, 16, 0);
+				raw(n, (unsigned long)name, (unsigned long)name, v, v);
+			}
+			_exit(0);
+		}
+		/* It may well end with a signal, but not hang */
+		st = pid == -1 ? -1 : child_status(pid);
+		if (st == -1 || (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM) ||
+				(WIFEXITED(st) && WEXITSTATUS(st))) {
+			sprintf(buf, "      system call %d: status %x\n", n, st);
+			say(buf);
+			ok = 0;
+		}
+		close(own);
+		unlink(name);
+	}
+	result("bad addresses for every system call", ok);
+	close(null);
+	close(zero);
+}
+#endif
+
 static void protect(void)
 {
 #ifndef ON_PC
@@ -1083,6 +1197,8 @@ static void protect(void)
 			open_door = 1;
 		result(breaks[i].name, st);
 	}
+	if (!open_door)
+		bad_addresses();
 #endif
 }
 

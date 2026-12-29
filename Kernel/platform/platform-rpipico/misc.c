@@ -360,10 +360,12 @@ usize_t valaddr(const uint8_t *base, usize_t size, uint_fast8_t is_write)
 #endif
 #ifdef CONFIG_PROTECT
         /* Below is the kernel's part of it */
-        if (base < (const uint8_t *)PROGLOAD)
+        if (base < (const uint8_t *)PROGLOAD ||
 #else
-        if (!base || base < (const uint8_t *)PROGBASE)
+        if (!base || base < (const uint8_t *)PROGBASE ||
 #endif
+            /* Or what is left below comes out as a huge number */
+            base >= (const uint8_t *)(size_t)udata.u_ptab->p_top)
                 size = 0;
         else if (base + size > (const uint8_t *)(size_t)udata.u_ptab->p_top)
                 size = (uint8_t *)(size_t)udata.u_ptab->p_top - base;

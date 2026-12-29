@@ -406,6 +406,7 @@ static arg_t readwrite(uint_fast8_t reading)
 {
 	inoptr ino;
 	uint_fast8_t flag;
+	usize_t room;
 
 	if (!nbytes)
 		return 0;
@@ -416,8 +417,12 @@ static arg_t readwrite(uint_fast8_t reading)
 	}
 
 	/* Reading from disk is writing to user space and vice versa... */
-	if (!valaddr(buf, nbytes, reading))
+	room = valaddr(buf, nbytes, reading);
+	if (!room)
 	        return -1;
+	/* Not beyond the end of the program */
+	if (room < nbytes)
+		udata.u_argn2 = room;
 
 	/* Set up u_base, u_offset, ino; check permissions, file num. */
 	if ((ino = rwsetup(reading, &flag)) == NULLINODE)

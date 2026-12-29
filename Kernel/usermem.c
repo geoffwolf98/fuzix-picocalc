@@ -41,9 +41,19 @@ usize_t valaddr_w(const uint8_t *base, usize_t size)
 
 #endif
 
+/* These copy all or nothing: a part that is valid is not enough, the rest is
+   somebody else's memory */
+static bool whole(const void *user, usize_t count, uint_fast8_t is_write)
+{
+	if (valaddr(user, count, is_write) == count)
+		return true;
+	udata.u_error = EFAULT;
+	return false;
+}
+
 int uget(const void *user, void *dst, usize_t count)
 {
-	if (!valaddr_r(user,count))
+	if (!whole(user, count, 0))
 		return -1;
 	return _uget(user,dst,count);
 }
@@ -57,7 +67,7 @@ int16_t ugetc(const void *user)
 
 uint16_t ugetw(const void *user)
 {
-	if (!valaddr_r(user, 2))
+	if (!whole(user, 2, 0))
 		return -1;
 #ifdef MISALIGNED
 	if (MISALIGNED(user, 2)) }
@@ -70,7 +80,7 @@ uint16_t ugetw(const void *user)
 
 int uput(const void *source,   void *user, usize_t count)
 {
-	if (!valaddr_w(user, count))
+	if (!whole(user, count, 1))
 		return -1;
 	return _uput(source,user,count);
 }
@@ -85,7 +95,7 @@ int uputc(uint16_t value,  void *user)
 
 int uputw(uint16_t value, void *user)
 {
-	if (!valaddr_w(user, 2))
+	if (!whole(user, 2, 1))
 		return -1;
 #ifdef MISALIGNED
 	if (MISALIGNED(user, 2)) }
@@ -98,7 +108,7 @@ int uputw(uint16_t value, void *user)
 
 int uzero(void *user, usize_t count)
 {
-	if (!valaddr_w(user, count))
+	if (!whole(user, count, 1))
 		return -1;
 	return _uzero(user,count);
 }
@@ -107,7 +117,7 @@ int uzero(void *user, usize_t count)
 
 uint32_t ugetl(void *uaddr)
 {
-	if (!valaddr_r(uaddr, 4))
+	if (!whole(uaddr, 4, 0))
 		return -1;
 #ifdef MISALIGNED
 	if (MISALIGNED(user, 4)) }
@@ -120,7 +130,7 @@ uint32_t ugetl(void *uaddr)
 
 int uputl(uint32_t val, void *uaddr)
 {
-	if (!valaddr_w(uaddr, 4))
+	if (!whole(uaddr, 4, 1))
 		return -1;
 #ifdef MISALIGNED
 	if (MISALIGNED(user, 2)) }
