@@ -10,6 +10,7 @@
 */
 
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -106,9 +107,10 @@ void sendping( void ){
 void my_open( int argc, char *argv[]){
     struct hostent *h;
 
+    errno = 0;
     h=gethostbyname( argv[1] );
     if( ! h ){
-	fprintf( stderr, "cannot resolve hostname\n" );
+	fprintf( stderr, errno == ENETDOWN ? "no network, see wifi\n" : "cannot resolve hostname\n" );
 	exit(1);
     }
     memcpy( &addr.sin_addr.s_addr, h->h_addr_list[0], 4 );

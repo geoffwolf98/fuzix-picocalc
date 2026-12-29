@@ -22,6 +22,7 @@ extern uint32_t __StackLimit[];		/* where the second core's bank starts */
 static struct wifi_settings asked;	/* the first core's, until wanted */
 static struct wifi_settings settings;	/* kept, to join again */
 static volatile bool wanted;
+static bool given;		/* the first core's: see wifi_never() */
 static volatile uint32_t state;
 static volatile uint32_t address;
 static volatile int32_t signal_dbm;
@@ -39,13 +40,28 @@ void wifi_paint_stack(void)
 
 int wifi_start(const struct wifi_settings *s)
 {
-	if (wanted || (state != WIFI_OFF && state < WIFI_FAILED))
+	if (given || wanted || (state != WIFI_OFF && state < WIFI_FAILED))
 		return -1;
 	asked = *s;
 	state = WIFI_STARTING;
 	__dmb();
 	wanted = true;
 	return 0;
+}
+
+/* From here on nothing may touch what is named in ld/section_copy_to_ram_data.incl. The
+   second core only does so once it is started, and has no sockets before that. */
+int wifi_never(void)
+{
+	if (wanted || state != WIFI_OFF)
+		return -1;
+	given = true;
+	return 0;
+}
+
+int wifi_is_given(void)
+{
+	return given;
 }
 
 void wifi_get_link(struct wifi_status *s)
@@ -57,8 +73,12 @@ void wifi_get_link(struct wifi_status *s)
 	s->gateway = gateway;
 	s->names[0] = names[0];
 	s->names[1] = names[1];
-	memcpy(s->mac, cyw43_state.mac, 6);
-	s->spare[0] = s->spare[1] = 0;
+	if (given)
+		memset(s->mac, 0, 6);
+	else
+		memcpy(s->mac, cyw43_state.mac, 6);
+	s->given = given;
+	s->spare = 0;
 }
 
 void wifi_get_status(struct wifi_status *s)

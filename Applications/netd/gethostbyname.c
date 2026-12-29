@@ -164,6 +164,10 @@ struct hostent *gethostbyname(char *name)
 	count = servers(ns);
 	if (!count) {
 		h_errno = NO_RECOVERY;
+		/* Leaves ENETDOWN in errno if that is why */
+		fd = socket(AF_INET, SOCK_DGRAM, 0);
+		if (fd >= 0)
+			close(fd);
 		return NULL;
 	}
 	if (!id)

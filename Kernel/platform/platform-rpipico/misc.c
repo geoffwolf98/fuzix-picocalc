@@ -28,7 +28,7 @@
 uint8_t sys_cpu = A_ARM;
 uint8_t sys_cpu_feat = AF_CORTEX_M0;
 uint8_t need_resched;
-uaddr_t ramtop = (uaddr_t) PROGTOP;
+uaddr_t ramtop = (uaddr_t)(progbase + USERMEM);
 uint8_t sys_stubs[sizeof(struct exec)];
 uint16_t swap_dev = 0xffff;
 
@@ -186,6 +186,8 @@ static int wifi_on(void)
     if (esuper())
         return -1;
     err = fatimg_wifi_settings(&s);
+    if (wifi_is_given())
+        err = ENOMEM;
     if (err == 0 && wifi_start(&s))
         err = EBUSY;
     memset(&s, 0, sizeof(s));
@@ -195,6 +197,21 @@ static int wifi_on(void)
         return -1;
     }
     return 0;
+}
+
+/* What only the network uses goes to the programs, until the next start. Returns how
+   many kB they have then */
+static int wifi_give(void)
+{
+    if (esuper())
+        return -1;
+    if (wifi_never())
+    {
+        udata.u_error = EBUSY;
+        return -1;
+    }
+    pagemap_more();
+    return procmem;
 }
 
 static int ftp_login(char *data)
@@ -330,6 +347,8 @@ int plt_dev_ioctl(uarg_t request, char *data)
         return wifi_on();
     if (request == PICOIOC_WIFI_STATUS)
         return wifi_show(data);
+    if (request == PICOIOC_WIFI_GIVE)
+        return wifi_give();
     if (request == PICOIOC_FTP_LOGIN)
         return ftp_login(data);
     if (request == PICOIOC_NET_LINE)
@@ -337,7 +356,7 @@ int plt_dev_ioctl(uarg_t request, char *data)
 #else
     if (request == PICOIOC_WIFI_START || request == PICOIOC_WIFI_STATUS ||
         request == PICOIOC_NET_LINE || request == PICOIOC_FTP_LOGIN ||
-        request == PICOIOC_WAIT)
+        request == PICOIOC_WAIT || request == PICOIOC_WIFI_GIVE)
         udata.u_error = ENODEV;
 #endif
     return -1;

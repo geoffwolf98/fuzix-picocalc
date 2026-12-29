@@ -506,7 +506,12 @@ int my_open(int argc, char *argv[])
 	addr.sin_port = htons(port);
 	addr.sin_family = AF_INET;
 
+	errno = 0;
 	h = gethostbyname(argv[1]);
+	if (!h && errno == ENETDOWN) {
+		write(2, "no network, see wifi\n", 21);
+		exit(1);
+	}
 	if (!h) {
 		write(2, "cannot resolve hostname\n", 24);
 		exit(1);

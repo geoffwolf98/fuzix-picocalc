@@ -13,6 +13,10 @@ struct wifi_settings {
 
 /* On the first core. Returns 0, or -1 if already started. */
 extern int wifi_start(const struct wifi_settings *s);
+/* Never start it, as its memory is needed for something else. Returns 0, or -1 if it
+   was started already. */
+extern int wifi_never(void);
+extern int wifi_is_given(void);
 extern void wifi_get_status(struct wifi_status *s);
 extern void wifi_get_link(struct wifi_status *s);	/* only the network, quickly */
 extern void wifi_paint_stack(void);	/* before the second core starts */

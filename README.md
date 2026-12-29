@@ -88,7 +88,7 @@ which run from the Pico's flash memory and so leave more memory free. It belongs
 
 | Option | What it does |
 |---|---|
-| `-DWIFI=ON` | Wi-Fi, for the Pico 2 W |
+| `-DWIFI=ON` | Wi-Fi, for the Pico 2 W. Without it there is no network at all, and `-DTOTALMEM=436` fits. With it, `wifi disable` gives programs 432 KB without a new kernel |
 | `-DSCROLLBACK=ON -DTOTALMEM=364` | Shift+Up and Shift+Down scroll back through the last 200 lines of each screen. That takes 25 KB, so the programs get 364 KB and not 392 |
 
 To change an option later, run the `cmake` line again with the new one (`OFF` takes it
@@ -228,15 +228,17 @@ in it). FUZIX then joins your Wi-Fi at each start and sets the clock.
 | Command | What it does |
 |---|---|
 | `wifi` | show the network, its strength and the address |
+| `wifi disable` | no Wi-Fi: programs get its 40 KB, so 432 KB and not 392. `wifi enable` and a restart bring it back |
+| `wifi optional` | Wi-Fi, `sshd` and `ftpd` stay off after a start, until you type `wifi on` |
 | `ssh user@address` | log in to another computer |
 | `sshd` | let others log in: `ssh root@address` from a computer. Set a password with `passwd` first, without one it lets nobody in |
 | `ftpd` | copy files to and from FUZIX with any FTP program |
 | `netstat` | show the connections |
 
-`/etc/rc` starts both servers. `sshd` lets nobody in until you have typed `passwd`.
+`/etc/rc.wifi` starts both servers once there is a network. `sshd` lets nobody in until you have typed `passwd`.
 `ftpd` only runs if `config_ftp.conf` has `ftp_user` and `ftp_password`: whoever has them
 can change every file, and FTP is not encrypted, so set a good password, or put a `#` in
-front of its line in `/etc/rc` to go without it. Both are
+front of its line in `/etc/rc.wifi` to go without it. Both are
 meant for your home network: do not open them to the internet. The PicoCalc's own screens log
 in as root without a password. See `/etc/inittab` to change that.
 

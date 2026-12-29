@@ -821,6 +821,19 @@ static void kernel(void)
 	}
 	result("the arguments of programs, only of one's own",
 		pid != -1 && child_status(pid) == 0);
+
+	/* Only root may give the memory of the network away, or start it */
+	pid = fork();
+	if (pid == 0) {
+		int sys = open("/dev/sys", O_RDONLY);
+
+		if (getuid() == 0)
+			setuid(100);
+		ok = ioctl(sys, PICOIOC_WIFI_GIVE, 0) == -1 && (errno == EPERM || errno == ENODEV);
+		ok &= ioctl(sys, PICOIOC_WIFI_START, 0) == -1 && (errno == EPERM || errno == ENODEV);
+		_exit(!ok);
+	}
+	result("Wi-Fi only for root", pid != -1 && child_status(pid) == 0);
 #endif
 	alarm(47);
 	i = alarm(0);

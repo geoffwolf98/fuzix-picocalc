@@ -75,6 +75,11 @@ static void connect_try_next(struct dropbear_progress_connection *c) {
 
 		c->sock = socket(r->ai_family, r->ai_socktype, r->ai_protocol);
 		if (c->sock < 0) {
+#ifdef FUZIX
+			m_free(c->errstring);
+			c->errstring = m_strdup(errno == ENETDOWN ?
+				"No network, see wifi" : strerror(errno));
+#endif
 			continue;
 		}
 
@@ -219,7 +224,15 @@ struct dropbear_progress_connection *connect_remote(const char* remotehost, cons
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_family = AF_UNSPEC;
 
+#ifdef FUZIX
+	errno = 0;
+#endif
 	err = getaddrinfo(remotehost, remoteport, &hints, &c->res);
+#ifdef FUZIX
+	if (err && errno == ENETDOWN)
+		c->errstring = m_strdup("No network, see wifi");
+	else
+#endif
 	if (err) {
 		int len;
 		len = 100 + strlen(gai_strerror(err));

@@ -3,19 +3,45 @@
 wifi \- join a Wi-Fi network and set the clock
 .SH SYNOPSIS
 .B wifi
-[on [wait]|time]
+[on [wait]|enable|optional|disable|time]
 .SH DESCRIPTION
 Without an argument it shows if there is a connection, the address and the
-strength of the signal.
+strength of the signal, and what happens at the next start.
 .TP
 .B on
 Join the network, then set the clock from the internet. Only for root. If the
 connection is lost later, the PicoCalc joins again by itself. With
 .B wait
-it does not give up until there is a network.
+it does not give up until there is a network. Then it runs /etc/rc.wifi, which
+starts sshd and ftpd.
+.TP
+.B enable
+Join the network at each start, with sshd and ftpd. This is how it is without
+a setting.
+.TP
+.B optional
+Wi-Fi is off after a start, and so are sshd and ftpd.
+.B wifi on
+turns all three on, until the next start.
+.TP
+.B disable
+Programs get the 40 KB that the network needs: 432 KB and not 392. At once if
+Wi-Fi was not on since the start, or else from the next start on. To go back,
+use
+.B enable
+or
+.B optional
+and restart: until then
+.B wifi on
+does not work.
 .TP
 .B time
 Set the clock again. Only for root.
+.PP
+enable, optional and disable are only for root and stay after a restart. They are kept in
+/etc/wifi.mode. If that is missing or damaged, it is as with enable.
+.PP
+Without a network, programs that need one say "no network" and end.
 .PP
 The network is named in config_ftp.conf, in the root of the SD card (not in
 FUZIX). It is a text file, and only its first 512 bytes are read:
@@ -29,8 +55,10 @@ country=GB
 The country may be left out, and is then GB. Leave out the password if the
 network has none.
 .PP
-/etc/rc joins the network each time the PicoCalc starts. When it is there you hear
+When the network is there you hear
 two short high notes, unless beep is off.
+.SH FILES
+/etc/wifi.mode, /etc/rc.wifi, config_ftp.conf on the SD card
 .SH NOTES
 The time from the internet is UTC.
 Only in kernels built with Wi-Fi.

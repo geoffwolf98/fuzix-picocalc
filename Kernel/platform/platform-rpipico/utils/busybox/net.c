@@ -61,7 +61,10 @@ static void address(struct sockaddr_in *a, const char *name, int port)
 	a->sin_family = AF_INET;
 	a->sin_port = htons(port);
 	if (name) {
+		errno = 0;
 		h = gethostbyname(name);
+		if (h == NULL && errno == ENETDOWN)
+			bb_error_msg_and_die("no network, see wifi");
 		if (h == NULL || !h->h_addr_list[0])
 			bb_error_msg_and_die("can't find the address of '%s'", name);
 		memcpy(&a->sin_addr, h->h_addr_list[0], 4);
@@ -72,6 +75,8 @@ static int new_socket(void)
 {
 	int s = socket(AF_INET, SOCK_STREAM, 0);
 
+	if (s < 0 && errno == ENETDOWN)
+		bb_error_msg_and_die("no network, see wifi");
 	if (s < 0)
 		bb_perror_msg_and_die("socket");
 	return s;

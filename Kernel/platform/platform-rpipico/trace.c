@@ -343,7 +343,7 @@ int process_line(char *data)
 		return -1;
 	memset(&l.data, 0, sizeof(l) - offsetof(struct process_line, data));
 	if (l.pid == 0) {
-		l.data = (SRAM_END - SRAM_BASE - USERMEM) / 1024;
+		l.data = (SRAM_END - SRAM_BASE) / 1024 - procmem;
 		return uput(&l, data, sizeof(l));
 	}
 	p = find(l.pid);
@@ -352,7 +352,7 @@ int process_line(char *data)
 		return -1;
 	}
 	if (peek_udata(p, offsetof(struct u_data, u_break), &at, 4) == 0 &&
-		at - PROGLOAD < USERMEM)
+		at - PROGLOAD < PROGTOP - PROGLOAD)
 		l.data = (at - PROGLOAD + 1023) / 1024;
 
 	/* The stack begins with how many there are and the address of their list. The

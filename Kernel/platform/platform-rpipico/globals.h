@@ -7,6 +7,7 @@ extern void flash_dev_init(void);
 extern void sd_rawinit(void);
 
 extern void contextswitch(ptptr p);
+extern void pagemap_more(void);	/* only once: see PICOIOC_WIFI_GIVE */
 
 struct svc_frame
 {

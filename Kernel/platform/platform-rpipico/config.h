@@ -123,7 +123,8 @@ extern uint8_t progbase[USERMEM];
 #define PROGLOAD ((uaddr_t)&progbase[UDATA_SIZE])
 /* PROGSIZE is what a program can have when swap is a disk. In the PSRAM there is
  * room for more, see most_blocks() in swapper.c, so this is all of the memory. */
-#define PROGTOP (PROGBASE + USERMEM)
+/* It can become more, see pagemap_more() in swapper.c */
+#define PROGTOP ramtop
 #define SWAPBASE PROGBASE
 #define SWAPTOP (PROGBASE + (uaddr_t)alignup(udata.u_break - PROGBASE, 1<<BLKSHIFT)) /* never swap in/out data above break */
 #define SWAP_SIZE   ((PROGSIZE >> BLKSHIFT) + UDATA_BLKS)

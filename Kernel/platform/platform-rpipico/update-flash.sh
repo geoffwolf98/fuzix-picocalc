@@ -101,6 +101,7 @@ bget ../../../Standalone/filesystem-src/etc-files/mtab
 bget etc/passwd
 bget etc/release
 bget etc/rc
+bget etc/rc.wifi
 bget etc/rc.halt
 bget etc/rc.reboot
 bget etc/termcap
@@ -113,6 +114,7 @@ chmod 0644 passwd
 chmod 0644 release
 chmod 0644 termcap
 chmod 0755 rc
+chmod 0755 rc.wifi
 chmod 0755 rc.halt
 chmod 0755 rc.reboot
 

@@ -324,7 +324,12 @@ static int dial(void)
 	int i;
 
 	have = used = 0;
+	errno = 0;
 	h = gethostbyname(at.host);
+	if (!h && errno == ENETDOWN) {
+		complain("no network, see wifi. Cannot reach", at.host);
+		return E_HOST;
+	}
 	if (!h || !h->h_addr_list[0]) {
 		complain("cannot find the address of", at.host);
 		return E_HOST;
@@ -337,8 +342,13 @@ static int dial(void)
 	for (i = 0; h->h_addr_list[i]; i++) {
 		memcpy(&sin.sin_addr, h->h_addr_list[i], 4);
 		sock = socket(AF_INET, SOCK_STREAM, 0);
-		if (sock == -1)
+		if (sock == -1) {
+			if (errno == ENETDOWN) {
+				complain("no network, see wifi. Cannot reach", at.host);
+				return E_CONNECT;
+			}
 			break;
+		}
 		timed_out = 0;
 		alarm(TIMEOUT);
 		if (connect(sock, (struct sockaddr *)&sin, sizeof(sin)) == 0) {

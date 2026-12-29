@@ -19,7 +19,10 @@
  */
 
 #define BLOCKSIZE 4096
-#define NUM_ALLOCATION_BLOCKS (USERMEM / BLOCKSIZE)
+/* What the network has can be added, if Wi-Fi stays off: see pagemap_more() */
+#define MORE_BLOCKS 12
+#define MOST_BLOCKS (USERMEM / BLOCKSIZE + MORE_BLOCKS)
+static uint8_t num_blocks = USERMEM / BLOCKSIZE;
 
 /* Block 0 starts with udata, which has 64 bit members. The memory protection counts
  * in 32 bytes. */
@@ -30,7 +33,7 @@ struct mapentry
     uint8_t slot;
     uint8_t block;
 };
-static struct mapentry allocation_map[NUM_ALLOCATION_BLOCKS];
+static struct mapentry allocation_map[MOST_BLOCKS];
 
 /* Swap in the PSRAM, if there is one: 4800kB, shared by all. A program can grow to
  * all of the memory there, past the 64kB that it starts in. The rest of the PSRAM is the RAM
@@ -39,7 +42,6 @@ static struct mapentry allocation_map[NUM_ALLOCATION_BLOCKS];
  * All that the programs have, in memory or not, must fit in there (see room_for).
  * Then what is in the way can always go out, or a program could not come back. */
 #define SWAP_PSRAM 0xfffe
-#define PSRAM_BLOCKS NUM_ALLOCATION_BLOCKS
 #define POOL_BLOCKS 1200
 static struct
 {
@@ -55,8 +57,8 @@ static uint16_t pool_used;
 static int most_blocks(void)
 {
     if (swap_dev == 0xffff)
-        return NUM_ALLOCATION_BLOCKS;
-    return swap_dev == SWAP_PSRAM ? PSRAM_BLOCKS : DISK_BLOCKS;
+        return num_blocks;
+    return swap_dev == SWAP_PSRAM ? num_blocks : DISK_BLOCKS;
 }
 
 static uint16_t short_sum(uint32_t sum)
@@ -133,7 +135,7 @@ static int get_proc_size_blocks(ptptr p)
 
 static struct mapentry* find_block(uint8_t slot, uint8_t block)
 {
-    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+    for (int i=0; i<num_blocks; i++)
     {
         struct mapentry* b = &allocation_map[i];
         if ((b->slot == slot) && (b->block == block))
@@ -148,7 +150,7 @@ static bool room_for(int more)
 {
     if (swap_dev != SWAP_PSRAM)
         return true;
-    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+    for (int i=0; i<num_blocks; i++)
         if (allocation_map[i].slot != 0xff)
             more++;
     /* 128kB are for root, who may have to stop the others */
@@ -166,7 +168,7 @@ static bool place_for_one(void)
 
     if (swap_dev == SWAP_PSRAM || swap_dev == 0xffff)
         return true;
-    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+    for (int i=0; i<num_blocks; i++)
         if (allocation_map[i].block == 0)
             in++;
     return in < swapptr;
@@ -197,7 +199,7 @@ static struct mapentry* find_free_block(ptptr p)
         kprintf("current process size %p bytes %d blocks; isp %d rel\n",
             get_proc_size(udata.u_ptab), get_proc_size_blocks(udata.u_ptab),
             udata.u_isp - PROGBASE);
-        for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+        for (int i=0; i<num_blocks; i++)
         {
             const struct mapentry* b = &allocation_map[i];
             void* p = (void*)PROGBASE + i*BLOCKSIZE;
@@ -217,7 +219,7 @@ void pagemap_free(ptptr p)
         kprintf("free %d\n", get_slot(p));
     #endif
     int slot = get_slot(p);
-    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+    for (int i=0; i<num_blocks; i++)
     {
         struct mapentry* b = &allocation_map[i];
         if (b->slot == slot)
@@ -328,7 +330,7 @@ int pagemap_realloc(struct exec *hdr, usize_t size)
 usize_t pagemap_mem_used(void)
 {
     usize_t count = 0;
-    for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
+    for (int i=0; i<num_blocks; i++)
     {
         struct mapentry* b = &allocation_map[i];
         if (b->slot != 0xff)
@@ -340,10 +342,24 @@ usize_t pagemap_mem_used(void)
 void pagemap_init(void)
 {
     #ifdef DEBUG
-        kprintf("%d blocks of memory\n", NUM_ALLOCATION_BLOCKS);
+        kprintf("%d blocks of memory\n", num_blocks);
     #endif
     memset(allocation_map, 0xff, sizeof(allocation_map));
 	udata.u_ptab = NULL;
+}
+
+/* The memory behind that of the programs, which the network would use (see
+ * ld/section_copy_to_ram_data.incl), is theirs from now on */
+void pagemap_more(void)
+{
+    extern uint8_t __net_memory_end[];
+    int blocks = (__net_memory_end - progbase) / BLOCKSIZE;
+
+    if (blocks > MOST_BLOCKS)
+        blocks = MOST_BLOCKS;
+    num_blocks = blocks;
+    ramtop = PROGBASE + blocks*BLOCKSIZE;
+    procmem = blocks * (BLOCKSIZE / 1024);
 }
 
 void contextswitch(ptptr p)

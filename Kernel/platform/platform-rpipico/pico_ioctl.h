@@ -103,6 +103,10 @@ struct process_line {
 	uint8_t length;		/* of text, 0 if they are not known */
 	char text[127];		/* the arguments, each ends with a 0. As many as fit */
 };
+/* Only for root: the memory of the network goes to the programs, until the next start.
+   Returns how many kB they have then. EBUSY: Wi-Fi was on already. After it
+   PICOIOC_WIFI_START says ENOMEM */
+#define PICOIOC_WIFI_GIVE 0x0011
 #define WIFI_OFF 0
 #define WIFI_STARTING 1		/* loading the chip's firmware */
 #define WIFI_JOINING 2
@@ -122,7 +126,8 @@ struct wifi_status {
 	uint32_t netmask, gateway; /* in network order, as are these */
 	uint32_t names[2];	/* name servers, 0 if there is none */
 	uint8_t mac[6];
-	uint8_t spare[2];
+	uint8_t given;		/* the programs have its memory */
+	uint8_t spare;
 };
 
 /* On a tty: change the text size of the LCD to this many columns */

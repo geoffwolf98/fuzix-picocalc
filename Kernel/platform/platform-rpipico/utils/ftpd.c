@@ -647,7 +647,7 @@ int main(int argc, char *argv[])
 		return 1;
 	s = socket(AF_INET, SOCK_STREAM, 0);
 	if (s < 0) {
-		fputs("ftpd: no network, type wifi on first\n", stderr);
+		fputs("ftpd: no network, see wifi\n", stderr);
 		return 1;
 	}
 	memset(&a, 0, sizeof(a));
