@@ -82,7 +82,7 @@ computer, as its numbers have 32 bits or as it is fast.
 | strcasestr() found nothing | Its two arguments were the wrong way round. | FUZIX | 1.5 | `be7cee31b` |
 | A second name lookup without an answer ended the program with "Alarm clock" | The handler was good for only one signal. | FUZIX | 1.5 | `fa698a825` |
 | err() and warn() did not name the program | Nothing set its name. | FUZIX | 1.4 | `0634948bc` |
-| *GCC*: the difference of two doubles was one off in the last place, if one was 2^33 times the other | Not repaired in GCC's routines. Since 1.12 the coprocessor of the Pico 2 calculates, and that is right. Found by comparing the two in the soak test, and checked with whole fractions |
+| The difference of two doubles was one off in the last place, if one was 2^33 times the other | GCC's routine for it, not repaired. The coprocessor of the Pico 2 calculates now, and is right. Found by comparing the two in the soak test, and checked with whole fractions. | GCC | 1.12 | `0746ef978` |
 
 ## Shell and commands
 
