@@ -483,15 +483,18 @@ void timer_interrupt(void)
 			udata.u_ptab->p_utime++;
 	}
 
+	/* Ten times a second too, but at another tick than all that wakes programs
+	   (the timers below, the network). Most of those only look and sleep
+	   again, and right then all of them would count as busy */
+	if (ticks_this_dsecond == ticks_per_dsecond * 3 / 4)
+		load_average();
+
 	/* Do once-per-decisecond things - this doesn't work out well on
 	   boxes with 64 ticks/second.. need a better approach */
 	if (++ticks_this_dsecond == ticks_per_dsecond) {
 		ptptr p, *q;
 		ticks_this_dsecond = 0;
 		++ticks.full;
-		/* Before the timers below: all that they wake at this moment would
-		   count as busy, though most of them only look and sleep again */
-		load_average();
 		q = &alarms;
 		while(*q) {
 			p = *q;
