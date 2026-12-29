@@ -8,6 +8,7 @@ nearly all have such a page. The commands are in `/bin`, the games in `/usr/game
 
 | Command | What it does |
 |---|---|
+| `fm` | file manager with two panes: copy, move, delete, look, change |
 | `ls` | list the files in a folder |
 | `ll` | list files with all details, as `ls -l` |
 | `cp` | copy files |

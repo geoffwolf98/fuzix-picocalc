@@ -1,0 +1,70 @@
+.TH FM 1 "PicoCalc" "FUZIX"
+.SH NAME
+fm \- file manager with two panes
+.SH SYNOPSIS
+.B fm
+[directory [directory]]
+.SH DESCRIPTION
+Shows two directories side by side. Files are copied and moved from the pane
+with the cursor to the other one. The keys:
+.TP
+Tab
+The other pane.
+.TP
+Enter
+Into a directory, or show a file with less.
+.TP
+Cursor left, Backspace
+The directory above.
+.TP
+Space
+Mark this one. c, m and d then work on all that are marked.
+.TP
+*, a
+Mark all files, or none.
+.TP
+c, F5
+Copy. The place can be changed: Ctrl-U clears it. A new name makes a copy
+with that name.
+.TP
+m, F6
+Move, or with a new name rename.
+.TP
+d, F8
+Delete.
+.TP
+k, F7
+Make a directory.
+.TP
+v, F3
+Show with less.
+.TP
+e, F4
+Change with vi, or what EDITOR says.
+.TP
+/, n
+Go to a name with these letters in it, and to the next one.
+.TP
+\&.
+Show names that start with a dot, or not.
+.TP
+=
+The other pane shows this directory too.
+.TP
+!, s
+Run a command here, or a shell.
+.TP
+r
+Read the directories again.
+.TP
+?
+All keys.
+.TP
+q, F10
+The end.
+.PP
+Only y is yes: any other key leaves things as they are. fm asks before it writes
+over a file, does not mix two directories of the same name, and does not move or
+delete the directories in /.
+.SH SEE ALSO
+cp(1), mv(1), rm(1), less(1)

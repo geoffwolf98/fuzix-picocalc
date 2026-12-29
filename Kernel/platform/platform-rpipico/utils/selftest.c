@@ -609,9 +609,9 @@ static void kernel(void)
 		st == 0 && kill(-pid, SIGTERM) == -1 && errno == ESRCH);
 
 #ifndef ON_PC
-	/* More than fit in a signed byte, 12 each */
+	/* More than fit in a signed byte, 12 each. The logins need some too */
 	fflush(stdout);
-	for (i = 0; i < 12; i++) {
+	for (i = 0; i < 11; i++) {
 		kid[i] = fork();
 		if (kid[i] == 0) {
 			int h[12];
@@ -625,9 +625,9 @@ static void kernel(void)
 			_exit(!ok);
 		}
 	}
-	for (ok = 1, i = 0; i < 12; i++)
+	for (ok = 1, i = 0; i < 11; i++)
 		ok &= kid[i] != -1 && child_status(kid[i]) == 0;
-	result("150 open files", ok);
+	result("132 open files", ok);
 #endif
 
 	signal(SIGALRM, catch);
