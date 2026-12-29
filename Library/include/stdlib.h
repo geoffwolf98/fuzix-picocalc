@@ -30,13 +30,20 @@ typedef struct {
 } lldiv_t;
 #endif
 
+/* Not for FUZIX's own cc: it has no functions that return a struct */
+#ifdef __GNUC__
 extern div_t div(int __a, int __b);
 extern ldiv_t ldiv(long __a, long __b);
 #ifdef __SIZEOF_LONG_LONG__
 extern lldiv_t lldiv(long long __a, long long __b);
+#endif
+#endif
+#ifdef __SIZEOF_LONG_LONG__
 extern long long llabs(long long __a);
 extern long long atoll(const char *__nptr);
 #endif
+
+extern int mblen(const char *__s, size_t __n);
 
 /* The same names as in the compiler's stddef.h */
 #ifdef __WCHAR_TYPE__
@@ -45,7 +52,6 @@ extern long long atoll(const char *__nptr);
 typedef __WCHAR_TYPE__ wchar_t;
 #endif
 #define MB_CUR_MAX	1
-extern int mblen(const char *__s, size_t __n);
 extern int mbtowc(wchar_t *__to, const char *__s, size_t __n);
 extern int wctomb(char *__to, wchar_t __c);
 extern size_t mbstowcs(wchar_t *__to, const char *__s, size_t __n);
