@@ -151,6 +151,9 @@ static bool room_for(int more)
     for (int i=0; i<NUM_ALLOCATION_BLOCKS; i++)
         if (allocation_map[i].slot != 0xff)
             more++;
+    /* 128kB are for root, who may have to stop the others */
+    if (udata.u_euid)
+        more += 32;
     return pool_used + more <= POOL_BLOCKS;
 }
 

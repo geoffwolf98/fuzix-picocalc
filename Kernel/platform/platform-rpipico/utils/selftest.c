@@ -747,6 +747,126 @@ static void crash(void)
 #endif
 }
 
+/* ---- Programs that start programs without end ---- */
+
+#ifndef ON_PC
+/* How many programs can be started, until there is no place for more */
+static int places(void)
+{
+	pid_t kid[100];
+	int n, i, why;
+
+	fflush(stdout);
+	for (n = 0; n < 100; n++) {
+		kid[n] = fork();
+		if (kid[n] == 0) {
+			signal(SIGTERM, SIG_DFL);
+			alarm(60);	/* if selftest gets killed */
+			pause();
+			_exit(0);
+		}
+		if (kid[n] == -1)
+			break;
+	}
+	why = errno;
+	for (i = 0; i < n; i++)
+		kill(kid[i], SIGKILL);
+	for (i = 0; i < n; i++)
+		child_status(kid[i]);
+	errno = why;
+	return n;
+}
+
+/* Each one starts as many as it can, and they do so too. They end by themselves */
+static void multiply(time_t end)
+{
+	while (time(NULL) < end)
+		if (fork() == -1)
+			usleep(50000L);
+	_exit(0);
+}
+
+/* Stop all of a group. New ones may start while the others are stopped */
+static int stop_group(pid_t pid)
+{
+	int i;
+
+	for (i = 0; i < 100 && kill(-pid, SIGKILL) == 0; i++) {
+		while (waitpid(-1, NULL, WNOHANG) > 0);
+		usleep(100000L);
+	}
+	while (waitpid(-1, NULL, WNOHANG) > 0);
+	return i < 100;
+}
+
+/* What was left behind belongs to init now, which needs a moment */
+static int all_back(int before)
+{
+	int i, n = 0;
+
+	for (i = 0; i < 10 && (n = places()) < before; i++)
+		sleep(1);
+	return n >= before;
+}
+#endif
+
+/* Only when asked for: for some seconds nobody else can start anything */
+static void runaway(void)
+{
+#ifndef ON_PC
+	char line[80];
+	pid_t pid;
+	int n, ok;
+
+	n = places();
+	sprintf(line, "      %d programs more, then: %s\n", n, strerror(errno));
+	say(line);
+	result("room for programs", n > 5 && n < 100);
+	result("all places are free again", all_back(n));
+
+	if (geteuid() == 0) {
+		pid = fork();
+		if (pid == 0) {
+			setpgrp();
+			setgid(100);
+			if (setuid(100))
+				_exit(1);
+			multiply(time(NULL) + 15);
+		}
+		sleep(4);
+		ok = pid != -1 && system("echo here | cat >alive") == 0 &&
+			system("test -s alive") == 0;
+		result("a user takes all places, root can go on", ok);
+		result("stop the programs of the user", pid != -1 && stop_group(pid));
+		result("all places are free after that", all_back(n));
+	} else
+		say("      not root: what a user can not take is not tried\n");
+
+	/* A shell script that runs itself, twice */
+	unlink("stop");
+	spew("run", "test -f stop && exit\nsh ./run &\nsh ./run &\nwait\n");
+	pid = fork();
+	if (pid == 0) {
+		setpgrp();
+		close(2);
+		open("/dev/null", O_WRONLY);
+		execl("/bin/sh", "sh", "./run", NULL);
+		_exit(1);
+	}
+	sleep(8);
+	ok = fork();			/* are they really everywhere? */
+	if (ok == 0)
+		_exit(0);
+	if (ok != -1)
+		child_status(ok);
+	result("shells that start shells take all places", ok == -1);
+	spew("stop", "\n");
+	result("stop the shells", pid != -1 && stop_group(pid));
+	result("all places are free after the shells", all_back(n));
+	result("a shell works again", system("test -f stop") == 0);
+#endif
+}
+
 /* ---- Memory protection ---- */
 
 #ifndef ON_PC
@@ -1057,6 +1177,7 @@ static const struct {
 	{"shell", run_shell},
 	{"commands", run_commands},
 	{"crash", crash},
+	{"runaway", runaway},
 	{NULL, NULL}
 };
 
@@ -1135,7 +1256,7 @@ int main(int argc, char *argv[])
 		}
 		for (g = 0; groups[g].name; g++) {
 			for (i = optind; i < argc && strcmp(groups[g].name, argv[i]); i++);
-			if (optind < argc ? i == argc : groups[g].run == crash)
+			if (optind < argc ? i == argc : groups[g].run == crash || groups[g].run == runaway)
 				continue;
 			good = bad = 0;
 			seed = 1;

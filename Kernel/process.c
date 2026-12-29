@@ -365,6 +365,11 @@ ptptr ptab_alloc(void)
 	newp = NULL;
 	udata.u_error = EAGAIN;
 
+#ifdef CONFIG_ROOT_PROCS
+	/* The last ones are for root, who may have to stop the others */
+	if (udata.u_euid && nproc + CONFIG_ROOT_PROCS >= maxproc)
+		return NULL;
+#endif
 	irq = di();
 	for (p = ptab; p < ptab_end; p++) {
 		if (p->p_status == P_EMPTY) {

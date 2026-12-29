@@ -135,6 +135,7 @@ extern uint8_t progbase[USERMEM];
 /* Each takes 96 bytes. The room to swap them to is shared, see swapper.c */
 #if !PICO_RP2040
 #define PTABSIZE 64	/* top.c has room for as many */
+#define CONFIG_ROOT_PROCS 4	/* the last ones, and some swap space, are only for root */
 #endif
 
 /* The usual 10 for a program, 15 for everything and 20 inodes are too few for ssh next
