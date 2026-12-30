@@ -22,10 +22,10 @@ LEVEEOBJ = $(LEVEESRC:%=vi-%.o)
 # awk, from BusyBox
 AWKOBJ = awk/awk.o awk/compat.o awk/regex.o
 
-all: $(UTILSBIN) vi awk/awk busybox/busybox ssh sshd scp bbcbasic lua python frotz wget cc-build/files
+all: $(UTILSBIN) vi awk/awk busybox/busybox ssh sshd scp bbcbasic lua python frotz play wget cc-build/files
 
 # All of them again when the library has changed
-$(UTILSBIN) vi awk/awk busybox/busybox ssh sshd scp bbcbasic lua python frotz wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
+$(UTILSBIN) vi awk/awk busybox/busybox ssh sshd scp bbcbasic lua python frotz play wget: $(wildcard $(ROOT)/Library/libs/*armm0.a)
 
 # Dropbear
 SSH = $(ROOT)/Applications/ssh
@@ -83,6 +83,15 @@ frotz: $(FROTZ)/build.sh $(wildcard $(FROTZ)/src/* $(FROTZ)/port/*)
 	cp frotz-build/frotz $@
 	cp frotz-build/frotz.relocs .
 
+# play, for music
+PLAY = $(ROOT)/Applications/play
+
+play: $(PLAY)/build.sh $(wildcard $(PLAY)/*.c $(PLAY)/mad/*) ../pico_ioctl.h
+	rm -rf play-build
+	sh $(PLAY)/build.sh $(CURDIR)/play-build
+	cp play-build/play $@
+	cp play-build/play.relocs .
+
 # wget, which is curl too
 WEB = $(ROOT)/Applications/web
 
@@ -129,8 +138,8 @@ vi: $(LEVEEOBJ)
 
 clean:
 	rm -f *.o *.relocs awk/*.relocs busybox/*.relocs
-	rm -f $(UTILSBIN) vi awk/awk awk/*.o adduser busybox/*.o ssh sshd scp bbcbasic lua python frotz wget
-	rm -rf wget-build ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
+	rm -f $(UTILSBIN) vi awk/awk awk/*.o adduser busybox/*.o ssh sshd scp bbcbasic lua python frotz play wget
+	rm -rf wget-build play-build ssh-build sshd-build scp-build bbcbasic-build lua-build python-build frotz-build
 
 cardcheck: fatimg.o
 fatimg.o: ../fatimg.c ../fatimg.h

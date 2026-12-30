@@ -182,6 +182,7 @@ compiled again for that.
 | `font` | change the text size |
 | `battery` | how full the battery is |
 | `lowbat` | warn when the battery is low, and switch off in time |
+| `play` | music: MP3 and WAV files, also over SSH |
 | `beep` | make a sound, or beep for each key |
 | `picokeys` | list the special keys |
 | `picoctl` | versions, the programs in flash, or restart as a USB drive |

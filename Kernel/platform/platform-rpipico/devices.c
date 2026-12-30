@@ -18,6 +18,7 @@
 #include "sysrq.h"
 #include "devnet.h"
 #include "devpty.h"
+#include "pcm.h"
 
 struct devsw dev_tab[] =  /* The device driver switch table */
 {
@@ -32,7 +33,7 @@ struct devsw dev_tab[] =  /* The device driver switch table */
   /* 3: /dev/lpr	Printer devices */
   {  no_open,     no_close,   no_rdwr,   no_rdwr,  no_ioctl  },
   /* 4: /dev/mem etc	System devices (one offs) */
-  {  no_open,      sys_close,    klog_sys_read, klog_sys_write, sys_ioctl  },
+  {  pcm_open,     pcm_close,    klog_sys_read, pcm_write, pcm_ioctl  },
   /* Pack to 7 with nxio if adding private devices and start at 8 */
 #if NUM_DEV_TTY_PTY
   {  no_open,      no_close,   no_rdwr,   no_rdwr,  no_ioctl  },

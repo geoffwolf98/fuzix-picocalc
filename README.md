@@ -199,6 +199,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `lowbat` | started by `/etc/rc`: a low beep at 20%, messages at 10%, and a clean shutdown at 5%, unless it is charging. Change the levels there |
 | `ls /sd`, `cp /sd/notes.txt .` | the SD card itself, with the files you put on it on a computer. Only for reading, and only for root: `man sd` |
 | `cardcheck` | look for damage on the SD card. It only reads |
+| `play` | play music from MP3 and WAV files: `play /sd/*.mp3` |
 | `beep on`, `beep off` | beep for each key, or not. `/etc/rc` has `beep on`. `beep` alone sounds once |
 | `vi`, `emacs`, `ed` | editors. `vi` is levee, for files up to 12 KB |
 | `top`, `file`, `dmesg`, `clear`, `reset`, `tset` | written for this version |
@@ -320,6 +321,9 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `frotz` is [Frotz](https://gitlab.com/DavidGriffith/frotz) by Stefan Jokisch, David
   Griffith and others, GNU General Public License 2 or later. See
   [its licence](Applications/frotz/COPYING).
+- `play` has the MP3 decoder [libmad](https://www.underbit.com/products/mad/) by Underbit
+  Technologies, GNU General Public License 2 or later. See
+  [its licence](Applications/play/mad/COPYING).
 - `lua` is [Lua](https://www.lua.org) by PUC-Rio. See
   [its licence](Applications/lua/LICENSE).
 - `python` is [MicroPython](https://github.com/micropython/micropython) by Damien P.

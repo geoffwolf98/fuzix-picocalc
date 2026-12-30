@@ -173,6 +173,10 @@ void switchout(void)
  */
 
 ptptr getproc_nextp = &ptab[0];
+#ifdef CONFIG_FIRST_PROC
+ptptr first_proc;
+volatile uint8_t first_turn;
+#endif
 
 #ifndef CONFIG_SINGLETASK
 
@@ -190,6 +194,12 @@ ptptr getproc(void)
 #endif
 #endif
 
+#ifdef CONFIG_FIRST_PROC
+	if (first_turn && first_proc && first_proc->p_status == P_READY) {
+		first_turn = 0;
+		return first_proc;
+	}
+#endif
 	haltafter = getproc_nextp;
 
 	for (;;) {

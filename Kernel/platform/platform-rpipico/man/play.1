@@ -1,0 +1,55 @@
+.TH PLAY 1 "PicoCalc" "FUZIX"
+.SH NAME
+play \- play music: MP3 and WAV
+.SH SYNOPSIS
+.B play
+[-v volume] file...
+.SH DESCRIPTION
+Plays the files one after the other, on the speaker of the PicoCalc or its headphones.
+It can be started over ssh too: the music is not sent over the network.
+.PP
+play "/sd/06. mirrorball.mp3"
+.br
+play /sd/music/*.mp3
+.br
+play a.mp3 </dev/null >/dev/null &
+.PP
+The last one goes on in the background. "killall play" ends it.
+.SH KEYS
+.TP
+space
+wait, and go on
+.TP
+n p
+the next one, and the one before. After three seconds p starts the same again
+.TP
+< >
+10 seconds back or on. The cursor keys left and right too
+.TP
++ -
+louder and softer. The cursor keys up and down too
+.TP
+q
+quit
+.SH OPTIONS
+.TP
+\-v volume
+in percent. 100 is as it was recorded. With more, up to 200, loud parts can sound bad
+.TP
+\-t
+say at the end how many times the music was not there in time
+.SH LIMITS
+One program at a time can play. MP3 at the highest quality needs about a quarter of the
+processor. While it plays all other programs have 32 KB less memory together.
+.PP
+WAV files have to be of 8 or 16 bits, with one or two channels and 8000 to 48000 samples
+a second.
+.SH FILES
+.TP
+/dev/audio
+takes samples of 16 bits, left and right, 44100 a second. /usr/include has no names for
+its settings: they are in pico_ioctl.h of the kernel
+.SH FROM
+The MP3 decoder is libmad by Underbit Technologies, GPL 2 or later.
+.SH SEE ALSO
+beep, bbcbasic, sd

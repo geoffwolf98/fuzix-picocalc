@@ -181,6 +181,21 @@ struct lcd_picture {
 	const uint16_t *rows;	/* for each row the first pixel to draw, and the one
 				 * after the last. NULL: all of them */
 };
+/* On /dev/audio, that plays what is written to it: samples of 16 bits, lowest byte first,
+ * left and right. One program at a time can have it open. PICOIOC_PCM_RATE is how many in
+ * a second, 8000 to 48000, with PCM_MONO for one channel. At first it is 44100, stereo.
+ * It can only be changed when all was played. When it is closed what is left is not
+ * played: PCM_DRAIN waits for the end */
+#define PICOIOC_PCM_RATE 0x0F46
+#define PCM_MONO 0x10000
+#define PICOIOC_PCM 0x0F47
+#define PCM_DRAIN 0
+#define PCM_FLUSH 1		/* forget what is left */
+#define PCM_PAUSE 2
+#define PCM_GO 3
+#define PCM_GAPS 4		/* returns how many times nothing was there in time */
+#define PCM_LEFT 5		/* returns how many bytes wait */
+
 /* On a tty: sounds as BBC BASIC has them. Channel 0 is noise, 1 to 3 are tones. Each has
  * a queue for 5 notes: with more than that it is EAGAIN */
 #define PICOIOC_SOUND 0x0F45

@@ -121,6 +121,11 @@ static ptptr swapvictim(ptptr p, int notself)
 
 	/* FIXME: with the punishment flag we ought to also consider that */
 	do {
+#ifdef CONFIG_FIRST_PROC
+		if (c == first_proc)
+			;	/* See below */
+		else
+#endif
 		if (c->p_page && c != udata.u_ptab) {	/* No point swapping someone in swap! */
 			/* We swapped it in but have not run it yet. Avoid thrashing */
 			if (c->p_flags & PFL_SWAPIN)
@@ -157,6 +162,11 @@ static ptptr swapvictim(ptptr p, int notself)
 	   again, failing that the one before us that was ready */
 	if (notself == 0)
 		return udata.u_ptab;
+#ifdef CONFIG_FIRST_PROC
+	/* Without this one there may be no room for what has to come in */
+	if (!r && first_proc && first_proc != udata.u_ptab && first_proc->p_page)
+		return first_proc;
+#endif
 	return r;
 #else
 	used(p);

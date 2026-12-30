@@ -13,12 +13,13 @@
 #include <kdata.h>
 #include "pico_ioctl.h"
 #include "beep.h"
+#include "pcm.h"
 
 /* Both are on the same PWM slice */
 #define AUDIO_PIN_L	26
 #define AUDIO_PIN_R	27
 #define SLICE		5
-#define STEPS		4096		/* in one turn of the PWM */
+#define STEPS		4096		/* in one turn of the PWM, without music */
 
 #define BEEP_HZ		1200
 #define BEEP_LEVEL	1500		/* about as loud as two of the notes */
@@ -47,11 +48,15 @@ static struct {
 } voice[5];
 static uint32_t shift = 1;		/* 15 bits, for the noise */
 static volatile uint8_t white;
+static volatile uint16_t steps = STEPS;	/* in one turn of the PWM now */
+static volatile uint16_t middle;	/* where silence is: 0 without music */
 
 /* In RAM, all that the second core runs in an interrupt is */
 static void __not_in_flash_func(sound_sample)(void)
 {
-	uint32_t i, was, sum = 0;
+	uint32_t i, was, sum = 0, top = steps - 1, l, r;
+	static int32_t left, right, left_over, right_over;
+	static uint8_t held;
 
 	pwm_hw->intr = 1 << SLICE;
 	for (i = 1; i < 5; i++) {
@@ -68,9 +73,61 @@ static void __not_in_flash_func(sound_sample)(void)
 	}
 	if (shift & 1)
 		sum += voice[NOISE].level;
-	if (sum > STEPS - 1)
-		sum = STEPS - 1;
-	pwm_hw->slice[SLICE].cc = sum << 16 | sum;
+	if (!middle && !pcm.on) {
+		if (sum > top)
+			sum = top;
+		pwm_hw->slice[SLICE].cc = sum << 16 | sum;
+		return;
+	}
+	/* Music goes both ways from the middle. That is reached slowly, or it clicks */
+	if (pcm.on && middle != pcm.half)
+		middle += middle < pcm.half ? 1 : -1;
+	else if (!pcm.on)
+		middle--;
+	else if (!pcm.run)
+		left = right = 0;
+	else if (++held >= pcm.hold) {
+		uint32_t rd = pcm.rd;
+
+		held = 0;
+		if (rd == pcm.wr) {
+			pcm.run = 0;
+			if (!pcm.drain)
+				pcm.gaps++;
+		} else {
+			const int16_t *s = (const int16_t *)(pcm.ring + rd % PCM_SIZE);
+
+			left = s[0];
+			right = pcm.mono ? left : s[1];
+			pcm.rd = rd + (pcm.mono ? 2 : 4);
+		}
+	}
+	if (!pcm.on)
+		left = right = 0;
+	/* What a step is too coarse for goes to the next sample: less noise */
+	left_over += left * pcm.half;
+	right_over += right * pcm.half;
+	l = middle + (left_over >> 15) + sum;
+	r = middle + (right_over >> 15) + sum;
+	left_over &= 0x7fff;
+	right_over &= 0x7fff;
+	if ((int32_t)l < 0)
+		l = 0;
+	if ((int32_t)r < 0)
+		r = 0;
+	if (l > top)
+		l = top;
+	if (r > top)
+		r = top;
+	pwm_hw->slice[SLICE].cc = r << 16 | l;
+}
+
+/* For a rate of samples */
+void sound_steps(uint32_t n)
+{
+	steps = n;
+	if (ready)
+		pwm_set_wrap(SLICE, n - 1);
 }
 
 /* On the second core, when it starts */
@@ -85,7 +142,7 @@ static void beep_setup(void)
 {
 	pwm_config c = pwm_get_default_config();
 
-	pwm_config_set_wrap(&c, STEPS - 1);
+	pwm_config_set_wrap(&c, steps - 1);
 	pwm_init(SLICE, &c, true);
 	pwm_set_both_levels(SLICE, 0, 0);
 	gpio_set_function(AUDIO_PIN_L, GPIO_FUNC_PWM);
@@ -97,7 +154,7 @@ static void beep_setup(void)
    can change */
 static uint32_t step_of(uint32_t hz64)
 {
-	uint32_t k = (1ull << 46) / clock_get_hz(clk_sys);
+	uint32_t k = ((uint64_t)steps << 34) / clock_get_hz(clk_sys);
 
 	return (uint64_t)hz64 * k >> 8;
 }
@@ -269,11 +326,20 @@ static void set_running(bool on)
 	busy = on;
 }
 
+void sound_on(void)
+{
+	irqflags_t irq = di();
+
+	if (!busy)
+		set_running(true);
+	irqrestore(irq);
+}
+
 static void __noinline sound_tick(void)
 {
 	struct channel *c, *d;
 	uint_fast8_t i, n, s;
-	bool any = ticks_left != 0, forever = false;
+	bool any = ticks_left != 0 || pcm.on || middle, forever = false;
 	static uint8_t second;
 
 	/* Notes that wait for each other start when there are enough of them */
@@ -443,6 +509,9 @@ void beep_tick(void)
 {
 	if (!busy)
 		return;
+	pcm_tick();
+	if (!pcm.on && !middle && steps != STEPS)
+		sound_steps(STEPS);
 	if (notes_left && ticks_left == 1) {
 		/* a silence, then the second note, higher */
 		notes_left--;

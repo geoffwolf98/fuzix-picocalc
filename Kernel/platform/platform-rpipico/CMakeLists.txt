@@ -53,6 +53,7 @@ add_executable(fuzix
 	protect.S
 	sysrq.c
 	beep.c
+	pcm.c
 	devflash.c
 	devsdspi.c
 	lcdspi.c

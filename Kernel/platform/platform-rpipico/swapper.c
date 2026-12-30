@@ -7,6 +7,7 @@
 #include "psram.h"
 #include "ramdisk.h"
 #include "trace.h"
+#include "pcm.h"
 
 #undef DEBUG
 
@@ -360,6 +361,47 @@ void pagemap_more(void)
     num_blocks = blocks;
     ramtop = PROGBASE + blocks*BLOCKSIZE;
     procmem = blocks * (BLOCKSIZE / 1024);
+}
+
+/* The last blocks of the memory, for the kernel. NULL if a program needs them, or if
+ * nothing can go out. The rest of the system then sees less memory. */
+uint8_t *pagemap_borrow(int blocks)
+{
+    int limit = num_blocks - blocks;
+
+    for (ptptr p=ptab; p<ptab_end; p++)
+        if (p->p_status != P_EMPTY && p->p_status != P_ZOMBIE && get_proc_size_blocks(p) > limit)
+            return NULL;
+    for (int i=limit; i<num_blocks; i++)
+    {
+        while (allocation_map[i].slot != 0xff)
+        {
+            int to = 0;
+            while (to < limit && allocation_map[to].slot != 0xff)
+                to++;
+            if (to < limit)
+            {
+                memcpy((void*)PROGBASE + to*BLOCKSIZE, (void*)PROGBASE + i*BLOCKSIZE, BLOCKSIZE);
+                allocation_map[to] = allocation_map[i];
+                allocation_map[i].slot = allocation_map[i].block = 0xff;
+            }
+            else if (!swapneeded(udata.u_ptab, true))
+                return NULL;
+        }
+    }
+    num_blocks = limit;
+    ramtop = PROGBASE + limit*BLOCKSIZE;
+    procmem = limit * (BLOCKSIZE / 1024);
+    return (uint8_t*)PROGBASE + limit*BLOCKSIZE;
+}
+
+void pagemap_return(int blocks)
+{
+    for (int i=num_blocks; i<num_blocks + blocks; i++)
+        allocation_map[i].slot = allocation_map[i].block = 0xff;
+    num_blocks += blocks;
+    ramtop = PROGBASE + num_blocks*BLOCKSIZE;
+    procmem = num_blocks * (BLOCKSIZE / 1024);
 }
 
 void contextswitch(ptptr p)

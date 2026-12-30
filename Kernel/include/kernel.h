@@ -1245,6 +1245,10 @@ extern void ei(void);
 #endif
 
 /* Will need a uptr_t eventually */
+#ifdef CONFIG_FIRST_PROC
+extern ptptr first_proc;	     /* swapped out only if there is no other */
+extern volatile uint8_t first_turn;  /* and it is the next to run, once */
+#endif
 extern uaddr_t ramtop;	     /* Note: ramtop must be in common in some cases */
 extern void invalidate_cache(uint16_t page);
 extern void flush_cache(ptptr p);

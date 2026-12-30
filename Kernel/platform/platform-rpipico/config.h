@@ -94,6 +94,9 @@
 #define plt_time_us(t) do { uint64_t us = time_us_64(); (t)->low = us; (t)->high = us >> 32; } while (0)
 extern unsigned long long time_us_64(void);
 
+/* A program can be first in line, and the last to be swapped out: see pcm.c */
+#define CONFIG_FIRST_PROC
+
 /* Program layout */
 
 #define UDATA_BLKS  3

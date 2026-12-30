@@ -1,0 +1,9 @@
+play for FUZIX
+
+play.c      our own: files, keys and volume
+mad/        libmad 0.15.1b by Underbit Technologies, without changes: the decoder for MP3,
+            in whole numbers only. From the source package of Debian. GNU General Public
+            License 2 or later, see mad/COPYING and mad/COPYRIGHT
+build.sh    build.sh FOLDER makes FOLDER/play
+
+play.c is under the same licence.
