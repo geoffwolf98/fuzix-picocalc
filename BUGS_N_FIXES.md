@@ -63,6 +63,7 @@ computer, as its numbers have 32 bits or as it is fast.
 | Programs failed with error 23 with a few ssh logins | Too few places for open files. 192 now, the last 12 for root, and dmesg says so. | ours | 1.4 | `83fca707f` |
 | Killed programs left a count of waiting programs behind | The code of the network clears it now. | ours | 1.1 | `d7d7fafcb` |
 | In /sd the end of long names was missing, and of files that begin the same only the first could be opened | Names were cut after 30 letters. Now the middle is left out. | FUZIX for the PicoCalc | 1.12 | `f9a8a2875` |
+| The clock lost time under heavy load, up to 4 minutes in an hour | Each timer tick was set from when the last one had been dealt with, and ticks that came too late were lost. Now they have a fixed schedule, and late ones are made up for. | FUZIX | 1.12 | `972ae6b56` |
 
 ## C library
 
