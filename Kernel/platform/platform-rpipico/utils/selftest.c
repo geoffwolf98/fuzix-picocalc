@@ -169,7 +169,8 @@ static const struct check commands[] = {
 	{"touch -d @86400 o1; touch -r o1 o2; ls -l o2 | cut -c43-51; rm o1 o2", "Jan  2 00\n"},
 	{"cp c1 o1; cp c2 o2; mv -n o1 o2; cat o2; rm -v o1 o2", "b\nc\nremoved 'o1'\nremoved 'o2'\n"},
 	{"date +%Y | tr 0-9 n", "nnnn\n"},
-	{"time sleep 1 2>&1 | grep -c 'real *1\\.'", "1\n"},
+	/* More than 1 when others calculate */
+	{"time sleep 1 2>&1 | grep -c 'real *[1-9]\\.'", "1\n"},
 	{"a=`date +%s`; x=`timeout 9 echo hi`; b=`date +%s`; echo $x; expr $b - $a '<' 4", "hi\n1\n"},
 	{"dd if=/dev/zero of=o1 bs=512 count=3 2>/dev/null; ls -sh o1; du -h o1 | tr '\\t' ' '; rm o1", " 1.5K o1\n1.5K o1\n"},
 	{"head -2 f", "one old old\ntwo text\n"},
@@ -1299,8 +1300,9 @@ static unsigned long memory_end(int null)
    one of them stops here, with a panic */
 static void bad_addresses(void)
 {
-	/* _exit, sync, _fork, _pause, _alarm, kill, uadmin */
-	static const char left_out[] = "\001\014\041\046\047\050\072";
+	/* _exit, sync, _fork, _pause, _alarm, kill, uadmin. And sched_yield: it has
+	   no addresses, and lets each program that calculates run for half a second */
+	static const char left_out[] = "\001\014\041\046\047\050\072\077";
 	unsigned long bad[10], end, v;
 	int null = open("/dev/null", O_RDWR), zero = open("/dev/zero", O_RDONLY);
 	int i, n, st, ok, own;
