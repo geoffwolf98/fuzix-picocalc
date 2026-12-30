@@ -43,7 +43,9 @@ struct devsw dev_tab[] =  /* The device driver switch table */
 #endif
 };
 
-static absolute_time_t now;
+/* When the next tick is due */
+static uint64_t due;
+#define TICK_US		(1000000 / TICKSPERSEC)
 
 bool validdev(uint16_t dev)
 {
@@ -61,21 +63,28 @@ static void timer_tick_cb(unsigned alarm)
     udata.u_ininterrupt = 1;
 
     absolute_time_t next;
+    uint64_t now = time_us_64();
     sysrq_count();
-    update_us_since_boot(&next, to_us_since_boot(now) + (1000000 / TICKSPERSEC));
 
     tty_interrupt();
     sysrq_tick();
 #ifdef CONFIG_WIFI
     devnet_tick();
 #endif
-    timer_interrupt();
 
-    if (hardware_alarm_set_target(0, next))
-    {
-        update_us_since_boot(&next, time_us_64() + (1000000 / TICKSPERSEC));
-        hardware_alarm_set_target(0, next);
-    }
+    /* Each tick is due 5 ms after the one before, however late that came, and those
+       that could not come while the interrupts were off are made up for: the clock
+       counts them. After a very long stop only the last 10 seconds. */
+    if (now > due + 10000000)
+        due = now - 10000000;
+    do {
+        while (due <= now) {
+            timer_interrupt();
+            due += TICK_US;
+        }
+        update_us_since_boot(&next, due);
+        now = due;
+    } while (hardware_alarm_set_target(0, next));
 
     udata.u_ininterrupt = 0;
     preempt_tick();
@@ -111,7 +120,7 @@ void device_init(void)
 #endif
     sysrq_init();
     hardware_alarm_claim(0);
-    update_us_since_boot(&now, time_us_64());
+    due = time_us_64();
     hardware_alarm_set_callback(0, timer_tick_cb);
     hardware_alarm_force_irq(0);
 
