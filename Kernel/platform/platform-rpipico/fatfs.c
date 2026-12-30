@@ -102,13 +102,16 @@ static void short_name(const uint8_t *e, char *name)
 
 /* The long name is in the entries before the short one, its first part nearest, with
    a checksum of the short one. Returns 0 if there is none: another system can have
-   changed the short one and left the rest. */
+   changed the short one and left the rest. If it is too long the end stays, as that
+   tells what kind of file it is, and which one of many that begin the same. */
 static int long_name(struct fatfs *fs, struct fatfs_pos *pos, uint32_t first,
-		     uint32_t slot, uint8_t sum, char *name)
+		     uint32_t slot, uint8_t sum, struct fatfs_node *f)
 {
 	static const uint8_t at[13] = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
 	const uint8_t *p;
 	int part, i, n = 0, ended = 0;
+	char tail[FATFS_TAIL], *name = f->name;
+	uint32_t last = 0;
 	uint16_t c;
 
 	for (part = 1; part <= 20 && slot; part++) {
@@ -120,11 +123,24 @@ static int long_name(struct fatfs *fs, struct fatfs_pos *pos, uint32_t first,
 			c = get16(p + at[i]);
 			if (!c)
 				ended = 1;
-			else if (n < FATFS_NAME)
-				name[n++] = letter(c);
+			else {
+				if (n < FATFS_NAME)
+					name[n] = letter(c);
+				tail[n++ % FATFS_TAIL] = letter(c);
+				last = last << 8 | (uint8_t)lower(letter(c));
+				if (last == ('c' << 24 | 'o' << 16 | 'n' << 8 | 'f'))
+					f->conf = 1;
+			}
 		}
 		if (p[0] & 0x40) {
-			name[n] = 0;
+			if (n > FATFS_NAME) {
+				name += FATFS_NAME - FATFS_TAIL;
+				name[-1] = '~';
+				for (i = 0; i < FATFS_TAIL; i++)
+					name[i] = tail[(n + i) % FATFS_TAIL];
+				name[FATFS_TAIL] = 0;
+			} else
+				name[n] = 0;
 			return n;
 		}
 	}
@@ -162,6 +178,7 @@ int fatfs_entry(struct fatfs *fs, struct fatfs_pos *pos, uint32_t first,
 		return FATFS_EMPTY;
 	memcpy(e, p, ENTRY);
 	n->is_dir = !!(e[11] & ATTR_DIR);
+	n->conf = 0;
 	n->first = ((uint32_t)get16(e + 20) << 16 | get16(e + 26)) & 0x0FFFFFFFUL;
 	n->size = get16(e + 28) | (uint32_t)get16(e + 30) << 16;
 	if (n->size > FATFS_BIGGEST)
@@ -177,7 +194,7 @@ int fatfs_entry(struct fatfs *fs, struct fatfs_pos *pos, uint32_t first,
 	} else {
 		for (i = 0; i < 11; i++)
 			sum = (sum << 7 | sum >> 1) + e[i];
-		if (!long_name(fs, pos, first, slot, sum, n->name))
+		if (!long_name(fs, pos, first, slot, sum, n))
 			short_name(e, n->name);
 		if (n->name[0] == '.' && (!n->name[1] || (n->name[1] == '.' && !n->name[2])))
 			n->name[0] = '_';
@@ -229,6 +246,8 @@ int fatfs_private(const struct fatfs_node *n)
 
 	if (n->is_dir)
 		return same(p, "FUZIX");
+	if (n->conf)
+		return 1;
 	for (; *p; p++)
 		if (lower(p[0]) == 'c' && lower(p[1]) == 'o' && lower(p[2]) == 'n' && lower(p[3]) == 'f')
 			return 1;

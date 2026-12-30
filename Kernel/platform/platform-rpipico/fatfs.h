@@ -10,7 +10,8 @@
 #include <stdint.h>
 #include "fatimg.h"
 
-#define FATFS_NAME	30	/* a FUZIX name: what is longer is cut */
+#define FATFS_NAME	30	/* a FUZIX name. Of longer ones the middle is left out */
+#define FATFS_TAIL	15	/* and so much of the end stays, after a ~ */
 #define FATFS_BIGGEST	0x7FFFFFFFUL	/* lseek() goes no further */
 
 struct fatfs {
@@ -33,6 +34,7 @@ struct fatfs_node {
 	uint32_t time;		/* seconds since 1970 */
 	uint8_t is_dir;
 	char name[FATFS_NAME + 1];
+	uint8_t conf;		/* that is in its full name, see fatfs_private() */
 };
 
 enum { FATFS_OK, FATFS_EMPTY, FATFS_END, FATFS_EIO };

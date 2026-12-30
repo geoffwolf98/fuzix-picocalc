@@ -13,7 +13,9 @@ You can only read them: FUZIX never writes there, so that nothing can damage the
 card. To change a file, copy it to your own folder first. To get files off the
 PicoCalc use scp, sftp or ftpd.
 .PP
-Names are cut after 30 letters, and letters that are not plain ASCII show as _.
+Of names with more than 30 letters the middle is left out, with a ~ in its place:
+"Some Artist - 05. a rather long title.mp3" is "Some Artist - ~ long title.mp3".
+Letters that are not plain ASCII show as _.
 Capitals and small letters are the same when you type a name. No program can be
 started from there. Only the first FAT32 partition is used.
 .SH WHO CAN READ IT
