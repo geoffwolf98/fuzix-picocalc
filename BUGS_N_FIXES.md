@@ -53,7 +53,7 @@ computer, as its numbers have 32 bits or as it is fast.
 
 | What went wrong | Why, and the fix | Where from | Fixed in | Commit |
 |---|---|---|---|---|
-| The clock lost time under heavy load, up to 4 minutes in an hour | Each timer tick was set from when the last one had been dealt with, and ticks that came too late were lost. Now they have a fixed schedule, and late ones are made up for. | FUZIX | 1.12 | `972ae6b56` |
+| The clock lost time under heavy load, up to 4 minutes in an hour | Each timer tick was set from when the last one had been dealt with, and ticks that came too late were lost. Now they have a fixed schedule, and late ones are made up for. | FUZIX | 1.12 | `8c93273fb` |
 | kill and killall did not end a program that slept | The loop over the signals left out 15 (SIGTERM) and 31. | FUZIX | 1.3 | `53ef2cb99` |
 | kill() found groups that had ended | It also looked at empty places in the process table. | FUZIX | 1.9 | `d57d0f047` |
 | A system call that does not exist gave the result of the last one; F_SETFD 0 cleared the flags of other files; F_DUPFD returned 0 | Each put right. | FUZIX | 1.1 | `acd2c4d56` |
@@ -63,7 +63,7 @@ computer, as its numbers have 32 bits or as it is fast.
 | pause() and sleep() ended at a signal that nobody catches; access() allowed writing on a read only disk | Both put right. | FUZIX | 1.10 | `7a61996fe` |
 | Programs failed with error 23 with a few ssh logins | Too few places for open files. 192 now, the last 12 for root, and dmesg says so. | ours | 1.4 | `83fca707f` |
 | Killed programs left a count of waiting programs behind | The code of the network clears it now. | ours | 1.1 | `d7d7fafcb` |
-| In /sd the end of long names was missing, and of files that begin the same only the first could be opened | Names were cut after 30 letters. Now the middle is left out. | FUZIX for the PicoCalc | 1.12 | `f9a8a2875` |
+| In /sd the end of long names was missing, and of files that begin the same only the first could be opened | Names were cut after 30 letters. Now the middle is left out. | FUZIX for the PicoCalc | 1.12 | `197314b38` |
 
 ## C library
 
