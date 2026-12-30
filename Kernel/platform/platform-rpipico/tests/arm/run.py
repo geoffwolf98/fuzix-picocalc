@@ -130,7 +130,7 @@ def main():
     if tty:
         del sys.argv[1]
     if len(sys.argv) > 1:
-        o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read(), tty=tty)
+        o, code, left = run(sys.argv[1], sys.argv[2:], b"" if sys.stdin.isatty() else sys.stdin.buffer.read(), tty=2 if os.environ.get("RUN_SSH") else tty)
         sys.stdout.buffer.write(o)
         print("[%s, %d of the %d bytes of stack never used]" % (code, left, flashprogs.stack(sys.argv[1]) or 4096), file=sys.stderr)
         return code != 0

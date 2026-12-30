@@ -11,7 +11,8 @@ before g_show(), which sends what has changed: all of it takes a tenth of a seco
 small changes much less.
 .TP
 g_open(w, h)
-start. Returns \-1 if this is not the screen of the PicoCalc
+start. Over ssh it is the display of the PicoCalc too, for root. Returns \-1 if there is
+no such screen, or no memory
 .TP
 g_show()
 show what was drawn. Call it now and then also when nothing was: after Ctrl+F1 or

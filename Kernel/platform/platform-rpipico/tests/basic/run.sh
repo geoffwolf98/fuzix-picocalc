@@ -24,7 +24,11 @@ F=; [ "$1" = --flash ] && F=$1
 	RUN_TERM=vt52 python3 $HERE/../arm/run.py $F --tty $B < keys4 | python3 -I screen.py | uniq
 	echo "--- sound"
 	python3 $HERE/../arm/run.py --big $F --tty $B -quit sound.bas < /dev/null
-	echo; echo "--- modes"	# in and out of graphics: only what is typed for text may be seen here
+	echo
+	echo "--- over ssh"	# the picture is on the PicoCalc, and the text in both
+	RUN_SSH=1 python3 $HERE/../arm/run.py --big --flash --tty $B < keys5 | python3 -I screen.py | uniq
+	cksum screen.ppm; [ -z "$KEEP" ] || mv screen.ppm "$KEEP/ssh.ppm"
+	echo "--- modes"	# in and out of graphics: only what is typed for text may be seen here
 	python3 $HERE/../arm/run.py --big --flash --tty $B < modes | grep -a "^text\|^picture\|^last"
 	cksum screen.ppm
 	for i in keys1 keys2 keys3; do

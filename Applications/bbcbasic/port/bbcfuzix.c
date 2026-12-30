@@ -380,7 +380,7 @@ void getcsr(int *px, int *py)
 
 // SOUND Channel,Amplitude,Pitch,Duration
 // Chan is &HSFC: hold, how many others to start with, flush, and which of the four.
-// Only on the PicoCalc itself: elsewhere the call fails and there is no sound.
+// It comes from the PicoCalc, over ssh too. Without a terminal the call fails: no sound.
 void sound (short chan, signed char ampl, unsigned char pitch, unsigned char duration)
 {
 	struct sound s = { SOUND_NOTE, { chan & 3, ampl, pitch, duration,

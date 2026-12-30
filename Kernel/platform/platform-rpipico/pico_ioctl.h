@@ -165,8 +165,10 @@ struct wifi_status {
 /* On a tty: show a picture that the program keeps, in place of the text. With a NULL
  * the text comes back, as it does when anything is written to the screen. The answer
  * is 1 if the other screen is on show: SIGWINCH comes when it is this one again, and
- * then all of it has to be drawn. It is 2 if there was text before: the display was
- * made black first. The display is 320 by 320, black around the picture */
+ * then all of it has to be drawn. It is 2 if the display was made black since the last
+ * time, as there was text or the other screen: a program on another terminal finds
+ * that out with an empty picture, as it gets no signal. The display is 320 by 320,
+ * black around the picture */
 #define PICOIOC_DRAW 0x0F44
 struct lcd_picture {
 	uint16_t x, y;		/* where on the display its left top corner is */

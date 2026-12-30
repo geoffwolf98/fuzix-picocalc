@@ -62,8 +62,9 @@ int main(int argc,char**argv){lcd_init();memset(fb,0,sizeof fb);top=0;static con
    if(memcmp(want,fb,sizeof want)){chk("picture",0);break;}} chk("picture on show",!r&&top==0);
   AGAIN=0;lcd_show(2);chk("text on the other screen",!same()&&!AGAIN);chk("not on show",lcd_draw(1,&p)==1&&!same());for(char*s="hello";*s;s++)lcd_putc(2,*s);
   lcd_show(1);int bad=0;for(int y=0;y<320;y++)for(int x=0;x<320;x++)bad+=fb[y][x];chk("back again",AGAIN==1&&!bad);
+  {uint16_t none[200];memset(none,0,sizeof none);p.rows=none;chk("told that it is black",lcd_draw(1,&p)==2&&lcd_draw(1,&p)==0);}
   struct lcd_picture q={0,0,319,320,160,4,0,px4,pal,0};for(int i=0;i<sizeof px4;i++)px4[i]=rand();lcd_draw(1,&q);
   for(int y=0;y<320;y++)for(int x=0;x<320;x++)bad+=fb[y][x]!=(x<319&&(x&1?px4[y*160+x/2]&15:px4[y*160+x/2]>>4)!=0);chk("4 bits",!bad);
-  put("more");chk("text ends it",at(scr->term_row,0,"more")&&!same()&&!scr->picture);lcd_draw(1,&q);lcd_draw(1,0);chk("ended",!scr->picture&&!same());
+  put("more");chk("text ends it",at(scr->term_row,0,"more")&&!same()&&!scr->picture);lcd_draw(1,&q);chk("which one",lcd_draw(1,0)==0&&lcd_draw(2,0)==1);chk("ended",!scr->picture&&!same());
   lcd_show(2);lcd_draw(1,&q);lcd_putc(1,'x');scr=shown;chk("ended while hidden",!same());lcd_show(1);chk("and back",AGAIN==1&&!same());}
  chk("bad size refused",lcd_set_columns(1,41)==-1&&TERM_COLS==40); printf("%d failures\n",fails);return fails;}

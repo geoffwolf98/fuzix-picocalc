@@ -218,6 +218,8 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
     /* Also for who is there over the network */
     if (request == PICOIOC_BEEP)
         return beep_ioctl((int)data);
+    if (request == PICOIOC_SOUND)
+        return sound_ioctl((const uint8_t *)data);
     if (request == PICOIOC_BATTERY)
     {
         int r = 0;
@@ -239,8 +241,6 @@ int plt_tty_ioctl(uint_fast8_t minor, uarg_t request, char *data)
     {
         if (request == VTSIZE)
             return lcd_text_size(ttymap[m].tty);
-        if (request == PICOIOC_SOUND)
-            return sound_ioctl((const uint8_t *)data);
         if (request == PICOIOC_DRAW)
             return draw_ioctl(ttymap[m].tty, (const uint8_t *)data);
         if (request == PICOIOC_SDSPEED)

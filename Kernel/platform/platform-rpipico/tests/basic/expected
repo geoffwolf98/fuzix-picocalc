@@ -108,6 +108,26 @@ cursor 24 0 other codes ['\x1b[0m', '\x1b[?25h', '\x1b[?25l']
 [0
 {01 01 f1 35 14 00 }{01 00 f6 04 01 00 }{01 01 01 ff ff 01 }{01 03 03 64 05 08 }{01 02 00 00 09 02 }{02 01 81 04 fc 04 0a 14 0a 7e 00 00 f6 7e 64 }{01 02 ff 04 02 00 }[H[J{01 02 fe 08 02 00 }{01 02 fd 0c 02 00 }{01 02 fc 10 02 00 }{01 02 fb 14 02 00 }{01 02 fa 18 02 00 }{03 00 }{03 03 }{00 }         55
 [0m
+--- over ssh
+[99
+|BBC BASIC for FUZIX Console v0.51
+|(C) Copyright R. T. Russell, 2026
+|>MODE 1
+|>PRINT "both"
+|both
+|>GCOL 0,1:CIRCLE FILL 640,400,200
+|>PRINT "abc"
+|abc
+|>PRINT POS;VPOS
+|         06
+|>VDU 5:MOVE 640,900:PRINT "only here":VD
+|U 4
+|>VDU 5:MOVE 640,900:PRINT "only here":VD
+|U 4:PRINT 1
+|         1
+|>
+cursor 15 1 other codes []
+1862037222 307215 screen.ppm
 --- modes
 [99
 text 0

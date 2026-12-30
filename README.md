@@ -219,7 +219,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `cc hello.c -o hello` | a C compiler, with the headers and library of FUZIX. `man cc` says what it does not know. For curses add `-lcurses -ltermcap` |
 | `python` | MicroPython 1.29 |
 | `lua` | Lua 5.4 |
-| `bbcbasic` | BBC BASIC, with graphics and sound on the PicoCalc itself |
+| `bbcbasic` | BBC BASIC, with graphics and sound on the PicoCalc, also when you type over SSH (pictures then only as root) |
 
 ### Network
 
