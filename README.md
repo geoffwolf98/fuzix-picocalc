@@ -304,6 +304,11 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   Wez Furlong in [wez/FUZIX](https://github.com/wez/FUZIX), which this is based
   on.
 
+- Wi-Fi in the kernel is the [driver of the CYW43439](https://github.com/georgerobotics/cyw43-driver)
+  by George Robotics, which has a licence of its own for Raspberry Pi hardware, with
+  [lwIP](https://savannah.nongnu.org/projects/lwip/) by Adam Dunkels and others, BSD
+  licence. USB is [TinyUSB](https://github.com/hathach/tinyusb) by Ha Thach, MIT licence.
+  Their licences are in the zip of each release.
 - `ssh` and `sshd` are [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html)
   by Matt Johnston and others, with LibTomCrypt and LibTomMath by Tom St Denis and
   others. See [its licence](Applications/ssh/LICENSE).
