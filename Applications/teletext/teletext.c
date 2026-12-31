@@ -34,7 +34,7 @@
 #define OLD_PAGE (10 * 60)		/* look for a newer one after so many seconds */
 #define OLD_INDEX (60 * 60)
 #define MAXFILE 160000L
-#define COLLECT 2500000L			/* bytes to collect at most, /tmp is for all */
+#define COLLECT 2000000L			/* bytes to collect at most, /tmp is for all */
 
 /* On GitHub as owner/name or owner/name:folder, or an https: folder of a Subversion server.
  * set: the letters, as in national[], or -1 for what the page says. No name: a heading */
@@ -147,6 +147,7 @@ static char bg_file[80];
 static int letters, forced = -1;	/* the national letters of this page */
 static int nos, near[2];		/* the Dutch one: no list, a page names its neighbours */
 static int quiet, quiet_error;		/* this is the copy of us that collects for it */
+static int me;				/* our process: others can run at the same time */
 static int helping;			/* the help is on show */
 static int picked;			/* the bar on the list of services */
 static int pending;			/* p or h came while this page was looked for */
@@ -166,6 +167,176 @@ static struct termios before;
 static volatile char stop;
 
 /* ---- the picture ---- */
+
+/* ---- a terminal in place of the picture: 40 by 27, UTF-8 ---- */
+
+struct on_terminal {
+	unsigned short code;		/* Unicode, or MOSAIC and the six blocks */
+	unsigned char colours, flash;
+};
+#define MOSAIC 0xE000
+#define T_ROWS 27
+static struct on_terminal *term, *was;	/* NULL: we draw a picture */
+static volatile char term_all;
+
+static void t_put(int x, int y, int code, int fg, int bg, int flash)
+{
+	struct on_terminal *t = term + y * 40 + x;
+
+	if (x < 0 || x > 39)
+		return;
+	t->code = code;
+	t->colours = fg << 4 | bg;
+	t->flash = flash;
+}
+
+static void t_text(int x, int y, const char *s, int fg, int bg)
+{
+	for (; *s; s++)
+		t_put(x++, y, *s, fg, bg, 0);
+}
+
+static void t_bar(int x, int y, int n)
+{
+	for (; n > 0; n--, x++)
+		term[y * 40 + x].colours = 0 << 4 | 7;
+}
+
+static int t_letter(int c)
+{
+	static const char spots[] = "#$@[\\]^_`{|}~";
+	const char *spot = strchr(spots, c);
+
+	return c == 127 ? 0x25A0 : spot ? national_code[letters][spot - spots] : c;
+}
+
+/* part: -1, or the upper or lower half of a high one */
+static int t_mosaic(int c, int part)
+{
+	int a = c & 3, b = c >> 2 & 3, d = (c >> 4 & 1) | (c >> 5 & 2);
+
+	if (part == 0)
+		d = b, b = a;
+	else if (part == 1)
+		a = b, b = d;
+	return MOSAIC + (a | b << 2 | d << 4);
+}
+
+static int utf8(char *p, long c)
+{
+	if (c >= MOSAIC && c < MOSAIC + 64) {
+		c -= MOSAIC;
+		c = c == 0 ? 32 : c == 63 ? 0x2588 : c == 21 ? 0x258C : c == 42 ? 0x2590
+			: 0x1FB00 + c - 1 - (c > 21) - (c > 42);
+	}
+	if (c < 0x80) {
+		p[0] = c;
+		return 1;
+	}
+	if (c < 0x800) {
+		p[0] = 0xC0 | c >> 6;
+		p[1] = 0x80 | (c & 63);
+		return 2;
+	}
+	if (c < 0x10000L) {
+		p[0] = 0xE0 | c >> 12;
+		p[1] = 0x80 | (c >> 6 & 63);
+		p[2] = 0x80 | (c & 63);
+		return 3;
+	}
+	p[0] = 0xF0 | c >> 18;
+	p[1] = 0x80 | (c >> 12 & 63);
+	p[2] = 0x80 | (c >> 6 & 63);
+	p[3] = 0x80 | (c & 63);
+	return 4;
+}
+
+static void t_write(const char *b, int n)
+{
+	int k;
+
+	while (n > 0) {
+		k = write(1, b, n);
+		if (k < 0 && errno != EINTR)
+			return;
+		if (k > 0) {
+			b += k;
+			n -= k;
+		}
+	}
+}
+
+/* Only what has changed goes out */
+static void t_show(void)
+{
+	static const unsigned char colour[8] = {16, 196, 46, 226, 21, 201, 51, 231};
+	char b[600];
+	int i, n = 0, at = -1, look = -1, now, all = term_all;
+
+	if (all) {
+		term_all = 0;
+		n = sprintf(b, "\033[0m\033[2J");
+	}
+	for (i = 0; i < T_ROWS * 40; i++) {
+		if (!all && !memcmp(term + i, was + i, sizeof(*term)))
+			continue;
+		if (n > 500) {
+			t_write(b, n);
+			n = 0;
+		}
+		if (at != i || i % 40 == 0)
+			n += sprintf(b + n, "\033[%d;%dH", i / 40 + 1, i % 40 + 1);
+		now = term[i].colours << 1 | term[i].flash;
+		if (now != look) {
+			n += sprintf(b + n, "\033[0;%s38;5;%d;48;5;%dm", term[i].flash ? "5;" : "",
+				colour[term[i].colours >> 4 & 7], colour[term[i].colours & 7]);
+			look = now;
+		}
+		n += utf8(b + n, term[i].code);
+		was[i] = term[i];
+		at = i + 1;
+	}
+	if (n)
+		t_write(b, n);
+}
+
+static void on_size(int s)
+{
+	term_all = 1;
+	signal(SIGWINCH, on_size);
+}
+
+static int t_open(void)
+{
+	struct winsize w;
+	int i;
+
+	if (ioctl(1, TIOCGWINSZ, &w) == 0 && w.ws_row && (w.ws_row < T_ROWS || w.ws_col < 40)) {
+		fprintf(stderr, "teletext: the window is %d by %d, and has to be at least 40 by %d\n",
+			w.ws_col, w.ws_row, T_ROWS);
+		return -1;
+	}
+	term = malloc(2 * T_ROWS * 40 * sizeof(*term));
+	if (!term) {
+		fputs("teletext: out of memory\n", stderr);
+		return -1;
+	}
+	was = term + T_ROWS * 40;
+	for (i = 0; i < T_ROWS * 40; i++)
+		t_put(i % 40, i / 40, ' ', 7, 0, 0);
+	term_all = 1;
+	signal(SIGWINCH, on_size);
+	t_write("\033[?1049h\033[?25l", 14);
+	return 0;
+}
+
+static void show(void)
+{
+	if (term)
+		t_show();
+	else
+		g_show();
+}
 
 static void mosaic(int x, int y, int h, int code, int separate, int part)
 {
@@ -216,7 +387,7 @@ static int draw_row(int y, int low)
 {
 	const unsigned char *s = cell[low ? y - 1 : y];
 	int x, c, fg = 7, bg = 0, graph = 0, separate = 0, flash = 0, high = 0, hidden = 0, held = 0;
-	int last = 32, lastsep = 0, any = 0, show, sep, n, part;
+	int last = 32, lastsep = 0, any = 0, glyph, sep, n, part;
 
 	flashes[y] = 0;
 	for (x = 0; x < 40; x++) {
@@ -232,30 +403,42 @@ static int draw_row(int y, int low)
 		case 0x1D: bg = fg; break;
 		case 0x1E: held = 1; break;
 		}
-		show = c;
+		glyph = c;
 		sep = separate;
 		if (c < 32) {
-			show = 32;
+			glyph = 32;
 			if (held && graph) {
-				show = last;
+				glyph = last;
 				sep = lastsep;
 			}
 		} else if (graph && (c & 0x20)) {
 			last = c;
 			lastsep = separate;
 		}
+		if (term) {
+			n = 32;
+			if (glyph != 32 && !(hidden && !reveal) && !(low && !high)) {
+				if (graph && (glyph & 0x20))
+					n = t_mosaic(glyph, high ? low : -1);
+				else if (!low)		/* a terminal has no high letters */
+					n = t_letter(glyph);
+			}
+			t_put(x, y, n, fg, bg, flash && n != 32);
+			goto after;
+		}
 		g_colour(bg);
 		g_fillbox(x * CW, y * CH, CW, CH);
 		if (flash)
 			flashes[y] = 1;
-		if (show != 32 && !(hidden && !reveal) && !(flash && flash_off) && !(low && !high)) {
+		if (glyph != 32 && !(hidden && !reveal) && !(flash && flash_off) && !(low && !high)) {
 			part = high ? low : -1;
 			g_colour(fg);
-			if (graph && (show & 0x20))
-				mosaic(x * CW, y * CH, high ? 2 : 1, show, sep, part);
+			if (graph && (glyph & 0x20))
+				mosaic(x * CW, y * CH, high ? 2 : 1, glyph, sep, part);
 			else
-				letter(x * CW, y * CH, show, part);
+				letter(x * CW, y * CH, glyph, part);
 		}
+	after:
 		/* And these from the next one on */
 		if (c < 8 || (c >= 0x10 && c < 0x18)) {
 			if ((c >= 0x10) != graph)
@@ -296,6 +479,21 @@ static void icon(void)
 		up = f >= 0 && ioctl(f, PICOIOC_WIFI_STATUS, &w) != -1 && w.state == WIFI_UP;
 	}
 	level = !up ? 0 : w.signal >= -60 ? 4 : w.signal >= -70 ? 3 : w.signal >= -78 ? 2 : 1;
+	if (term) {
+		static const unsigned short block[4] = {0x2582, 0x2584, 0x2586, 0x2588};
+
+		t_text(31, 26, "         ", 7, 0);
+		if (fetching || bg_pid > 0)
+			t_put(31, 26, 0x2193, 2, 0, 0);
+		for (i = 0; i < 4; i++)
+			t_put(32 + i, 26, block[i], i >= level ? 4 : level > 2 ? 2 : level == 2 ? 3 : 1, 0, 0);
+		if (up)
+			snprintf(s, sizeof(s), "%d", (int)w.signal);
+		else
+			strcpy(s, "off");
+		t_text(37, 26, s, up ? 7 : 1, 0);
+		return;
+	}
 	g_colour(0);
 	g_fillbox(256, 310, 64, 10);
 	for (i = 0; i < 4; i++) {
@@ -355,6 +553,10 @@ static void keys(const char *s)
 		if (inverse)
 			s++;
 		c[0] = *s;
+		if (term) {
+			t_text(x / 8, 26, c, inverse ? 0 : 6, inverse ? 6 : 0);
+			continue;
+		}
 		g_colour(6);
 		if (inverse) {
 			g_fillbox(x, 309, 8, 10);
@@ -369,13 +571,24 @@ static void status(void)
 {
 	char s[48];
 
-	g_colour(0);
-	g_fillbox(0, ROWS * CH, 320, 320 - ROWS * CH);
-	g_colour(6);
-	keys(helping ? "any key: back" : numbers ? "Arrows Enter ~Help ~Pages:back ~Quit" : listing ? "Arrows Enter ~Help ~Quit"
+	if (term) {
+		memset(s, ' ', 40);
+		s[40] = 0;
+		t_text(0, 25, s, 7, 0);
+		t_text(0, 26, s, 7, 0);
+	} else {
+		g_colour(0);
+		g_fillbox(0, ROWS * CH, 320, 320 - ROWS * CH);
+	}
+	if (!term)
+		g_colour(6);
+	keys(helping ? "any key: back" : numbers ? "Enter ~Help ~Pages:back ~Quit" : listing ? "Arrows Enter ~Help ~Quit"
 		: "~F~1-~F~4 ~Help ~Pages ~Services ~Quit");
-	g_colour(6);
-	if (message[0])
+	if (!term)
+		g_colour(6);
+	if (message[0] && term)
+		t_text(0, 25, message, 6, 0);
+	else if (message[0])
 		g_text(0, 301, message);
 	else {
 		if (!helping && (listing || numbers || subs > 1)) {
@@ -385,8 +598,12 @@ static void status(void)
 				snprintf(s, sizeof(s), "%d/%d", numbers, nshown ? (nshown - 1) / PER_PART + 1 : 1);
 			else
 				snprintf(s, sizeof(s), "%d/%d%s", sub + 1, subs, hold ? " FROZEN" : "");
-			g_colour(3);
-			g_text(320 - 8 * (int)strlen(s), 301, s);
+			if (term)
+				t_text(40 - (int)strlen(s), 25, s, 3, 0);
+			else {
+				g_colour(3);
+				g_text(320 - 8 * (int)strlen(s), 301, s);
+			}
 		}
 	}
 	icon();
@@ -399,6 +616,10 @@ static void bar(void)
 	int i, k = chosen % PER_PART, x = (k % 9 * 4 + 2) * CW, y = (3 + k / 9) * CH;
 
 	snprintf(s, sizeof(s), "%03X", pages[shown[chosen]].page);
+	if (term) {
+		t_bar(x / CW, y / CH, 3);
+		return;
+	}
 	g_colour(7);
 	g_fillbox(x - 4, y, 3 * CW + 8, CH);
 	g_colour(0);
@@ -412,6 +633,10 @@ static void menu_bar(void)
 	const char *s = services[picked].name;
 	int x = 16, y = (3 + picked % MENU_ROWS) * CH;
 
+	if (term) {
+		t_bar(2, y / CH, 10);
+		return;
+	}
 	g_colour(7);
 	g_fillbox(x - 4, y, 10 * CW + 4, CH);
 	g_colour(0);
@@ -437,7 +662,7 @@ static void enlarge(void)
 
 static void draw(int only_flashing)
 {
-	int y, low = 0, next, big = zoom && !numbers && !listing && !helping;
+	int y, low = 0, next, big = zoom && !term && !numbers && !listing && !helping;
 
 	for (y = 1; y < ROWS; y++) {
 		if (only_flashing && !big && !flashes[y]) {
@@ -460,7 +685,7 @@ static void draw(int only_flashing)
 		header(0);
 		status();
 	}
-	g_show();
+	show();
 }
 
 /* ---- pages ---- */
@@ -669,25 +894,26 @@ static int runs(int pid, int *st)
 
 static void bg_end(void)
 {
-	static const char *const ends[] = {"", ".nos", ".raw"};
-	char name[100];
-	int st, i;
+	char name[110];
+	int st;
 
 	if (bg_pid <= 0)
 		return;
 	kill(bg_pid, SIGTERM);
 	while (waitpid(bg_pid, &st, 0) == -1 && errno == EINTR);
 	bg_pid = 0;
-	for (i = 0; i < 3; i++) {
-		snprintf(name, sizeof(name), "%s.part%s", bg_file, ends[i]);
-		unlink(name);
-	}
+	snprintf(name, sizeof(name), "%s.p%d", bg_file, me);
+	unlink(name);
+	snprintf(name, sizeof(name), "%s.p%d.p%d.nos", bg_file, me, me);
+	unlink(name);
+	snprintf(name, sizeof(name), "%s.p%d.p%d.raw", bg_file, me, me);
+	unlink(name);
 }
 
 /* curl brings it into file. 0: done, 1: stopped with a key, 2: error, message tells */
 static int get(const char *url, const char *file, int looking)
 {
-	char part_file[260];
+	char part_file[290];
 	int pid, st, i = 0, k, n;
 
 	if (quiet) {
@@ -696,7 +922,7 @@ static int get(const char *url, const char *file, int looking)
 		quiet_error = pid > 0 && WIFEXITED(st) ? WEXITSTATUS(st) : 1;
 		return quiet_error ? 2 : 0;
 	}
-	snprintf(part_file, sizeof(part_file), "%s.part", file);
+	snprintf(part_file, sizeof(part_file), "%s.p%d", file, me);
 	if (bg_pid > 0 && !strcmp(file, bg_file)) {
 		pid = bg_pid;		/* it is on its way already */
 		bg_pid = 0;
@@ -716,7 +942,7 @@ static int get(const char *url, const char *file, int looking)
 			header(pages[i].page);
 		} else
 			header(0x100 + (i = (i + 7) % 10) * 0x11 % 0x99);
-		g_show();
+		show();
 		k = key(1);
 		if (rubbed(k))
 			continue;
@@ -767,8 +993,8 @@ static int get_nos(int n, const char *file)
 	int r = 0, k, i, x, len, more = 1, prev, next;
 	FILE *in, *out;
 
-	snprintf(name, sizeof(name), "%s.nos", file);
-	snprintf(raw, sizeof(raw), "%s.raw", file);
+	snprintf(name, sizeof(name), "%s.p%d.nos", file, me);
+	snprintf(raw, sizeof(raw), "%s.p%d.raw", file, me);
 	if (!(b = malloc(4000)))
 		return 2;
 	if (!(out = fopen(name, "w"))) {
@@ -1024,6 +1250,60 @@ static void learn_from(const char *file)
 	fclose(f);
 }
 
+/* Which service we show, so that another teletext leaves its pages alone */
+static void in_use(const char *name)
+{
+	char file[40];
+	int f;
+
+	snprintf(file, sizeof(file), CACHE "/.use%d", me);
+	if (!name) {
+		unlink(file);
+		return;
+	}
+	if ((f = open(file, O_WRONLY | O_CREAT | O_TRUNC, 0644)) >= 0) {
+		write(f, name, strlen(name));
+		close(f);
+	}
+}
+
+/* Is this file of a service that another one shows? */
+static int used_by_other(const char *file)
+{
+	static char names[4][40];
+	static int n = -1;
+	char path[80];
+	DIR *d;
+	struct dirent *e;
+	int i, f, k, pid;
+
+	if (!file) {			/* find out */
+		n = 0;
+		if (!(d = opendir(CACHE)))
+			return 0;
+		while ((e = readdir(d)))
+			if (!strncmp(e->d_name, ".use", 4) && (pid = atoi(e->d_name + 4)) != me) {
+				snprintf(path, sizeof(path), CACHE "/%s", e->d_name);
+				if (kill(pid, 0) == -1 && errno == ESRCH)
+					unlink(path);
+				else if (n < 4 && (f = open(path, O_RDONLY)) >= 0) {
+					k = read(f, names[n], 39);
+					close(f);
+					if (k > 0)
+						names[n++][k] = 0;
+				}
+			}
+		closedir(d);
+		return 0;
+	}
+	for (i = 0; i < n; i++) {
+		k = strlen(names[i]);
+		if (!strncmp(file, names[i], k) && (file[k] == '-' || file[k] == '.'))
+			return 1;
+	}
+	return 0;
+}
+
 /* What is in /tmp of this service, from before */
 static void what_is_here(void)
 {
@@ -1032,13 +1312,16 @@ static void what_is_here(void)
 	struct dirent *e;
 	int i, len = strlen(service);
 	struct stat sb;
-	int ours, pass;
+	int ours, pass, k;
+	char *part;
 
 	bg_next = bg_fails = 0;
 	for (i = 0; i < npages; i++)
 		pages[i].have = nos ? -2 : !repo[0];
 	if (!repo[0])
 		return;
+	in_use(service);
+	used_by_other(NULL);
 	/* Count all, and if that is much the pages of other services have to go */
 	for (pass = 0; pass < 2; pass++) {
 		if (!(d = opendir(CACHE)))
@@ -1049,9 +1332,15 @@ static void what_is_here(void)
 			snprintf(name, sizeof(name), CACHE "/%s", e->d_name);
 			if (e->d_name[0] == '.' || stat(name, &sb))
 				continue;
+			if ((part = strstr(e->d_name, ".p")) && isdigit((unsigned char)part[2])) {
+				k = atoi(part + 2);	/* half a page, of one that was stopped? */
+				if (!pass && k != me && kill(k, 0) == -1 && errno == ESRCH)
+					unlink(name);
+				continue;
+			}
 			ours = !strncmp(e->d_name, service, len) && (e->d_name[len] == '-' || e->d_name[len] == '.');
 			if (pass) {
-				if (!ours && unlink(name) == 0)
+				if (!ours && !used_by_other(e->d_name) && unlink(name) == 0)
 					bg_bytes -= sb.st_size;
 				continue;
 			}
@@ -1092,7 +1381,7 @@ static int collect(void)
 		bg_pid = 0;
 		time(&bg_next);
 		bg_next++;
-		snprintf(name, sizeof(name), "%s.part", bg_file);
+		snprintf(name, sizeof(name), "%s.p%d", bg_file, me);
 		if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && stat(name, &sb) == 0 && rename(name, bg_file) == 0) {
 			bg_fails = 0;
 			if (pages[bg_at].have > 0) {	/* it was here, and this one is newer */
@@ -1148,7 +1437,7 @@ static int collect(void)
 	}
 	bg_at = i;
 	snprintf(bg_file, sizeof(bg_file), CACHE "/%s-%03X", service, pages[i].page);
-	snprintf(name, sizeof(name), "%s.part", bg_file);
+	snprintf(name, sizeof(name), "%s.p%d", bg_file, me);
 	url_of(i, url, sizeof(url));
 	if (nos) {
 		bg_pid = fork();	/* a page is made of several there */
@@ -1549,12 +1838,17 @@ static void on_signal(int s)
 static void end(void)
 {
 	bg_end();
+	in_use(NULL);
 #ifdef SHOT				/* for tests: the last picture as a file */
 	int f = creat("/tmp/shot", 0644);
-	write(f, g_.pixels, 320 * G_STRIDE);
+	if (g_.pixels)
+		write(f, g_.pixels, 320 * G_STRIDE);
 	close(f);
 #endif
-	g_close();
+	if (term)
+		t_write("\033[0m\033[?25h\033[?1049l", 18);
+	else
+		g_close();
 	tcsetattr(0, TCSANOW, &before);
 }
 
@@ -1573,10 +1867,18 @@ int main(int argc, char *argv[])
 {
 	struct termios t;
 	time_t second = 0, now;
-	int c, n, beats = 0, start = 0x100;
+	int c, n, beats = 0, start = 0x100, terminal = 0;
+
+	if (argc > 1 && !strcmp(argv[1], "-t")) {
+		argc--;
+		argv++;
+		/* The PicoCalc itself has the picture, which is better */
+		terminal = ioctl(1, PICOIOC_DRAW, NULL) == -1;
+	}
+	me = getpid();
 
 	if (argc > 3 || (argc > 1 && argv[1][0] == '-') || (argc == 3 && (start = hex3(argv[2])) < 0) || (argc == 3 && strlen(argv[2]) != 3)) {
-		fputs("usage: teletext [service or folder [page]]\nservices:\n", stderr);
+		fputs("usage: teletext [-t] [service or folder [page]]\nservices:\n", stderr);
 		for (n = 0; n < SERVICES; n++)
 			if (services[n].name)
 				fprintf(stderr, "%s ", services[n].name);
@@ -1588,11 +1890,14 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 	mkdir(CACHE, 0755);
-	if (g_open(320, 320)) {
+	if (terminal) {
+		if (t_open())
+			return 1;
+	} else if (g_open(320, 320)) {
 		perror("teletext: the screen");
 		return 1;
 	}
-	for (n = 0; n < 8; n++)
+	for (n = 0; n < 8 && !terminal; n++)
 		g_palette(n, n & 1 ? 255 : 0, n & 2 ? 255 : 0, n & 4 ? 255 : 0);
 	t = before;
 	t.c_lflag &= ~(ICANON | ECHO);
@@ -1618,6 +1923,8 @@ int main(int argc, char *argv[])
 	while (!stop) {
 		c = key(2);
 		now = time(NULL);
+		if (c == 12)			/* Ctrl+L */
+			term_all = 1;
 		if (c == NONE) {
 			if (collect() && numbers && !helping)
 				show_numbers(nshown ? pages[shown[chosen]].page : page);
@@ -1634,7 +1941,7 @@ int main(int argc, char *argv[])
 					}
 			}
 			icon();
-			g_show();
+			show();
 			if (page && subs > 1 && !numbers && !helping && !hold && !reveal && now - turned >= seconds)
 				turn(1);
 			continue;
@@ -1686,7 +1993,7 @@ int main(int argc, char *argv[])
 		}
 		if (rubbed(c)) {
 			header(0);
-			g_show();
+			show();
 			continue;
 		}
 		if ((n = digit(c)) != 0) {
@@ -1694,7 +2001,7 @@ int main(int argc, char *argv[])
 				go(n, 0);
 			else {
 				header(0);
-				g_show();
+				show();
 			}
 			continue;
 		}

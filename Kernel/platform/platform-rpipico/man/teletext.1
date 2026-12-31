@@ -2,10 +2,10 @@
 .SH NAME
 teletext \- read teletext pages from the internet
 .SH SYNOPSIS
-teletext [service or folder [page]]
+teletext [\-t] [service or folder [page]]
 .SH DESCRIPTION
 Shows teletext as a television did, on the screen of the PicoCalc, also when it is
-started over ssh. Without a service it shows a list to choose from. It needs a network,
+started over ssh: the keyboard there is the remote control then. Without a service it shows a list to choose from. It needs a network,
 see
 .BR wifi .
 .PP
@@ -15,6 +15,15 @@ svt. "teletext \-h" lists their names. The arrows and Enter choose one from the 
 to 8 the first ones. Any other
 one on GitHub can be given as owner/name, if its pages are .tti files. So can a folder
 with pages of your own, such as P100.tti.
+.PP
+With
+.B \-t
+it shows the pages in the window of ssh, and leaves the screen of the PicoCalc alone. The
+window has to be at least 40 by 27, in UTF-8, with a font that has the blocks of teletext
+(Unicode calls them sextants). High letters are as the others there, and z does nothing.
+Ctrl+L draws all again.
+.PP
+More than one can run at a time, also with the same service: they share the pages.
 .SH KEYS
 .TP
 three digits

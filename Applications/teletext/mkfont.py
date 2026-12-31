@@ -25,3 +25,8 @@ if __name__ == '__main__':
     for t in sets:
         print('\t{' + ',\n\t '.join(rows(c) for c in t) + '},')
     print('};')
+    print('\n/* The same as Unicode, for a terminal */')
+    print('static const unsigned short national_code[8][13] = {')
+    for t in sets:
+        print('\t{' + ', '.join('0x%x' % ord(c) for c in t) + '},')
+    print('};')
