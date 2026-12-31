@@ -43,6 +43,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define MAXBLOCKS 16
 #define SMALL __attribute__((packed, aligned(4))) // 12 bytes for each atom, not 16
 void no_memory(void);
+void more_atoms(void);
+void keep_what_c_has(void);
 void check_stack(void);
 void save_noted(void);
 void restore_noted(void);
@@ -949,8 +951,17 @@ alloc_atom(void)
 {
 	struct atom *p;
 
+#ifdef GCTEST // clear up very often: the results have to stay the same
+	static int often;
+	if (++often % GCTEST == 0 && imaginaryunit)
+		gc();
+#endif
 	if (free_count == 0)
+#ifdef FUZIX
+		more_atoms();
+#else
 		alloc_block();
+#endif
 
 	p = free_list;
 	free_list = p->u.next;
@@ -1043,6 +1054,12 @@ void *
 alloc_mem(int n)
 {
 	void *p = malloc(n);
+#ifdef FUZIX
+	if (p == NULL) {
+		gc();
+		p = malloc(n);
+	}
+#endif
 	if (p == NULL)
 #ifdef FUZIX
 		no_memory();
@@ -17143,6 +17160,10 @@ gc(void)
 		untag(binding[i]);
 		untag(usrfunc[i]);
 	}
+
+#ifdef FUZIX
+	keep_what_c_has();
+#endif
 
 	// collect everything that's still tagged
 
