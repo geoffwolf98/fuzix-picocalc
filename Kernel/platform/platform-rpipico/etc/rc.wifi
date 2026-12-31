@@ -3,7 +3,6 @@
 # The SSH server, which lets in only those who have a password (see man sshd). To go
 # without it, put a # in front of the line
 sshd
-# The FTP server needs ftp_user and ftp_password in config_ftp.conf and stays off without
-# them. Whoever has them can change every file (see man ftpd): use a good password. Put a
-# # in front of the line to go without it
-ftpd
+# The FTP server is off: who has its password can change every file, and take over the
+# PicoCalc (see man ftpd). Type ftpd when it is needed, or take the # away from the line
+#ftpd

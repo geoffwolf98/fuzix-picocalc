@@ -232,16 +232,18 @@ in it). FUZIX then joins your Wi-Fi at each start and sets the clock.
 |---|---|
 | `wifi` | show the network, its strength and the address |
 | `wifi disable` | no Wi-Fi: programs get its 40 KB, so 432 KB and not 392. `wifi enable` and a restart bring it back |
-| `wifi optional` | Wi-Fi, `sshd` and `ftpd` stay off after a start, until you type `wifi on` |
+| `wifi optional` | Wi-Fi and `sshd` stay off after a start, until you type `wifi on` |
 | `ssh user@address` | log in to another computer |
 | `sshd` | let others log in: `ssh root@address` from a computer. Set a password with `passwd` first, without one it lets nobody in |
-| `ftpd` | copy files to and from FUZIX with any FTP program |
+| `ftpd` | copy files to and from FUZIX with any FTP program. Off until you type it |
 | `netstat` | show the connections |
 
-`/etc/rc.wifi` starts both servers once there is a network. `sshd` lets nobody in until you have typed `passwd`.
-`ftpd` only runs if `config_ftp.conf` has `ftp_user` and `ftp_password`: whoever has them
-can change every file, and FTP is not encrypted, so set a good password, or put a `#` in
-front of its line in `/etc/rc.wifi` to go without it. Both are
+`/etc/rc.wifi` starts `sshd` once there is a network. It lets nobody in until you have typed
+`passwd`. `ftpd` is off: type `ftpd` when you need it, or take away the `#` in front of its
+line in `/etc/rc.wifi`. Its login is `ftp_user` and `ftp_password` from `config_ftp.conf`.
+Whoever has them can change every file and so take over FUZIX, and FTP is not encrypted. If a
+loader made that file, the login may be as simple as `user` and `user`: set a good password
+there, then `rm /etc/ftpd.conf`. `scp` and `sftp` do the same job, encrypted. Both servers are
 meant for your home network: do not open them to the internet. The PicoCalc's own screens log
 in as root without a password. See `/etc/inittab` to change that.
 

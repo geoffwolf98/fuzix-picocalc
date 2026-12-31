@@ -4,7 +4,9 @@ ftpd \- FTP server, to copy files to and from the PicoCalc
 .SH SYNOPSIS
 .B ftpd
 .SH DESCRIPTION
-Goes on in the background. Any FTP program can then get, put, rename and delete
+Off until root types
+.BR ftpd .
+It then goes on in the background until the next restart. Any FTP program can then get, put, rename and delete
 files. It needs a network, see wifi. Only for root.
 .PP
 The name and password to log in with are in /etc/ftpd.conf, which only root can
@@ -17,17 +19,19 @@ ftp_password=a password
 .PP
 If there is no such file, ftpd makes it: it copies these two lines, and nothing
 else, from config_ftp.conf in the root of the SD card. After a change on the card,
-delete /etc/ftpd.conf.
+delete /etc/ftpd.conf and start ftpd again.
 .PP
 A file that is being received has .ftp at the end of its name. It takes the
 place of an old one only when all of it is there.
 .SH WARNING
-Whoever has the password can change every file in FUZIX. FTP sends it, and the
+Whoever has the password can change every file in FUZIX, and so also let themselves in
+with ssh. The file on the card may come from a loader, with a login that is easy to
+guess, such as user and user: change it first. FTP sends the password, and the
 files, so that others on the network can read them. Use it only at home, and
-do not use a password that matters elsewhere.
+do not use a password that matters elsewhere. scp and sftp do the same, encrypted.
 .SH NOTES
-It starts with the PicoCalc, if config_ftp.conf has the name and password. To stop
-that, put a # in front of its line at the end of /etc/rc.
+To start it with the network each time, take away the # in front of its line in
+/etc/rc.wifi.
 .PP
 A new program needs chmod 755 before it can run.
 To stop it: kill, with the number that ps shows.

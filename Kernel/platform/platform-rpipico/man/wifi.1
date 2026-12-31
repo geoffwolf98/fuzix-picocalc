@@ -13,16 +13,17 @@ Join the network, then set the clock from the internet. Only for root. If the
 connection is lost later, the PicoCalc joins again by itself. With
 .B wait
 it does not give up until there is a network. Then it runs /etc/rc.wifi, which
-starts sshd and ftpd.
+starts sshd. It can start ftpd too, see
+.BR ftpd .
 .TP
 .B enable
-Join the network at each start, with sshd and ftpd. This is how it is without
+Join the network at each start, with sshd. This is how it is without
 a setting.
 .TP
 .B optional
-Wi-Fi is off after a start, and so are sshd and ftpd.
+Wi-Fi is off after a start, and so is sshd.
 .B wifi on
-turns all three on, until the next start.
+turns both on, until the next start.
 .TP
 .B disable
 Programs get the 40 KB that the network needs: 432 KB and not 392. At once if
