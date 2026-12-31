@@ -252,6 +252,57 @@ static unsigned long frames_said(void)
 	return 0;
 }
 
+/* Where the music begins, or -1. Any file has bytes that look like the start of a frame,
+ * so that four have to follow each other, or all there are up to the end */
+static long find_music(int fd, long at)
+{
+	struct mad_header h, first;
+	const unsigned char *next;
+	long found = 0;
+	int n, i, good;
+
+	for (i = 0; i < 16 && !stop; i++, at += ROOM / 2) {
+		if (lseek(fd, at, SEEK_SET) != at)
+			break;
+		n = read(fd, in, ROOM);
+		if (n <= 0)
+			break;
+		memset(in + n, 0, MAD_BUFFER_GUARD);
+		mad_stream_init(&stream);
+		mad_stream_buffer(&stream, in, n + (n < ROOM ? MAD_BUFFER_GUARD : 0));
+		mad_header_init(&h);
+		good = 0;
+		next = NULL;
+		for (;;) {
+			if (mad_header_decode(&h, &stream)) {
+				if (!MAD_RECOVERABLE(stream.error))
+					break;
+				good = 0;
+				continue;
+			}
+			/* Nobody has music in layer 1, but letters of games look like it */
+			if (h.layer == MAD_LAYER_I) {
+				good = 0;
+				continue;
+			}
+			if (!good || stream.this_frame != next || h.layer != first.layer || h.samplerate != first.samplerate) {
+				first = h;
+				found = at + (stream.this_frame - in);
+				good = 0;
+			}
+			next = stream.next_frame;
+			if (++good == 4) {
+				if (testing)
+					printf("music from %ld: layer %d, %u Hz, %lu bit/s\n", found, first.layer, first.samplerate, first.bitrate);
+				return found;
+			}
+		}
+		if (n < ROOM)
+			return good == 3 && next >= in + n - 128 ? found : -1;
+	}
+	return -1;
+}
+
 static int mp3(int fd, long size)
 {
 	unsigned char *h = in;
@@ -264,6 +315,12 @@ static int mp3(int fd, long size)
 	while (lseek(fd, start, SEEK_SET) == start && read(fd, h, 10) == 10 && !memcmp(h, "ID3", 3))
 		start += 10 + ((long)(h[6] & 127) << 21 | (long)(h[7] & 127) << 14 | (h[8] & 127) << 7 | (h[9] & 127)) +
 			(h[5] & 16 ? 10 : 0);
+	start = find_music(fd, start);
+	if (start == -1) {
+		if (!stop)
+			fprintf(stderr, "play: %s: no music in it\n", name);
+		return stop ? QUIT : NEXT;
+	}
 	lseek(fd, start, SEEK_SET);
 	mad_stream_init(&stream);
 	mad_frame_init(&frame);
