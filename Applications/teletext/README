@@ -1,0 +1,9 @@
+teletext reads teletext pages (TTI files) from the internet or a folder. New for FUZIX.
+
+teletext.c	the program, with the list of services
+font.h		the letters, made by mkfont.py from bedstead.c of Bedstead,
+		https://github.com/textmodes/bedstead, public domain (CC0)
+build.sh	compiles it. DEFS=-DSHOT writes the last picture to /tmp/shot, for tests
+
+The drawing of pages follows ETSI EN 300 706, level 1, and was checked against vbit-iv by
+Peter Kwan, https://github.com/peterkvt80/vbit-iv, MIT licence.

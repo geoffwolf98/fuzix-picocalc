@@ -59,6 +59,8 @@ __pycache__/
 /utils/frotz
 /utils/play
 /utils/eigenmath
+/utils/teletext
+/utils/teletext-build
 /utils/eigenmath-build
 /utils/play-build
 /utils/frotz-build/

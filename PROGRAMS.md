@@ -132,6 +132,7 @@ compiled again for that.
 | `python` | MicroPython 1.29. `fast python` for long calculations, as for the next two |
 | `lua` | Lua 5.4 |
 | `eigenmath` | mathematics with letters: derivatives, integrals, equations, matrices. `draw(sin(x))` draws functions, curves and surfaces, also over SSH |
+| `teletext` | teletext pages from the internet, as on a television: Ceefax with the news of today, Teefax, Oracle and more than 70 others |
 | `bbcbasic` | BBC BASIC with graphics and sound, also over SSH. `*VI` edits the program in `vi` |
 | `fforth` | Forth |
 | `m4` | macro processor |

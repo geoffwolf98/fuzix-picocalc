@@ -1,0 +1,81 @@
+.TH TELETEXT 1 "PicoCalc" "FUZIX"
+.SH NAME
+teletext \- read teletext pages from the internet
+.SH SYNOPSIS
+teletext [service or folder [page]]
+.SH DESCRIPTION
+Shows teletext as a television did, on the screen of the PicoCalc, also when it is
+started over ssh. Without a service it shows a list to choose from. It needs a network,
+see
+.BR wifi .
+.PP
+There are more than 70 services: ceefax with the news of today, also by region, teefax,
+oracle and others in English, and the pages of television stations, such as nos, zdf and
+svt. "teletext \-h" lists their names. The arrows and Enter choose one from the list, and 1
+to 8 the first ones. Any other
+one on GitHub can be given as owner/name, if its pages are .tti files. So can a folder
+with pages of your own, such as P100.tti.
+.SH KEYS
+.TP
+three digits
+go to this page. Some pages have letters, such as 10A. While a page is coming, another number
+takes its place
+.TP
+right, left
+the next page, or the one before
+.TP
+space or down, up
+the next part of a page, or the one before. 2/8 below the page is part 2 of 8
+.TP
+F1 to F4
+the red, green, yellow and blue words at the bottom of the page. F5 is blue too
+.TP
+h
+hold: the parts do not change by themselves. Again to go on
+.TP
+r
+reveal what is hidden, such as the answers of a quiz
+.TP
+p
+the pages of this service that are here already, and so open at once. The list grows while you
+look. Those that you have read are green, and this one is yellow. The arrows move the bar and Enter opens the page. Shift with up or down turns to
+more numbers, and so does space. p goes back. A number can be typed too
+.TP
+z
+twice as high: the upper half of the page, then the lower half, then all of it again
+.TP
+backspace
+delete the last digit of a number, or else go back to the page you came from
+.TP
+Tab, i or Home
+page 100
+.TP
+u
+fetch this page again
+.TP
+s, q
+the list of services, and quit. While a page is coming, q only stops that
+.SH BELOW THE PAGE
+The bars and the number at the bottom right are the strength of the Wi-Fi: green from \-70, yellow from \-78, and
+red below. The green arrow is there while a page is coming.
+.SH FILES
+Pages stay in /tmp/teletext, and the list of pages for an hour. A page older than 10 minutes is
+shown at once all the same, and replaced on the screen when a newer one has come.
+.SH NOTES
+While you read, it collects more pages by itself: first those of the coloured words, then the
+ones that follow, one at a time and up to 2.5 MB.
+.PP
+The pages belong to those who write them, and can be of any kind. Ceefax is made again by
+Nathan Media Services, https://nmsceefax.co.uk, and is not from the BBC. nos is live from the Dutch
+broadcaster. The others are on GitHub, some of them copies that fans make of television, every six
+hours or only at times. The date is often on the page.
+.PP
+GitHub gives the list of pages to one address up to 60 times an hour.
+.PP
+English, German, Swedish, Italian, French, Spanish and Polish letters are there. What later televisions could do more, such as finer
+pictures and other colours, is left out.
+.PP
+The letters are those of the SAA5050, the chip in televisions and the BBC Micro, from
+Bedstead by Ben Harris, Simon Tatham and Marnanel Thurman.
+.SH SEE ALSO
+wifi, curl
