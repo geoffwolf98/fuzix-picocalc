@@ -1,5 +1,17 @@
 cmake_minimum_required(VERSION 3.12)
 
+# The driver of the Wi-Fi chip, version 2.0.0: the first one under the MIT licence. SDK
+# 2.3.1 still has 1.1.1, which may only be used with chips of Raspberry Pi. Once the SDK
+# has 2.0.0 or later, this can go. PICO_CYW43_DRIVER_PATH takes one from elsewhere
+if (WIFI AND NOT PICO_CYW43_DRIVER_PATH AND NOT DEFINED ENV{PICO_CYW43_DRIVER_PATH})
+	include(FetchContent)
+	FetchContent_Declare(cyw43_driver
+		GIT_REPOSITORY https://github.com/georgerobotics/cyw43-driver
+		GIT_TAG bed438f119cfba03f75957fceb6a5623ef95e6d9)
+	FetchContent_Populate(cyw43_driver)
+	set(PICO_CYW43_DRIVER_PATH ${cyw43_driver_SOURCE_DIR})
+endif()
+
 # Pull in SDK (must be before project)
 include(pico_sdk_import.cmake)
 

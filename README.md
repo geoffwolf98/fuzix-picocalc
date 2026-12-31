@@ -94,7 +94,7 @@ which run from the Pico's flash memory and so leave more memory free. It belongs
 To change an option later, run the `cmake` line again with the new one (`OFF` takes it
 out), then the lines after it.
 
-The first build downloads the Raspberry Pi Pico SDK. The last step makes the
+The first build downloads the Raspberry Pi Pico SDK and the Wi-Fi driver. The last step makes the
 full 32 MB image. You need two files from `Kernel/platform/platform-rpipico`:
 
 | File | What it is |
@@ -305,7 +305,7 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
   on.
 
 - Wi-Fi in the kernel is the [driver of the CYW43439](https://github.com/georgerobotics/cyw43-driver)
-  by George Robotics, which has a licence of its own for Raspberry Pi hardware, with
+  by George Robotics, version 2.0.0, MIT licence, with
   [lwIP](https://savannah.nongnu.org/projects/lwip/) by Adam Dunkels and others, BSD
   licence. USB is [TinyUSB](https://github.com/hathach/tinyusb) by Ha Thach, MIT licence.
   Their licences are in the zip of each release.
