@@ -220,6 +220,7 @@ If the screen says `FUZIX HAS STOPPED`, a photo of it shows where the kernel was
 | `cc hello.c -o hello` | a C compiler, with the headers and library of FUZIX. `man cc` says what it does not know. For curses add `-lcurses -ltermcap` |
 | `python` | MicroPython 1.29 |
 | `lua` | Lua 5.4 |
+| `eigenmath` | mathematics with letters and exact fractions: `d(sin(x)^2,x)`, `inv(((1,2),(3,4)))`. `draw(sin(x))` shows it, `draw(sin(x) cos(y))` is a surface |
 | `bbcbasic` | BBC BASIC, with graphics and sound on the PicoCalc, also when you type over SSH (pictures then only as root) |
 
 ### Network
@@ -324,6 +325,8 @@ has [its own README](Kernel/platform/platform-rpipico/README.md).
 - `play` has the MP3 decoder [libmad](https://www.underbit.com/products/mad/) by Underbit
   Technologies, GNU General Public License 2 or later. See
   [its licence](Applications/play/mad/COPYING).
+- `eigenmath` is [Eigenmath](https://github.com/georgeweigt/eigenmath) by George Weigt,
+  BSD 2-Clause License, at the start of its source. `draw()` is our own.
 - `lua` is [Lua](https://www.lua.org) by PUC-Rio. See
   [its licence](Applications/lua/LICENSE).
 - `python` is [MicroPython](https://github.com/micropython/micropython) by Damien P.

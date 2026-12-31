@@ -103,6 +103,8 @@ static const struct check commands[] = {
 	{"seq 5 | paste -s -d + | bc", "15\n"},
 	{"echo '2^64; scale=10; 4*a(1)' | bc -l", "18446744073709551616\n3.1415926532\n"},
 	{"seq 9000 >z1; gzip <z1 | gunzip >z2; cmp z1 z2 >/dev/null && echo same", "same\n"},
+	{"(echo tty=1; echo '1/3+1/7'; echo 'd(sin(x)^2,x)'; echo 'inv(((1,2),(3,4)))'; echo '20!') | eigenmath",
+		"10/21\n2 cos(x) sin(x)\n((-2,1),(3/2,-1/2))\n2432902008176640000\n"},
 	{"echo one two three | fold -s -w 8 | tac", "three\none two \n"},
 	{"printf 'a\\001\\002hello\\003' | strings", "hello\n"},
 	{"printf 'AB\\n' | hd | head -1 | cut -c1-18", "00000000  41 42 0a\n"},

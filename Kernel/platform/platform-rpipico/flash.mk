@@ -14,6 +14,7 @@ FLASH_PROGRAMS = \
 	utils/lua \
 	utils/python \
 	utils/frotz \
+	utils/eigenmath \
 	utils/cc-build/cc \
 	utils/cc-build/cpp \
 	utils/cc-build/cc0 \

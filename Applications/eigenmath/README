@@ -1,0 +1,7 @@
+Eigenmath for FUZIX
+
+src/        eigenmath.c by George Weigt, from https://github.com/georgeweigt/eigenmath,
+            BSD 2-Clause License, at its start. What was altered is between #ifdef FUZIX
+            and #endif, and SMALL.
+port/       fuzix.c, what the system has to do for it, and draw.c, pictures. Our own.
+build.sh    build.sh FOLDER makes FOLDER/eigenmath

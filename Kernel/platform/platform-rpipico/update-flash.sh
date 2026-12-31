@@ -268,6 +268,7 @@ bget utils/battery
 #bget utils/python
 #bget utils/frotz
 #bget utils/play
+#bget utils/eigenmath
 #bget utils/cc-build/cc
 #bget utils/bench
 bget utils/selftest
@@ -421,6 +422,7 @@ chmod 0755 battery
 #chmod 0755 python
 #chmod 0755 frotz
 #chmod 0755 play
+#chmod 0755 eigenmath
 #chmod 0755 cc
 #ln ifconfig ipconfig
 #chmod 0755 bench
@@ -621,6 +623,7 @@ chmod 0644 levee.1
 #chmod 0644 sh.1
 #bget man/beep.1
 #bget man/play.1
+#bget man/eigenmath.1
 #bget man/sdspeed.1
 #bget man/speed.1
 #bget man/sd.1
@@ -684,6 +687,7 @@ chmod 0644 levee.1
 #chmod 0644 selftest.1
 #chmod 0644 beep.1
 #chmod 0644 play.1
+#chmod 0644 eigenmath.1
 #bget man/clear.1
 #chmod 0644 clear.1
 #bget man/dmesg.1
