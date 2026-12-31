@@ -147,7 +147,9 @@ static char bg_file[80];
 static int letters, forced = -1;	/* the national letters of this page */
 static int nos, near[2];		/* the Dutch one: no list, a page names its neighbours */
 static int quiet, quiet_error;		/* this is the copy of us that collects for it */
+static int helping;			/* the help is on show */
 static int picked;			/* the bar on the list of services */
+static int pending;			/* p or h came while this page was looked for */
 static int target;			/* the page that is on its way */
 static int pushed;			/* a key that ended a search, still to be done */
 static int wanted;			/* a number typed while another page was coming */
@@ -342,6 +344,26 @@ static void header(int number)
 	icon();
 }
 
+/* The keys: the letter after a ~ is one, and inverse */
+static void keys(const char *s)
+{
+	char c[2] = {0, 0};
+	int x = 0, inverse;
+
+	for (; *s; s++, x += 8) {
+		inverse = *s == '~';
+		if (inverse)
+			s++;
+		c[0] = *s;
+		g_colour(6);
+		if (inverse) {
+			g_fillbox(x, 309, 8, 10);
+			g_colour(0);
+		}
+		g_text(x, 310, c);
+	}
+}
+
 /* The two lines below the page are ours */
 static void status(void)
 {
@@ -350,18 +372,19 @@ static void status(void)
 	g_colour(0);
 	g_fillbox(0, ROWS * CH, 320, 320 - ROWS * CH);
 	g_colour(6);
-	g_text(0, 310, numbers ? "arrows, Enter, number, p:back" : listing ? "arrows, Enter, q:quit"
-		: "F1-F4 p:pages s:services q:quit");
+	keys(helping ? "any key: back" : numbers ? "Arrows Enter ~Help ~Pages:back ~Quit" : listing ? "Arrows Enter ~Help ~Quit"
+		: "~F~1-~F~4 ~Help ~Pages ~Services ~Quit");
+	g_colour(6);
 	if (message[0])
 		g_text(0, 301, message);
 	else {
-		if (listing || numbers || subs > 1) {
+		if (!helping && (listing || numbers || subs > 1)) {
 			if (listing)
 				snprintf(s, sizeof(s), "%d/%d", picked / MENU_ROWS + 1, (SERVICES - 1) / MENU_ROWS + 1);
 			else if (numbers)
 				snprintf(s, sizeof(s), "%d/%d", numbers, nshown ? (nshown - 1) / PER_PART + 1 : 1);
 			else
-				snprintf(s, sizeof(s), "%d/%d%s", sub + 1, subs, hold ? " HOLD" : "");
+				snprintf(s, sizeof(s), "%d/%d%s", sub + 1, subs, hold ? " FROZEN" : "");
 			g_colour(3);
 			g_text(320 - 8 * (int)strlen(s), 301, s);
 		}
@@ -414,7 +437,7 @@ static void enlarge(void)
 
 static void draw(int only_flashing)
 {
-	int y, low = 0, next, big = zoom && !numbers && !listing;
+	int y, low = 0, next, big = zoom && !numbers && !listing && !helping;
 
 	for (y = 1; y < ROWS; y++) {
 		if (only_flashing && !big && !flashes[y]) {
@@ -428,7 +451,9 @@ static void draw(int only_flashing)
 	if (big)
 		enlarge();
 	if (!only_flashing) {
-		if (numbers && nshown)
+		if (helping)
+			;
+		else if (numbers && nshown)
 			bar();
 		else if (listing)
 			menu_bar();
@@ -612,7 +637,7 @@ static int leaves(int k, int looking)
 		return 1;
 	if (!looking)
 		return 0;
-	return k == 'p' || k == 'i' || k == '\t' || k == HOME || (page && ((k >= F1 && k <= F4 && links[k - F1])
+	return k == 'p' || k == 'h' || k == 'i' || k == '\t' || k == HOME || (page && ((k >= F1 && k <= F4 && links[k - F1])
 		|| ((k == 8 || k == 127) && nback)));
 }
 
@@ -702,6 +727,12 @@ static int get(const char *url, const char *file, int looking)
 			pushed = k;
 		if (k == 'q' || k == 27 || stop || pushed || (n > 1 && looking)) {
 			fetching = 0;
+			if (looking && !nos && (pushed == 'p' || pushed == 'h')) {
+				strcpy(bg_file, file);	/* it goes on behind the list */
+				bg_at = find(target);
+				bg_pid = pid;
+				return 1;
+			}
 			kill(pid, SIGTERM);
 			waitpid(pid, &st, 0);
 			unlink(part_file);
@@ -1068,7 +1099,7 @@ static int collect(void)
 				if (pages[bg_at].page == page && load(bg_file) == 0) {
 					if (sub >= subs)
 						sub = 0;
-					if (!numbers) {
+					if (!numbers && !helping) {
 						part(sub);
 						draw(0);
 					}
@@ -1095,9 +1126,9 @@ static int collect(void)
 	}
 	if (time(NULL) < bg_next)
 		return 0;
-	i = -1;
+	i = missing(pending);
 	at = page ? find(page) : -1;		/* is the one on show old? */
-	if (at >= 0 && pages[at].have > 0) {
+	if (i < 0 && at >= 0 && pages[at].have > 0) {
 		snprintf(bg_file, sizeof(bg_file), CACHE "/%s-%03X", service, page);
 		if (is_old(bg_file, OLD_PAGE))
 			i = at;
@@ -1164,6 +1195,8 @@ static void go1(int n, int how)
 	} else
 		snprintf(file, sizeof(file), "%s/%s", folder, pages[i].path);
 	if (r == 1) {			/* stay where we are */
+		if (pushed == 'p' || pushed == 'h')
+			pending = n;
 		draw(0);
 		return;
 	}
@@ -1197,6 +1230,7 @@ static void go1(int n, int how)
 
 static void go(int n, int how)
 {
+	pending = 0;
 	go1(n, how);
 	while (wanted && !stop) {
 		n = wanted;
@@ -1286,6 +1320,47 @@ static void back_to_page(void)
 	if (text)
 		part(sub);
 	draw(0);
+	if (pending)			/* on with the search */
+		go(pending, 0);
+}
+
+static void help(void)
+{
+	static const char *const text[] = {
+		"1 2 3\0a page, letters too: 10A",
+		"left right\0the page before, after",
+		"up down\0parts of a page. space: next",
+		"F1 to F4\0\001red \002green \003yellow \004blue",
+		"Tab\0page 100",
+		"backspace\0a digit less, or page before",
+		"p\0pages that are here already",
+		"s\0services",
+		"r\0reveal what is hidden",
+		"z\0bigger: top, bottom, normal",
+		"f\0freeze: parts do not change",
+		"u\0update this page now",
+		"h\0this help",
+		"q\0quit, or stop a search",
+	};
+	int i;
+
+	helping = 1;
+	letters = 0;
+	message[0] = 0;
+	memset(cell, ' ', sizeof(cell));
+	put(1, 0, "\004\035\007Help");
+	for (i = 0; i < (int)(sizeof(text) / sizeof(text[0])); i++) {
+		cell[3 + i][0] = 3;
+		put(3 + i, 1, text[i]);
+		cell[3 + i][11] = 7;
+		put(3 + i, 12, text[i] + strlen(text[i]) + 1);
+	}
+	put(18, 0, "\006List of pages");
+	put(19, 0, "\007 white: here\002green: read\003yellow: this");
+	put(21, 0, "\006Below the page, on the right");
+	put(22, 0, "\007 strength of the Wi-Fi, and a green");
+	put(23, 0, "\007 arrow while a page is coming");
+	draw(0);
 }
 
 /* The list of services is a page too */
@@ -1298,6 +1373,7 @@ static void menu(void)
 		picked++;
 
 	bg_end();
+	pending = 0;
 	listing = 1;
 	pushed = 0;
 	numbers = 0;
@@ -1347,7 +1423,7 @@ static int choose(const char *name)
 	repo[0] = folder[0] = message[0] = 0;
 	forced = -1;
 	nos = letters = 0;
-	npages = nback = page = subs = listing = wanted = numbers = 0;
+	npages = nback = page = subs = listing = wanted = numbers = pending = 0;
 	typed[0] = 0;
 	free(text);
 	text = NULL;
@@ -1543,7 +1619,7 @@ int main(int argc, char *argv[])
 		c = key(2);
 		now = time(NULL);
 		if (c == NONE) {
-			if (collect() && numbers)
+			if (collect() && numbers && !helping)
 				show_numbers(nshown ? pages[shown[chosen]].page : page);
 			if (now != second) {
 				second = now;
@@ -1559,8 +1635,31 @@ int main(int argc, char *argv[])
 			}
 			icon();
 			g_show();
-			if (page && subs > 1 && !numbers && !hold && !reveal && now - turned >= seconds)
+			if (page && subs > 1 && !numbers && !helping && !hold && !reveal && now - turned >= seconds)
 				turn(1);
+			continue;
+		}
+		if (helping) {
+			int only_back = c == 'h' || c == ' ' || c == 27 || c == 8 || c == 127 || c == '\r' || c == '\n';
+
+			helping = 0;
+			n = pending;
+			if (!only_back && !numbers)
+				pending = 0;	/* there is something else to do */
+			if (listing)
+				menu();
+			else if (numbers)
+				show_numbers(nshown ? pages[shown[chosen]].page : page);
+			else
+				back_to_page();
+			if (only_back)
+				continue;
+			if (c == 'p' && !listing)
+				pending = n;
+		}
+		if (c == 'h') {
+			typed[0] = 0;
+			help();
 			continue;
 		}
 		if (listing) {
@@ -1649,7 +1748,7 @@ int main(int argc, char *argv[])
 			if (nback)
 				go(back[--nback], 1);
 			break;
-		case 'h':
+		case 'f':
 			hold = !hold;
 			time(&turned);
 			status();
