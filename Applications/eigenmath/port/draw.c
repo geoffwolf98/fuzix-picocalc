@@ -295,11 +295,13 @@ static int key(int tenths)
 
 /*** The picture ***/
 
+static int grey = 7;		/* for text. A surface needs 1 to 7 itself */
+
 static void line_below(const char *s)
 {
 	g_colour(0);
 	g_fillbox(0, PH, 320, 320 - PH);
-	g_colour(7);
+	g_colour(grey);
 	g_text(0, PH + 3, s);
 }
 
@@ -380,7 +382,9 @@ static void axes(void)
 				g_line(at, 0, at, PH - 1);
 			else if (n != 0) {
 				w = 8 * sprintf(text, "%.6g", v);
-				g_text(at - w / 2, oy < 0 ? 2 : oy > PH - 12 ? PH - 10 : oy + 3, text);
+				/* All of the number has to fit */
+				if (at - w / 2 >= 0 && at + w / 2 <= PW)
+					g_text(at - w / 2, oy < 0 ? 2 : oy > PH - 12 ? PH - 10 : oy + 3, text);
 			}
 		}
 		s = step_of(y02 - y01);
@@ -390,7 +394,8 @@ static void axes(void)
 				g_line(0, at, PW - 1, at);
 			else if (n != 0) {
 				w = 8 * sprintf(text, "%.6g", v);
-				g_text(ox < 0 ? 2 : ox > PW - w - 4 ? PW - w - 2 : ox + 4, at - 4, text);
+				if (at >= 4 && at <= PH - 5)
+					g_text(ox < 0 ? 2 : ox > PW - w - 4 ? PW - w - 2 : ox + 4, at - 4, text);
 			}
 		}
 		g_colour(15);
@@ -574,7 +579,7 @@ static void surface(int turn, int tilt)
 		}
 	g_colour(15);
 	g_text(2, 2, names[0]);
-	g_colour(7);
+	g_colour(grey);
 	snprintf(text, sizeof(text), "%.8s %.4g to %.4g  %.8s %.4g to %.4g",
 		printname(vars[0]), x0, x1, printname(vars[1]), y01, y02);
 	g_text(2, 12, text);
@@ -597,6 +602,9 @@ static void colours(int solid)
 		g_palette(9 + i, line[i][0], line[i][1], line[i][2]);
 	g_palette(7, 180, 180, 180);
 	g_palette(8, 45, 45, 55);
+	grey = solid ? 8 : 7;
+	if (solid)
+		g_palette(8, 180, 180, 180);
 	if (solid)
 		for (i = 0; i < 7; i++)
 			g_palette(1 + i, field[i][0], field[i][1], field[i][2]);
