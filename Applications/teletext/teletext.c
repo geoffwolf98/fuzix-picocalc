@@ -459,15 +459,40 @@ static int draw_row(int y, int low)
 	return n;
 }
 
-/* Below the page: how strong the Wi-Fi is, and an arrow while something is on its way */
+/* The battery in %, with BATTERY_CHARGING, or 0 if not known. Called once a second. The
+ * keyboard chip is asked once a minute, and its answer is taken at a later call */
+static int battery(time_t now)
+{
+	static int level, waiting;
+	static time_t asked;
+	int r;
+
+	if (waiting) {
+		r = ioctl(0, PICOIOC_BATTERY, BATTERY_GET);
+		if (r != -1) {
+			level = (r & (BATTERY_CHARGING - 1)) > 100 ? 0 : r;
+			waiting = 0;
+		} else if (--waiting == 0)
+			level = 0;
+	}
+	/* The clock can be set back. Sooner while it is not known, as just after power on */
+	if (!waiting && (now < asked || now - asked >= (level & (BATTERY_CHARGING - 1) ? 60 : 10))) {
+		asked = now;
+		if (ioctl(0, PICOIOC_BATTERY, BATTERY_ASK) != -1)
+			waiting = 5;
+	}
+	return level & (BATTERY_CHARGING - 1) ? level : 0;
+}
+
+/* Below the page: how strong the Wi-Fi is, how full the battery, and an arrow while something is on its way */
 static void icon(void)
 {
 	static struct wifi_status w;
-	static int f = -2, up;
+	static int f = -2, up, power;
 	static time_t asked;
 	time_t now = time(NULL);
-	char s[12];
-	int i, level;
+	char s[12], full[8];
+	int i, level, left, colour;
 
 	if (f == -2) {
 		f = open("/dev/sys", O_RDONLY);
@@ -477,40 +502,58 @@ static void icon(void)
 	if (now != asked) {
 		asked = now;
 		up = f >= 0 && ioctl(f, PICOIOC_WIFI_STATUS, &w) != -1 && w.state == WIFI_UP;
+		power = battery(now);
 	}
+	left = power & (BATTERY_CHARGING - 1);
+	colour = !power ? 4 : power & BATTERY_CHARGING ? 6 : left > 20 ? 2 : left > 10 ? 3 : 1;
+	if (power)
+		snprintf(full, sizeof(full), "%d%%", left);
+	else
+		strcpy(full, "?");
 	level = !up ? 0 : w.signal >= -60 ? 4 : w.signal >= -70 ? 3 : w.signal >= -78 ? 2 : 1;
 	if (term) {
 		static const unsigned short block[4] = {0x2582, 0x2584, 0x2586, 0x2588};
 
-		t_text(31, 26, "         ", 7, 0);
+		t_text(26, 26, "              ", 7, 0);
 		if (fetching || bg_pid > 0)
-			t_put(31, 26, 0x2193, 2, 0, 0);
+			t_put(26, 26, 0x2193, 2, 0, 0);
 		for (i = 0; i < 4; i++)
-			t_put(32 + i, 26, block[i], i >= level ? 4 : level > 2 ? 2 : level == 2 ? 3 : 1, 0, 0);
+			t_put(27 + i, 26, block[i], i >= level ? 4 : level > 2 ? 2 : level == 2 ? 3 : 1, 0, 0);
 		if (up)
 			snprintf(s, sizeof(s), "%d", (int)w.signal);
 		else
 			strcpy(s, "off");
-		t_text(37, 26, s, up ? 7 : 1, 0);
+		t_text(31, 26, s, up ? 7 : 1, 0);
+		t_put(35, 26, 0x2581 + left * 7 / 100, colour, 0, 0);
+		t_text(36, 26, full, 7, 0);
 		return;
 	}
 	g_colour(0);
-	g_fillbox(256, 310, 64, 10);
+	g_fillbox(208, 310, 112, 10);
 	for (i = 0; i < 4; i++) {
 		g_colour(i >= level ? 4 : level > 2 ? 2 : level == 2 ? 3 : 1);
-		g_fillbox(272 + i * 4, 316 - 2 * i, 3, 2 + 2 * i);
+		g_fillbox(220 + i * 4, 316 - 2 * i, 3, 2 + 2 * i);
 	}
 	g_colour(up ? 7 : 1);
 	if (up)
 		snprintf(s, sizeof(s), "%d", (int)w.signal);
 	else
 		strcpy(s, "off");
-	g_text(292, 310, s);
+	g_text(238, 310, s);
+	g_colour(7);
+	g_fillbox(272, 311, 12, 8);
+	g_fillbox(284, 313, 2, 4);
+	g_text(288, 310, full);
+	g_colour(0);
+	g_fillbox(273, 312, 10, 6);
+	g_colour(colour);
+	if (power)
+		g_fillbox(274, 313, 1 + left * 7 / 100, 4);
 	if (fetching || bg_pid > 0) {
 		g_colour(2);
-		g_fillbox(262, 310, 3, 4);
+		g_fillbox(213, 310, 3, 4);
 		for (i = 0; i < 4; i++)
-			g_fillbox(260 + i, 314 + i, 7 - 2 * i, 1);
+			g_fillbox(211 + i, 314 + i, 7 - 2 * i, 1);
 	}
 }
 
@@ -542,7 +585,7 @@ static void header(int number)
 	icon();
 }
 
-/* The keys: the letter after a ~ is one, and inverse */
+/* The keys: the letter after a ~ is one, and inverse. Room for 26, then comes icon() */
 static void keys(const char *s)
 {
 	char c[2] = {0, 0};
@@ -583,7 +626,7 @@ static void status(void)
 	if (!term)
 		g_colour(6);
 	keys(helping ? "any key: back" : numbers ? "Enter ~Help ~Pages:back ~Quit" : listing ? "Arrows Enter ~Help ~Quit"
-		: "~F~1-~F~4 ~Help ~Pages ~Services ~Quit");
+		: "~F~1-~F~4 ~Help ~Pages ~Serv ~Quit");
 	if (!term)
 		g_colour(6);
 	if (message[0] && term)
