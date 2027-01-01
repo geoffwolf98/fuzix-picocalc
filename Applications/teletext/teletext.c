@@ -35,6 +35,7 @@
 #define OLD_INDEX (60 * 60)
 #define MAXFILE 160000L
 #define COLLECT 2000000L			/* bytes to collect at most, /tmp is for all */
+#define AHEAD 3				/* pages after this one to collect. Few: the servers are those of volunteers */
 
 /* On GitHub as owner/name or owner/name:folder, or an https: folder of a Subversion server.
  * set: the letters, as in national[], or -1 for what the page says. No name: a heading */
@@ -1408,8 +1409,8 @@ static int missing(int n)
 	return i >= 0 && !pages[i].have ? i : -1;
 }
 
-/* Collect pages while there is nothing else to do: the coloured ones first, then those
- * that follow. Returns 1 when one more has come */
+/* Collect pages while there is nothing else to do: the coloured ones first, then the
+ * next few. Returns 1 when one more has come */
 static int collect(void)
 {
 	char url[420], name[90];
@@ -1471,13 +1472,11 @@ static int collect(void)
 	}
 	for (k = 0; i < 0 && k < 4; k++)
 		i = missing(links[k]);
-	for (k = 1; i < 0 && k <= npages; k++)
+	for (k = 1; i < 0 && k <= AHEAD && k <= npages; k++)
 		if (!pages[(at + k + npages) % npages].have)
 			i = (at + k + npages) % npages;
-	if (i < 0) {
-		bg_next = time(NULL) + 60;
-		return 0;
-	}
+	if (i < 0)
+		return 0;			/* until another page is read */
 	bg_at = i;
 	snprintf(bg_file, sizeof(bg_file), CACHE "/%s-%03X", service, pages[i].page);
 	snprintf(name, sizeof(name), "%s.p%d", bg_file, me);
