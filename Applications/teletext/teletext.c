@@ -29,7 +29,8 @@
 #define ROWS 25
 #define CW 8
 #define MENU_ROWS 20			/* services on one screen */
-#define PER_PART 180			/* numbers of pages on one screen: 20 rows of 9 */
+#define PER_ROW 5			/* numbers of pages in the list of p */
+#define PER_PART (20 * PER_ROW)		/* and on one screen */
 #define CH 12
 #define OLD_PAGE (10 * 60)		/* look for a newer one after so many seconds */
 #define OLD_INDEX (60 * 60)
@@ -126,8 +127,9 @@ static const struct service { const char *name, *repo, *about; signed char set; 
 };
 #define SERVICES ((int)(sizeof(services) / sizeof(services[0])))
 
-/* have: 0 not here, 1 here, 2 read, -1 it cannot be had, -2 not known whether it exists */
-static struct entry { unsigned short page; signed char have; char *path; } *pages;
+/* have: 0 not here, 1 here, 2 read, -1 it cannot be had, -2 not known whether it exists.
+ * parts: how many it has, 0 not counted yet */
+static struct entry { unsigned short page; signed char have; unsigned char parts; char *path; } *pages;
 static short *shown;			/* those that are here, for the list of p */
 static int nshown;
 static int npages;
@@ -657,7 +659,7 @@ static void status(void)
 static void bar(void)
 {
 	char s[8];
-	int i, k = chosen % PER_PART, x = (k % 9 * 4 + 2) * CW, y = (3 + k / 9) * CH;
+	int i, k = chosen % PER_PART, x = (k % PER_ROW * 8 + 1) * CW, y = (3 + k / PER_ROW) * CH;
 
 	snprintf(s, sizeof(s), "%03X", pages[shown[chosen]].page);
 	if (term) {
@@ -665,7 +667,7 @@ static void bar(void)
 		return;
 	}
 	g_colour(7);
-	g_fillbox(x - 4, y, 3 * CW + 8, CH);
+	g_fillbox(x - 4, y, 3 * CW + 4, CH);
 	g_colour(0);
 	for (i = 0; i < 3; i++)
 		letter(x + i * CW, y, s[i], -1);
@@ -1360,8 +1362,10 @@ static void what_is_here(void)
 	char *part;
 
 	bg_next = bg_fails = 0;
-	for (i = 0; i < npages; i++)
+	for (i = 0; i < npages; i++) {
 		pages[i].have = nos ? -2 : !repo[0];
+		pages[i].parts = 0;
+	}
 	if (!repo[0])
 		return;
 	in_use(service);
@@ -1428,6 +1432,7 @@ static int collect(void)
 		snprintf(name, sizeof(name), "%s.p%d", bg_file, me);
 		if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && stat(name, &sb) == 0 && rename(name, bg_file) == 0) {
 			bg_fails = 0;
+			pages[bg_at].parts = 0;
 			if (pages[bg_at].have > 0) {	/* it was here, and this one is newer */
 				if (pages[bg_at].page == page && load(bg_file) == 0) {
 					if (sub >= subs)
@@ -1548,8 +1553,10 @@ static void go1(int n, int how)
 			memmove(back, back + 1, 15 * sizeof(int)), nback--;
 		back[nback++] = page;
 	}
-	if (i >= 0)
+	if (i >= 0) {
 		pages[i].have = 2;
+		pages[i].parts = subs > 255 ? 255 : subs;
+	}
 	if (nos)
 		learn_from(file);
 	page = n;
@@ -1590,10 +1597,39 @@ static void put(int row, int x, const char *s)
 }
 
 /* The pages that are here, those that were read in green. at: the bar goes to this page */
+/* How many parts a page has that is here */
+static int parts_of(struct entry *e)
+{
+	char file[260], b[512];
+	int f, i, n, at = 0, count = 0;
+
+	if (e->parts)
+		return e->parts;
+	if (repo[0])
+		snprintf(file, sizeof(file), CACHE "/%s-%03X", service, e->page);
+	else
+		snprintf(file, sizeof(file), "%s/%s", folder, e->path);
+	if ((f = open(file, O_RDONLY)) < 0)
+		return 1;
+	while ((n = read(f, b, sizeof(b))) > 0)
+		for (i = 0; i < n; i++)		/* at: how much of PN, is there, -1 further on in a line */
+			if (b[i] == '\n')
+				at = 0;
+			else if (at >= 0 && b[i] == "PN,"[at]) {
+				if (++at == 3) {
+					count++;
+					at = -1;
+				}
+			} else
+				at = -1;
+	close(f);
+	return e->parts = count < 1 ? 1 : count > 255 ? 255 : count;
+}
+
 static void show_numbers(int at)
 {
 	char s[48];
-	int i, k;
+	int i, k, n;
 
 	if (!npages) {
 		strcpy(message, "This service has no list of pages");
@@ -1616,16 +1652,17 @@ static void show_numbers(int at)
 	message[0] = 0;
 	memset(cell, ' ', sizeof(cell));
 	if (nos)
-		snprintf(s, sizeof(s), "\004\035\007%d pages are here", nshown);
+		snprintf(s, sizeof(s), "\004\035\007%d here", nshown);
 	else
-		snprintf(s, sizeof(s), "\004\035\007%d of %d pages are here", nshown, npages);
+		snprintf(s, sizeof(s), "\004\035\007%d of %d here", nshown, npages);
 	put(1, 0, s);
 	if (repo[0])
-		put(1, 32, "\002read");
+		put(1, 20, "\007unread\002read\003current");
 	for (k = 0, i = (numbers - 1) * PER_PART; k < PER_PART && i < nshown; k++, i++) {
 		at = pages[shown[i]].page;
-		snprintf(s, sizeof(s), "%c%03X", at == page ? 3 : pages[shown[i]].have == 2 ? 2 : 7, at);
-		put(3 + k / 9, k % 9 * 4 + 1, s);
+		n = parts_of(&pages[shown[i]]);
+		snprintf(s, sizeof(s), n > 1 ? "%c%03X/%d" : "%c%03X", at == page ? 3 : pages[shown[i]].have == 2 ? 2 : 7, at, n);
+		put(3 + k / PER_ROW, k % PER_ROW * 8, s);
 	}
 	draw(0);
 }
@@ -1664,7 +1701,7 @@ static void help(void)
 		"F1 to F4\0\001red \002green \003yellow \004blue",
 		"Tab\0page 100",
 		"backspace\0a digit less, or page before",
-		"p\0pages that are here already",
+		"p\0pages here. 101/3: 3 parts",
 		"s\0services",
 		"r\0reveal what is hidden",
 		"z\0bigger: top, bottom, normal",
@@ -2050,9 +2087,9 @@ int main(int argc, char *argv[])
 		typed[0] = 0;
 		if (numbers) {
 			if (c == UP)
-				choose_number(chosen - 9);
+				choose_number(chosen - PER_ROW);
 			else if (c == DOWN)
-				choose_number(chosen + 9);
+				choose_number(chosen + PER_ROW);
 			else if (c == PGUP)
 				choose_number(chosen < PER_PART ? 0 : chosen - PER_PART);
 			else if (c == PGDN)
