@@ -64,6 +64,7 @@ add_executable(fuzix
 	protect.c
 	protect.S
 	sysrq.c
+	splash.c
 	beep.c
 	pcm.c
 	devflash.c
@@ -137,6 +138,20 @@ target_link_libraries(fuzix
 	hardware_pio
 	tinyusb_device
 )
+
+# The picture at the start, with the version in it
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS mksplash.py)
+execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/mksplash.py ${CMAKE_BINARY_DIR}/splash_data.h ${FUZIX_RELEASE}
+	COMMAND_ERROR_IS_FATAL ANY)
+target_include_directories(fuzix PRIVATE ${CMAKE_BINARY_DIR})
+
+# cmake -DUSB_CONSOLE=ON: wait 5 seconds at the start for a computer on the USB cable, and
+# if there is one then the first consoles are there, not on the PicoCalc's screen
+option(USB_CONSOLE "Consoles over USB, if a computer is connected" OFF)
+if (USB_CONSOLE)
+	target_compile_definitions(fuzix PRIVATE CONFIG_USB_CONSOLE)
+endif()
 
 # cmake -DSCROLLBACK=ON: Shift+Up shows the last 200 lines of each screen. Takes 25 kB
 # from the programs: with Wi-Fi use TOTALMEM=364 then, not 392

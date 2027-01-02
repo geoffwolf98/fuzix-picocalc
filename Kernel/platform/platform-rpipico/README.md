@@ -59,6 +59,11 @@ By default FUZIX sets up 1 UART and 4 USB consoles. You can change it in
 At startup system will automatically choose USB as boot console if it's
 connected, otherwise boot will print on UART0.
 
+On a PicoCalc the first consoles are its own screen and keyboard, and the kernel does
+not look for a computer on the USB cable. Build it with `cmake -DUSB_CONSOLE=ON` to have
+that: it then waits up to 5 seconds at each start, and if a computer is connected the
+first consoles are there.
+
 You can force certain configuration by passwing boot command line. For example:
 `tty=usb1,uart0,usb0`
 

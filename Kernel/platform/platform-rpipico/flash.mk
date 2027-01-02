@@ -31,6 +31,10 @@ FLASH_PROGRAMS = \
 	utils/lsof \
 	utils/lowbat \
 	../../../Applications/util/init \
+	../../../Applications/util/fsck \
+	../../../Applications/util/fsck-fuzix \
+	../../../Applications/util/mount \
+	../../../Applications/util/remount \
 	../../../Applications/util/cat \
 	../../../Applications/util/cp \
 	../../../Applications/util/ps \

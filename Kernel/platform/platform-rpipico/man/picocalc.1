@@ -1,6 +1,11 @@
 .TH PICOCALC 1 "PicoCalc" "FUZIX"
 .SH NAME
 picocalc \- using FUZIX on the PicoCalc
+.SH STARTING
+The name is on the screen for about a second and a half. Tap F2 then, or hold it down, to start without /etc/rc.
+That is for repairing a mistake in it: the disk is checked and made writable, /tmp is there, and both screens have
+their login, but there is no Wi\-Fi and nothing watches the battery. Change /etc/rc with vi, or take the
+original with cp /etc/rc.good /etc/rc, and then type reboot.
 .SH KEYS
 .TP
 Ctrl+F1, Ctrl+F2

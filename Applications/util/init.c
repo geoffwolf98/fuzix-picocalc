@@ -567,12 +567,54 @@ static void enter_runlevel(uint8_t newmask)
 }
 
 /*
+ *	The kernel was asked to start without /etc/rc, so that a mistake in it can
+ *	be repaired. Only what that needs: a root that can be written, and /tmp.
+ */
+static uint8_t no_rc;
+
+static void without_rc(void)
+{
+#ifdef __arm__
+	static const char script[] =
+		/* For the 40 columns of a small screen */
+		"umask 022\n"
+		"echo 'F2: starting without /etc/rc.'\n"
+		"echo 'If it restarts after a disk repair,'\n"
+		"echo 'tap F2 again.'\n"
+		"/bin/fsck -a /\n"
+		"/bin/remount -n / rw,noatime\n"
+		"/bin/prtroot >/etc/mtab\n"
+		">/var/run/utmp\n"
+		"echo y | /bin/mkfs -f /dev/hdd 96 6720 >/dev/null 2>&1 && /bin/mount /dev/hdd /tmp && /bin/chmod 1777 /tmp\n"
+		"echo\n"
+		"echo '/etc/rc was left out. To repair it:'\n"
+		"echo '  vi /etc/rc'\n"
+		"echo 'or take the original:'\n"
+		"echo '  /bin/cp /etc/rc.good /etc/rc'\n"
+		"echo 'and then:'\n"
+		"echo '  reboot'\n";
+	pid_t pid = fork();
+
+	if (pid == 0) {
+		execl("/bin/sh", "/bin/sh", "-c", script, NULL);
+		perror("/bin/sh");
+		_exit(1);
+	}
+	if (pid != -1)
+		while (waitpid(pid, NULL, 0) != pid);
+#endif
+}
+
+/*
  *	Run through the boot processing from inittab
  */
 static void boot_runlevel(void)
 {
 	do_for_runlevel(MASK_BOOT, INIT_SYS);
-	do_for_runlevel(MASK_BOOT, INIT_BOOT);
+	if (no_rc)
+		without_rc();
+	else
+		do_for_runlevel(MASK_BOOT, INIT_BOOT);
 	runlevel = default_rl;
 	enter_runlevel(1 << default_rl);
 }
@@ -611,6 +653,9 @@ int main(int argc, char *argv[])
 		execl("/bin/sh", "-sh", NULL);
 		execl("/bin/sash", "-sash", NULL);
 	}
+
+	if (argv[1] && strcmp(argv[1], "norc") == 0)
+		no_rc = 1;
 
 	membase = sbrk(0);
 

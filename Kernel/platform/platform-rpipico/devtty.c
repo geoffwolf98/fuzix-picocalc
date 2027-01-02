@@ -18,6 +18,7 @@
 #include "i2ckbd.h"
 #include "klog.h"
 #include "devpty.h"
+#include "splash.h"
 
 uint8_t ttybuf[TTYSIZ * NUM_DEV_TTY];
 
@@ -68,8 +69,10 @@ void devtty_early_init(void)
     init_i2c_kbd();
     lcd_init();// init spi lcd
     lcd_clear();
+    splash_show();
     rawuart_early_init();
     core1_init();
+    splash_wait();
     devtty_init();
 }
 
@@ -90,10 +93,11 @@ void devtty_init(void)
 
     if (defconfig)
     {
-        absolute_time_t until = delayed_by_ms(get_absolute_time(), DEV_USB_DETECT_TIMEOUT);
-
         int usb_detected = 0;
-        while (absolute_time_diff_us(get_absolute_time(), until) > 0)
+#ifdef CONFIG_USB_CONSOLE
+        absolute_time_t detect = delayed_by_ms(get_absolute_time(), DEV_USB_DETECT_TIMEOUT);
+
+        while (absolute_time_diff_us(get_absolute_time(), detect) > 0)
         {
             if (usbconsole_is_available(1))
             {
@@ -101,13 +105,14 @@ void devtty_init(void)
                 break;
             }
         }
+#endif
 
         if (usb_detected)
         {
             devtty_defconfig(TTYDRV_USB, NUM_DEV_TTY_USB, 1);
             devtty_defconfig(TTYDRV_UART, NUM_DEV_TTY_UART, 1 + NUM_DEV_TTY_USB);
             devtty_defconfig(TTYDRV_LCD, NUM_DEV_TTY_LCD, 2 + NUM_DEV_TTY_USB);
-            until = delayed_by_ms(get_absolute_time(), DEV_USB_INIT_TIMEOUT);
+            absolute_time_t until = delayed_by_ms(get_absolute_time(), DEV_USB_INIT_TIMEOUT);
             while (absolute_time_diff_us(get_absolute_time(), until) > 0)
             {
                 tight_loop_contents();

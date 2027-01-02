@@ -19,6 +19,9 @@
 #include "devnet.h"
 #include "devpty.h"
 #include "pcm.h"
+#include "splash.h"
+
+extern void add_argument(const char *s);	/* start.c */
 
 struct devsw dev_tab[] =  /* The device driver switch table */
 {
@@ -113,6 +116,11 @@ static void flash_speed(void)
 
 void device_init(void)
 {
+#ifdef CONFIG_PICOCALC
+    /* F2 at the start, see splash.c */
+    if (splash_no_rc)
+        add_argument("norc");
+#endif
     /* Timer interrup must be initialized before blcok devices.
        set_boot_line uses pause syscall which will not be operational otherwise. */
     preempt_init();

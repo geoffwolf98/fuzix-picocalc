@@ -21,6 +21,7 @@ SECTIONS
 
         /* Starting */
         *start.c.o(.text.* .rodata.*)
+        *splash.c.o(.text.* .rodata.*)
         *main.c.o(.text.main .text.startup.* .text.plt_param)
         *devices.c.o(.text.device_init .text.flash_speed*)
         *devfatimg.c.o(.text.fatimg_attach* .text.card_read .text.fatimg_card_read* .text.fatimg_card_size* .text.fatimg_wifi* .text.fatimg_ftp* .text.settings* .rodata.*)
