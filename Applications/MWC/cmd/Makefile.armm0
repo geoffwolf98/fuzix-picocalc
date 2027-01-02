@@ -36,3 +36,6 @@ rmbak:
 
 # These call themselves for each directory in a directory, up to 50 deep
 find: export STACK = 8192
+
+# Both are made by way of y.tab.c: one after the other
+find.c: expr.c
